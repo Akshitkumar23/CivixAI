@@ -1,0 +1,190 @@
+-- =============================================================================
+-- Cloudflare D1 Migration: 0001_initial_schema.sql
+-- Native edge serverless database schema for CivixAI
+-- Generated for Cloudflare D1 (SQLite compatible)
+-- =============================================================================
+
+-- 1. National Programme Discovery Layer (5,742 statutory schemes)
+CREATE TABLE IF NOT EXISTS programme_discovery (
+    programme_id TEXT PRIMARY KEY NOT NULL,
+    canonical_name TEXT NOT NULL,
+    aliases TEXT,
+    authority TEXT,
+    ministry TEXT,
+    department TEXT,
+    jurisdiction TEXT,
+    state_or_ut TEXT,
+    programme_type TEXT,
+    category TEXT,
+    beneficiary_type TEXT,
+    description TEXT,
+    benefit_summary TEXT,
+    application_route TEXT,
+    official_url TEXT,
+    currentness TEXT,
+    source_status TEXT,
+    eligibility_available INTEGER DEFAULT 0,
+    governance_status TEXT,
+    is_certified INTEGER DEFAULT 0,
+    source_records TEXT,
+    lineage TEXT,
+    created_at TEXT,
+    updated_at TEXT,
+    eligibility_status TEXT,
+    applicability TEXT
+);
+
+-- 2. Certified Core Schemes Layer (135 schemes)
+CREATE TABLE IF NOT EXISTS schemes (
+    id TEXT PRIMARY KEY NOT NULL,
+    canonical_name TEXT NOT NULL,
+    authority_id TEXT,
+    category_id TEXT,
+    scheme_level TEXT,
+    programme_kind TEXT,
+    status TEXT,
+    is_active INTEGER DEFAULT 1,
+    current_version_number INTEGER DEFAULT 1,
+    popularity_score REAL DEFAULT 0.0,
+    created_at TEXT,
+    updated_at TEXT,
+    applicant_type TEXT DEFAULT 'individual',
+    beneficiary_type TEXT DEFAULT 'individual',
+    audience_type TEXT DEFAULT 'DIRECT_CITIZEN_BENEFIT',
+    lifecycle_status TEXT DEFAULT 'ACTIVE'
+);
+
+-- 3. Scheme Benefits Specifications
+CREATE TABLE IF NOT EXISTS benefits (
+    id TEXT PRIMARY KEY NOT NULL,
+    scheme_version_id TEXT NOT NULL,
+    benefit_type TEXT,
+    amount_type TEXT,
+    fixed_amount REAL,
+    min_amount REAL,
+    max_amount REAL,
+    percentage REAL,
+    frequency TEXT,
+    cap_amount REAL,
+    description TEXT,
+    formula TEXT,
+    source_evidence_id TEXT,
+    verification_status TEXT DEFAULT 'imported_unverified',
+    effective_from TEXT,
+    effective_to TEXT,
+    tranche_number INTEGER DEFAULT 1,
+    prerequisite_condition TEXT,
+    interest_subsidy_percentage REAL,
+    benefit_version TEXT DEFAULT '1.0.0'
+);
+
+-- 4. Document Requirements
+CREATE TABLE IF NOT EXISTS document_requirements (
+    id TEXT PRIMARY KEY NOT NULL,
+    scheme_version_id TEXT NOT NULL,
+    document_type TEXT NOT NULL,
+    is_mandatory INTEGER DEFAULT 1,
+    conditional_rule TEXT,
+    alternatives TEXT,
+    source_evidence_id TEXT,
+    verification_status TEXT DEFAULT 'imported_unverified',
+    requirement_stage TEXT DEFAULT 'application_stage',
+    requirement_category TEXT DEFAULT 'mandatory'
+);
+
+-- 5. Deterministic Eligibility AST Rules
+CREATE TABLE IF NOT EXISTS eligibility_rules (
+    id TEXT PRIMARY KEY NOT NULL,
+    scheme_version_id TEXT NOT NULL,
+    rule_group TEXT,
+    fact_key TEXT NOT NULL,
+    operator TEXT NOT NULL,
+    expected_value TEXT NOT NULL,
+    mandatory INTEGER DEFAULT 1,
+    reason_code TEXT NOT NULL,
+    source_evidence_id TEXT,
+    source_fragment TEXT,
+    rule_expression TEXT,
+    verification_status TEXT DEFAULT 'imported_unverified',
+    effective_from TEXT,
+    effective_to TEXT,
+    scope TEXT DEFAULT 'applicant',
+    rule_scope TEXT DEFAULT 'applicant_eligibility'
+);
+
+-- 6. Knowledge Retrieval & RAG Corpus Chunks
+CREATE TABLE IF NOT EXISTS rag_chunks (
+    id TEXT PRIMARY KEY NOT NULL,
+    document_id TEXT NOT NULL,
+    scheme_id TEXT NOT NULL,
+    scheme_version_id TEXT NOT NULL,
+    section_type TEXT DEFAULT 'general',
+    heading_path TEXT NOT NULL,
+    content TEXT NOT NULL,
+    char_length INTEGER NOT NULL,
+    token_estimate INTEGER NOT NULL,
+    chunk_hash TEXT NOT NULL,
+    source_citation TEXT NOT NULL,
+    source_url TEXT NOT NULL,
+    metadata_json TEXT DEFAULT '{}',
+    is_active INTEGER DEFAULT 1,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    generation_id TEXT,
+    generation_status TEXT DEFAULT 'active',
+    policy_status TEXT DEFAULT 'CURRENT_POLICY'
+);
+
+-- =============================================================================
+-- HIGH-SPEED COVERING & EDGE QUERY INDEXES
+-- Designed for sub-20ms edge execution on Cloudflare D1
+-- =============================================================================
+
+-- Single-column indexes on programme_discovery
+CREATE INDEX IF NOT EXISTS ix_programme_discovery_category ON programme_discovery (category);
+CREATE INDEX IF NOT EXISTS ix_programme_discovery_state_or_ut ON programme_discovery (state_or_ut);
+CREATE INDEX IF NOT EXISTS ix_programme_discovery_jurisdiction ON programme_discovery (jurisdiction);
+CREATE INDEX IF NOT EXISTS ix_programme_discovery_eligibility_available ON programme_discovery (eligibility_available);
+CREATE INDEX IF NOT EXISTS ix_prog_disc_eligibility ON programme_discovery (eligibility_available);
+CREATE INDEX IF NOT EXISTS ix_programme_discovery_canonical_name ON programme_discovery (canonical_name);
+CREATE INDEX IF NOT EXISTS ix_programme_discovery_programme_type ON programme_discovery (programme_type);
+CREATE INDEX IF NOT EXISTS ix_programme_discovery_ministry ON programme_discovery (ministry);
+CREATE INDEX IF NOT EXISTS ix_programme_discovery_authority ON programme_discovery (authority);
+CREATE INDEX IF NOT EXISTS ix_programme_discovery_eligibility_status ON programme_discovery (eligibility_status);
+CREATE INDEX IF NOT EXISTS ix_programme_discovery_governance_status ON programme_discovery (governance_status);
+CREATE INDEX IF NOT EXISTS ix_programme_discovery_beneficiary_type ON programme_discovery (beneficiary_type);
+CREATE INDEX IF NOT EXISTS ix_programme_discovery_applicability ON programme_discovery (applicability);
+CREATE INDEX IF NOT EXISTS ix_programme_discovery_is_certified ON programme_discovery (is_certified);
+CREATE INDEX IF NOT EXISTS ix_programme_discovery_currentness ON programme_discovery (currentness);
+
+-- Multi-column composite covering indexes for high-concurrency faceted edge queries
+CREATE INDEX IF NOT EXISTS ix_prog_disc_state_category ON programme_discovery (state_or_ut, category);
+CREATE INDEX IF NOT EXISTS ix_prog_disc_type_jurisdiction ON programme_discovery (programme_type, jurisdiction);
+CREATE INDEX IF NOT EXISTS ix_prog_disc_jurisdiction_state ON programme_discovery (jurisdiction, state_or_ut);
+CREATE INDEX IF NOT EXISTS ix_prog_disc_ministry_state ON programme_discovery (ministry, state_or_ut);
+CREATE INDEX IF NOT EXISTS ix_prog_disc_cat_elig ON programme_discovery (category, eligibility_available);
+CREATE INDEX IF NOT EXISTS ix_prog_disc_covering_filter ON programme_discovery (programme_id, canonical_name, ministry, state_or_ut, category, jurisdiction);
+
+-- Indexes on certified schemes
+CREATE INDEX IF NOT EXISTS ix_schemes_canonical_name ON schemes (canonical_name);
+CREATE INDEX IF NOT EXISTS ix_schemes_category_id ON schemes (category_id);
+CREATE INDEX IF NOT EXISTS ix_schemes_authority_id ON schemes (authority_id);
+CREATE INDEX IF NOT EXISTS ix_schemes_status ON schemes (status, is_active);
+CREATE INDEX IF NOT EXISTS ix_schemes_lifecycle_active ON schemes (lifecycle_status);
+CREATE INDEX IF NOT EXISTS ix_schemes_audience_type ON schemes (audience_type);
+
+-- Indexes on benefits, requirements, eligibility rules, and RAG chunks
+CREATE INDEX IF NOT EXISTS ix_benefits_scheme_version ON benefits (scheme_version_id);
+CREATE INDEX IF NOT EXISTS ix_benefits_type ON benefits (benefit_type);
+
+CREATE INDEX IF NOT EXISTS ix_doc_req_scheme_version ON document_requirements (scheme_version_id);
+CREATE INDEX IF NOT EXISTS ix_doc_req_mandatory ON document_requirements (is_mandatory);
+
+CREATE INDEX IF NOT EXISTS ix_elig_rules_scheme_version ON eligibility_rules (scheme_version_id);
+CREATE INDEX IF NOT EXISTS ix_elig_rules_fact_key ON eligibility_rules (fact_key);
+CREATE INDEX IF NOT EXISTS ix_rules_verification ON eligibility_rules (verification_status);
+CREATE INDEX IF NOT EXISTS ix_rules_scope ON eligibility_rules (rule_scope);
+
+CREATE INDEX IF NOT EXISTS ix_rag_chunks_scheme_active ON rag_chunks (scheme_id, is_active);
+CREATE INDEX IF NOT EXISTS ix_rag_chunks_doc_section ON rag_chunks (document_id, section_type);
+CREATE INDEX IF NOT EXISTS ix_rag_chunks_hash ON rag_chunks (chunk_hash);
+CREATE INDEX IF NOT EXISTS ix_rag_chunks_policy_active ON rag_chunks (policy_status);
