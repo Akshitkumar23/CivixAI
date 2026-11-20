@@ -63,6 +63,7 @@ from services.ml_api.services.benefit     import BenefitService       # type: ig
 from services.ml_api.services.behavior    import BehaviorService      # type: ignore
 from services.ml_api.services.genai       import PersonalizedGenAIService  # type: ignore
 from services.ml_api.agents              import AgentPipeline          # type: ignore
+from services.ml_api.agents.input_agent  import InputValidationError   # type: ignore
 from utils import engineer_features                                    # type: ignore
 
 
@@ -308,6 +309,8 @@ def recommend(user: UserProfile):
     try:
         pipeline, behavior_svc = _ensure_services()
         result = pipeline.run(user)
+    except InputValidationError as ve:
+        raise HTTPException(status_code=422, detail=str(ve))
     except Exception as e:
         logger.exception("[/api/recommend] Pipeline error: %s", e)
         raise HTTPException(status_code=500, detail=str(e))
@@ -354,6 +357,8 @@ def check_eligibility(user: UserProfile):
     try:
         pipeline, behavior_svc = _ensure_services()
         result = pipeline.run_eligibility_only(user)
+    except InputValidationError as ve:
+        raise HTTPException(status_code=422, detail=str(ve))
     except Exception as e:
         logger.exception("[/api/check-eligibility] Error: %s", e)
         raise HTTPException(status_code=500, detail=str(e))

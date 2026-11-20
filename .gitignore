@@ -57,7 +57,7 @@ __pycache__/
 *.pyo
 .pytest_cache/
 .hypothesis/
-tests/
+!tests/adversarial_e2e_test.py
 scripts/test_*
 scripts/run_controlled_pilot_recertification.py
 
