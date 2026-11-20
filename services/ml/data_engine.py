@@ -60,6 +60,6 @@ if __name__ == "__main__":
     
     engine = DataEngine(
         csv_path=DATA_DIR / "master" / "schemes_master.csv",
-        db_path=DATA_DIR / "master" / "civix_prod.db"
+        db_path=DATA_DIR / "civix.db"
     )
     engine.sync_to_db()
