@@ -1,23 +1,34 @@
 #!/usr/bin/env python3
 """
-CIVIXAI — CLOUDFLARE D1 MIGRATION & SEED EXPORTER
-=================================================
+CIVIXAI — CLOUDFLARE D1 MIGRATION & COMPLETE SEED EXPORTER
+==========================================================
 Exports SQLite database `data/civix.db` to Cloudflare D1 migration files:
 1. `d1/migrations/0001_initial_schema.sql`
-   - Full DDL for `programme_discovery`, `schemes`, `benefits`, `document_requirements`,
-     `eligibility_rules`, `rag_chunks`.
-   - Comprehensive high-speed covering indexes on `category`, `state_or_ut`, `jurisdiction`,
-     `eligibility_available`, `programme_id`, `canonical_name`, `ministry`, etc.
+   - Canonical schemes layer (`canonical_schemes`)
+   - Programme discovery layer (`programme_discovery`) with classification columns:
+     `classification_type`, `is_welfare_scheme`, `is_commercial`, `is_administrative_service`,
+     `canonical_scheme_id`, `description_status`, `pipeline_status_text`, `provisional_summary`.
+   - Core certified schemes (`schemes`), versions (`scheme_versions`), benefits (`benefits`),
+     document requirements (`document_requirements`), eligibility rules (`eligibility_rules`),
+     and knowledge retrieval chunks (`rag_chunks`).
+   - Comprehensive high-speed covering indexes for sub-20ms edge queries.
 2. `d1/migrations/0002_seed_data.sql`
-   - Chunked / batched multi-row INSERT OR REPLACE statements for all 5,742 records in
-     `programme_discovery` and 135 records in `schemes`.
-   - Safe SQL literal escaping, bounded statement sizes (<100KB per statement) to comply
-     with Cloudflare D1's 1MB query limit.
+   - Complete production entities in strict foreign-key dependency order:
+     1. `canonical_schemes`
+     2. `programme_discovery` (5,742 records)
+     3. `schemes` (135 records)
+     4. `scheme_versions` (178 records)
+     5. `benefits` (161 records)
+     6. `document_requirements` (492 records)
+     7. `eligibility_rules` (447 records)
+   - Cloudflare D1 Constraints Enforced:
+     - Strict maximum statement length < 85 KB (well below Cloudflare D1's 100 KB limit).
+     - Chunked parameter batches (25-50 rows per INSERT).
+     - Full literal escaping for single quotes and binary/JSON literals.
 3. Verification & Validation:
-   - Validates generated migrations against clean test SQLite databases (`d1/test_d1.db`
-     and `d1/civix_d1.db`).
-   - Asserts exact row counts (5,742 in programme_discovery, 135 in schemes), column completeness,
-     and index activations.
+   - Validates generated migrations against clean test SQLite database (`d1/test_d1.db`)
+     and serverless edge database (`d1/civix_d1.db`).
+   - Asserts exact row counts, 0 foreign key violations, and integrity check.
 """
 
 import os
@@ -36,7 +47,20 @@ SEED_SQL_PATH = MIGRATIONS_DIR / "0002_seed_data.sql"
 TEST_DB_PATH = D1_DIR / "test_d1.db"
 CIVIX_D1_PATH = D1_DIR / "civix_d1.db"
 
-BATCH_SIZE = 25
+# Strict safety limits for Cloudflare D1
+MAX_STATEMENT_BYTES = 80 * 1024  # 80 KB limit (Cloudflare hard max is 100 KB)
+
+# Tables to export in strict foreign-key dependency order
+TABLES_TO_EXPORT: List[Tuple[str, int]] = [
+    ("canonical_schemes", 50),
+    ("programme_discovery", 25),
+    ("schemes", 50),
+    ("scheme_versions", 25),
+    ("benefits", 50),
+    ("document_requirements", 50),
+    ("eligibility_rules", 50),
+    ("rag_chunks", 25),
+]
 
 
 def sql_quote(val: Any) -> str:
@@ -47,6 +71,13 @@ def sql_quote(val: Any) -> str:
         return "1" if val else "0"
     if isinstance(val, (int, float)):
         return str(val)
+    if isinstance(val, bytes):
+        try:
+            val_str = val.decode("utf-8")
+            escaped = val_str.replace("'", "''")
+            return f"'{escaped}'"
+        except UnicodeDecodeError:
+            return f"X'{val.hex()}'"
     val_str = str(val).replace("\x00", "")
     escaped = val_str.replace("'", "''")
     return f"'{escaped}'"
@@ -54,13 +85,31 @@ def sql_quote(val: Any) -> str:
 
 def generate_schema_sql() -> str:
     """Generates the DDL for tables and covering indexes."""
+    if SCHEMA_SQL_PATH.exists():
+        with open(SCHEMA_SQL_PATH, "r", encoding="utf-8") as f:
+            return f.read()
+
+    # Fallback to standard canonical schema
     return """-- =============================================================================
 -- Cloudflare D1 Migration: 0001_initial_schema.sql
 -- Native edge serverless database schema for CivixAI
 -- Generated for Cloudflare D1 (SQLite compatible)
 -- =============================================================================
 
--- 1. National Programme Discovery Layer (5,742 statutory schemes)
+-- 1. Canonical Schemes Registry Layer (Core concept clusters)
+CREATE TABLE IF NOT EXISTS canonical_schemes (
+    canonical_id TEXT PRIMARY KEY,
+    canonical_name TEXT NOT NULL,
+    category TEXT,
+    central_or_state TEXT,
+    authority TEXT,
+    source_record_count INTEGER DEFAULT 1,
+    primary_source_url TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    jurisdiction TEXT
+);
+
+-- 2. National Programme Discovery Layer (5,742 statutory schemes)
 CREATE TABLE IF NOT EXISTS programme_discovery (
     programme_id TEXT PRIMARY KEY NOT NULL,
     canonical_name TEXT NOT NULL,
@@ -87,10 +136,18 @@ CREATE TABLE IF NOT EXISTS programme_discovery (
     created_at TEXT,
     updated_at TEXT,
     eligibility_status TEXT,
-    applicability TEXT
+    applicability TEXT,
+    classification_type TEXT,
+    is_welfare_scheme INTEGER DEFAULT 1,
+    is_commercial INTEGER DEFAULT 0,
+    is_administrative_service INTEGER DEFAULT 0,
+    canonical_scheme_id TEXT REFERENCES canonical_schemes(canonical_id),
+    description_status TEXT,
+    pipeline_status_text TEXT,
+    provisional_summary TEXT
 );
 
--- 2. Certified Core Schemes Layer (135 schemes)
+-- 3. Certified Core Schemes Layer (135 schemes)
 CREATE TABLE IF NOT EXISTS schemes (
     id TEXT PRIMARY KEY NOT NULL,
     canonical_name TEXT NOT NULL,
@@ -110,10 +167,38 @@ CREATE TABLE IF NOT EXISTS schemes (
     lifecycle_status TEXT DEFAULT 'ACTIVE'
 );
 
--- 3. Scheme Benefits Specifications
+-- 4. Scheme Versions Layer (178 versions)
+CREATE TABLE IF NOT EXISTS scheme_versions (
+    id TEXT PRIMARY KEY NOT NULL,
+    scheme_id TEXT NOT NULL REFERENCES schemes(id),
+    version_number INTEGER DEFAULT 1,
+    effective_from TEXT,
+    effective_to TEXT,
+    published_at TEXT,
+    verified_at TEXT,
+    status TEXT,
+    summary TEXT,
+    description TEXT,
+    application_url TEXT,
+    source_url TEXT,
+    source_hash TEXT,
+    processing_time TEXT,
+    verification_status TEXT DEFAULT 'imported_unverified',
+    review_notes TEXT,
+    reviewed_by TEXT,
+    applicant_type TEXT DEFAULT 'individual',
+    beneficiary_type TEXT DEFAULT 'individual',
+    audience_type TEXT DEFAULT 'DIRECT_CITIZEN_BENEFIT',
+    semantic_review_status TEXT DEFAULT 'not_reviewed',
+    currentness_status TEXT DEFAULT 'unknown',
+    completeness_status TEXT DEFAULT 'incomplete',
+    allow_institutional INTEGER DEFAULT 0
+);
+
+-- 5. Scheme Benefits Specifications (161 benefits)
 CREATE TABLE IF NOT EXISTS benefits (
     id TEXT PRIMARY KEY NOT NULL,
-    scheme_version_id TEXT NOT NULL,
+    scheme_version_id TEXT NOT NULL REFERENCES scheme_versions(id),
     benefit_type TEXT,
     amount_type TEXT,
     fixed_amount REAL,
@@ -134,10 +219,10 @@ CREATE TABLE IF NOT EXISTS benefits (
     benefit_version TEXT DEFAULT '1.0.0'
 );
 
--- 4. Document Requirements
+-- 6. Document Requirements (492 document requirements)
 CREATE TABLE IF NOT EXISTS document_requirements (
     id TEXT PRIMARY KEY NOT NULL,
-    scheme_version_id TEXT NOT NULL,
+    scheme_version_id TEXT NOT NULL REFERENCES scheme_versions(id),
     document_type TEXT NOT NULL,
     is_mandatory INTEGER DEFAULT 1,
     conditional_rule TEXT,
@@ -148,10 +233,10 @@ CREATE TABLE IF NOT EXISTS document_requirements (
     requirement_category TEXT DEFAULT 'mandatory'
 );
 
--- 5. Deterministic Eligibility AST Rules
+-- 7. Deterministic Eligibility AST Rules (447 eligibility rules)
 CREATE TABLE IF NOT EXISTS eligibility_rules (
     id TEXT PRIMARY KEY NOT NULL,
-    scheme_version_id TEXT NOT NULL,
+    scheme_version_id TEXT NOT NULL REFERENCES scheme_versions(id),
     rule_group TEXT,
     fact_key TEXT NOT NULL,
     operator TEXT NOT NULL,
@@ -168,12 +253,12 @@ CREATE TABLE IF NOT EXISTS eligibility_rules (
     rule_scope TEXT DEFAULT 'applicant_eligibility'
 );
 
--- 6. Knowledge Retrieval & RAG Corpus Chunks
+-- 8. Knowledge Retrieval & RAG Corpus Chunks
 CREATE TABLE IF NOT EXISTS rag_chunks (
     id TEXT PRIMARY KEY NOT NULL,
     document_id TEXT NOT NULL,
-    scheme_id TEXT NOT NULL,
-    scheme_version_id TEXT NOT NULL,
+    scheme_id TEXT NOT NULL REFERENCES schemes(id),
+    scheme_version_id TEXT NOT NULL REFERENCES scheme_versions(id),
     section_type TEXT DEFAULT 'general',
     heading_path TEXT NOT NULL,
     content TEXT NOT NULL,
@@ -195,6 +280,10 @@ CREATE TABLE IF NOT EXISTS rag_chunks (
 -- Designed for sub-20ms edge execution on Cloudflare D1
 -- =============================================================================
 
+-- Indexes on canonical_schemes
+CREATE INDEX IF NOT EXISTS idx_canonical_schemes_category ON canonical_schemes (category);
+CREATE INDEX IF NOT EXISTS idx_canonical_schemes_name ON canonical_schemes (canonical_name);
+
 -- Single-column indexes on programme_discovery
 CREATE INDEX IF NOT EXISTS ix_programme_discovery_category ON programme_discovery (category);
 CREATE INDEX IF NOT EXISTS ix_programme_discovery_state_or_ut ON programme_discovery (state_or_ut);
@@ -211,6 +300,7 @@ CREATE INDEX IF NOT EXISTS ix_programme_discovery_beneficiary_type ON programme_
 CREATE INDEX IF NOT EXISTS ix_programme_discovery_applicability ON programme_discovery (applicability);
 CREATE INDEX IF NOT EXISTS ix_programme_discovery_is_certified ON programme_discovery (is_certified);
 CREATE INDEX IF NOT EXISTS ix_programme_discovery_currentness ON programme_discovery (currentness);
+CREATE INDEX IF NOT EXISTS ix_prog_disc_canonical_scheme_id ON programme_discovery (canonical_scheme_id);
 
 -- Multi-column composite covering indexes for high-concurrency faceted edge queries
 CREATE INDEX IF NOT EXISTS ix_prog_disc_state_category ON programme_discovery (state_or_ut, category);
@@ -219,6 +309,8 @@ CREATE INDEX IF NOT EXISTS ix_prog_disc_jurisdiction_state ON programme_discover
 CREATE INDEX IF NOT EXISTS ix_prog_disc_ministry_state ON programme_discovery (ministry, state_or_ut);
 CREATE INDEX IF NOT EXISTS ix_prog_disc_cat_elig ON programme_discovery (category, eligibility_available);
 CREATE INDEX IF NOT EXISTS ix_prog_disc_covering_filter ON programme_discovery (programme_id, canonical_name, ministry, state_or_ut, category, jurisdiction);
+CREATE INDEX IF NOT EXISTS ix_prog_disc_welfare_category ON programme_discovery (is_welfare_scheme, category);
+CREATE INDEX IF NOT EXISTS ix_prog_disc_welfare_state ON programme_discovery (is_welfare_scheme, state_or_ut);
 
 -- Indexes on certified schemes
 CREATE INDEX IF NOT EXISTS ix_schemes_canonical_name ON schemes (canonical_name);
@@ -227,6 +319,10 @@ CREATE INDEX IF NOT EXISTS ix_schemes_authority_id ON schemes (authority_id);
 CREATE INDEX IF NOT EXISTS ix_schemes_status ON schemes (status, is_active);
 CREATE INDEX IF NOT EXISTS ix_schemes_lifecycle_active ON schemes (lifecycle_status);
 CREATE INDEX IF NOT EXISTS ix_schemes_audience_type ON schemes (audience_type);
+
+-- Indexes on scheme_versions
+CREATE INDEX IF NOT EXISTS ix_scheme_versions_scheme_id ON scheme_versions (scheme_id);
+CREATE INDEX IF NOT EXISTS ix_scheme_versions_status ON scheme_versions (status);
 
 -- Indexes on benefits, requirements, eligibility rules, and RAG chunks
 CREATE INDEX IF NOT EXISTS ix_benefits_scheme_version ON benefits (scheme_version_id);
@@ -247,8 +343,13 @@ CREATE INDEX IF NOT EXISTS ix_rag_chunks_policy_active ON rag_chunks (policy_sta
 """
 
 
-def export_table_seed(cursor: sqlite3.Cursor, table_name: str, batch_size: int = BATCH_SIZE) -> List[str]:
-    """Reads all rows from a table and formats them into chunked INSERT OR REPLACE statements."""
+def export_table_seed(
+    cursor: sqlite3.Cursor,
+    table_name: str,
+    batch_size: int = 50,
+    max_stmt_bytes: int = MAX_STATEMENT_BYTES,
+) -> List[str]:
+    """Reads all rows from a table and formats them into chunked INSERT OR REPLACE statements bounded by max_stmt_bytes."""
     cursor.execute(f"PRAGMA table_info({table_name})")
     columns = [row[1] for row in cursor.fetchall()]
     col_str = ", ".join(columns)
@@ -257,16 +358,29 @@ def export_table_seed(cursor: sqlite3.Cursor, table_name: str, batch_size: int =
     rows = cursor.fetchall()
 
     statements = []
-    total_rows = len(rows)
+    current_chunk = []
+    prefix = f"INSERT OR REPLACE INTO {table_name} ({col_str}) VALUES\n"
+    suffix = ";"
+    current_bytes = len(prefix.encode("utf-8")) + len(suffix.encode("utf-8"))
 
-    for i in range(0, total_rows, batch_size):
-        chunk = rows[i : i + batch_size]
-        values_parts = []
-        for row in chunk:
-            row_vals = ", ".join(sql_quote(val) for val in row)
-            values_parts.append(f"({row_vals})")
-        values_str = ",\n".join(values_parts)
-        stmt = f"INSERT OR REPLACE INTO {table_name} ({col_str}) VALUES\n{values_str};"
+    for row in rows:
+        row_vals = ", ".join(sql_quote(val) for val in row)
+        row_str = f"({row_vals})"
+        row_bytes = len(row_str.encode("utf-8")) + 2  # comma + newline
+
+        if current_chunk and (len(current_chunk) >= batch_size or (current_bytes + row_bytes) > max_stmt_bytes):
+            values_str = ",\n".join(current_chunk)
+            stmt = f"{prefix}{values_str}{suffix}"
+            statements.append(stmt)
+            current_chunk = []
+            current_bytes = len(prefix.encode("utf-8")) + len(suffix.encode("utf-8"))
+
+        current_chunk.append(row_str)
+        current_bytes += row_bytes
+
+    if current_chunk:
+        values_str = ",\n".join(current_chunk)
+        stmt = f"{prefix}{values_str}{suffix}"
         statements.append(stmt)
 
     return statements
@@ -275,9 +389,9 @@ def export_table_seed(cursor: sqlite3.Cursor, table_name: str, batch_size: int =
 def export_d1_migrations() -> None:
     """Exports schema and seed SQL files from data/civix.db."""
     start_time = time.perf_counter()
-    print("=" * 70)
-    print("CIVIXAI: EXPORTING CLOUDFLARE D1 MIGRATION & SEED DATA")
-    print("=" * 70)
+    print("=" * 75)
+    print("CIVIXAI: EXPORTING CLOUDFLARE D1 MIGRATION & COMPLETE SEED DATA")
+    print("=" * 75)
 
     if not CIVIX_DB_PATH.exists():
         print(f"[ERROR] Source database not found at {CIVIX_DB_PATH}")
@@ -287,7 +401,7 @@ def export_d1_migrations() -> None:
     D1_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Export 0001_initial_schema.sql
-    print(f"[*] Generating {SCHEMA_SQL_PATH.name}...")
+    print(f"[*] Ensuring {SCHEMA_SQL_PATH.name}...")
     schema_sql = generate_schema_sql()
     with open(SCHEMA_SQL_PATH, "w", encoding="utf-8") as f:
         f.write(schema_sql)
@@ -299,41 +413,54 @@ def export_d1_migrations() -> None:
     conn = sqlite3.connect(str(CIVIX_DB_PATH))
     cursor = conn.cursor()
 
-    # Query source counts
-    cursor.execute("SELECT COUNT(*) FROM programme_discovery")
-    prog_count = cursor.fetchone()[0]
-    cursor.execute("SELECT COUNT(*) FROM schemes")
-    schemes_count = cursor.fetchone()[0]
+    # Verify tables present in source database
+    cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
+    existing_tables = {row[0] for row in cursor.fetchall()}
 
-    print(f"    - Source `programme_discovery`: {prog_count} records")
-    print(f"    - Source `schemes`: {schemes_count} records")
+    all_statements: List[Tuple[str, List[str]]] = []
+    total_exported_rows = 0
 
     with open(SEED_SQL_PATH, "w", encoding="utf-8") as f:
         f.write("-- =============================================================================\n")
         f.write("-- Cloudflare D1 Migration: 0002_seed_data.sql\n")
-        f.write(f"-- Seeded {prog_count} programme_discovery records and {schemes_count} schemes\n")
-        f.write("-- Chunked parameterized batches suitable for Cloudflare D1 execution\n")
+        f.write("-- Complete CivixAI Production Dataset (Strict Foreign Key Dependency Order)\n")
+        f.write("-- Chunked parameterized batches compliant with Cloudflare D1 statement limits\n")
         f.write("-- =============================================================================\n\n")
 
-        # Export schemes first
-        print("    - Exporting `schemes` in batches of 50...")
-        schemes_stmts = export_table_seed(cursor, "schemes", batch_size=50)
-        f.write("-- Seed certified schemes (135 records)\n")
-        for stmt in schemes_stmts:
-            f.write(stmt + "\n\n")
+        for table_name, batch_size in TABLES_TO_EXPORT:
+            if table_name not in existing_tables:
+                print(f"    [WARNING] Table `{table_name}` not found in {CIVIX_DB_PATH.name}! Skipping...")
+                continue
 
-        # Export programme_discovery
-        print(f"    - Exporting `programme_discovery` in batches of {BATCH_SIZE}...")
-        prog_stmts = export_table_seed(cursor, "programme_discovery", batch_size=BATCH_SIZE)
-        f.write("-- Seed national programme discovery catalogue (5,742 records)\n")
-        for stmt in prog_stmts:
-            f.write(stmt + "\n\n")
+            cursor.execute(f"SELECT COUNT(*) FROM {table_name};")
+            row_count = cursor.fetchone()[0]
+            print(f"    - Exporting `{table_name}`: {row_count} records (batch size: {batch_size})...")
+
+            stmts = export_table_seed(cursor, table_name, batch_size=batch_size, max_stmt_bytes=MAX_STATEMENT_BYTES)
+            
+            # Verify statement length limit strictly
+            for idx, stmt in enumerate(stmts):
+                stmt_len = len(stmt.encode("utf-8"))
+                if stmt_len >= 100 * 1024:
+                    raise ValueError(f"Statement {idx} for table {table_name} exceeds 100 KB: {stmt_len} bytes!")
+
+            f.write(f"-- -----------------------------------------------------------------------------\n")
+            f.write(f"-- Table: {table_name} ({row_count} rows, {len(stmts)} statements)\n")
+            f.write(f"-- -----------------------------------------------------------------------------\n")
+            for stmt in stmts:
+                f.write(stmt + "\n\n")
+
+            total_exported_rows += row_count
+            all_statements.append((table_name, stmts))
 
     conn.close()
 
     seed_size_mb = SEED_SQL_PATH.stat().st_size / (1024 * 1024)
-    print(f"    -> Written {seed_size_mb:.2f} MB to {SEED_SQL_PATH}")
-    print(f"    -> Generated {len(schemes_stmts)} batches for `schemes` and {len(prog_stmts)} batches for `programme_discovery`")
+    print(f"\n[*] Export summary:")
+    print(f"    -> Total rows exported: {total_exported_rows:,}")
+    print(f"    -> Total SQL seed size: {seed_size_mb:.2f} MB")
+    for tbl, stmts in all_statements:
+        print(f"       * {tbl}: {len(stmts)} chunked SQL statements")
 
     elapsed = time.perf_counter() - start_time
     print(f"[*] Export completed in {elapsed:.2f}s")
@@ -341,25 +468,29 @@ def export_d1_migrations() -> None:
 
 def verify_d1_migrations(target_db_path: Path) -> bool:
     """Applies migration files to a clean target SQLite database and verifies data integrity."""
-    print("\n" + "=" * 70)
-    print(f"VERIFYING D1 MIGRATION ON TEST DATABASE: {target_db_path.name}")
-    print("=" * 70)
+    print("\n" + "=" * 75)
+    print(f"VERIFYING D1 MIGRATION ON DATABASE: {target_db_path.name}")
+    print("=" * 75)
 
     # Remove existing target test database to ensure a clean slate
     if target_db_path.exists():
-        target_db_path.unlink()
+        try:
+            target_db_path.unlink()
+        except Exception as e:
+            print(f"    [WARNING] Could not unlink {target_db_path}: {e}")
 
     start_time = time.perf_counter()
     test_conn = sqlite3.connect(str(target_db_path))
+    test_conn.execute("PRAGMA foreign_keys = ON;")
     test_cur = test_conn.cursor()
 
-    # Apply 0001_initial_schema.sql
+    # 1. Apply 0001_initial_schema.sql
     print(f"[*] Applying {SCHEMA_SQL_PATH.name}...")
     with open(SCHEMA_SQL_PATH, "r", encoding="utf-8") as f:
         test_conn.executescript(f.read())
     print("    [PASS] Schema and indexes applied successfully.")
 
-    # Apply 0002_seed_data.sql
+    # 2. Apply 0002_seed_data.sql
     print(f"[*] Applying {SEED_SQL_PATH.name}...")
     with open(SEED_SQL_PATH, "r", encoding="utf-8") as f:
         test_conn.executescript(f.read())
@@ -367,35 +498,56 @@ def verify_d1_migrations(target_db_path: Path) -> bool:
 
     test_conn.commit()
 
-    # Verify counts
-    test_cur.execute("SELECT COUNT(*) FROM programme_discovery")
-    prog_count = test_cur.fetchone()[0]
+    # 3. Verify counts for all exported tables
+    print("[*] Table Row Counts:")
+    counts = {}
+    for table_name, _ in TABLES_TO_EXPORT:
+        test_cur.execute(f"SELECT COUNT(*) FROM {table_name}")
+        cnt = test_cur.fetchone()[0]
+        counts[table_name] = cnt
+        print(f"    - `{table_name}`: {cnt:,} rows")
 
-    test_cur.execute("SELECT COUNT(*) FROM schemes")
-    schemes_count = test_cur.fetchone()[0]
-
-    # Verify indexes
+    # 4. Verify indexes
     test_cur.execute("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='programme_discovery'")
-    indexes = [row[0] for row in test_cur.fetchall()]
+    prog_indexes = [row[0] for row in test_cur.fetchall()]
+    print(f"    - `programme_discovery` active indexes: {len(prog_indexes)}")
 
-    # Verify integrity check
+    # 5. Verify Foreign Key integrity
+    test_cur.execute("PRAGMA foreign_key_check;")
+    fk_violations = test_cur.fetchall()
+    if fk_violations:
+        print(f"    [FAIL] Foreign key violations found: {len(fk_violations)}")
+        for v in fk_violations[:5]:
+            print(f"           Violation: {v}")
+    else:
+        print("    [PASS] Zero (0) foreign key violations.")
+
+    # 6. Verify integrity check
     test_cur.execute("PRAGMA integrity_check")
     integrity = test_cur.fetchone()[0]
+    print(f"    - PRAGMA integrity_check: {integrity}")
 
     test_conn.close()
 
     db_size_mb = target_db_path.stat().st_size / (1024 * 1024)
     elapsed = time.perf_counter() - start_time
 
-    print(f"[*] Verification Results for {target_db_path.name}:")
-    print(f"    - `programme_discovery` rows: {prog_count} (Expected: 5,742)")
-    print(f"    - `schemes` rows: {schemes_count} (Expected: 135)")
-    print(f"    - `programme_discovery` active indexes: {len(indexes)}")
     print(f"    - Database file size: {db_size_mb:.2f} MB")
-    print(f"    - PRAGMA integrity_check: {integrity}")
     print(f"    - Application & verification time: {elapsed:.2f}s")
 
-    success = (prog_count == 5742 and schemes_count == 135 and integrity == "ok")
+    success = (
+        counts.get("programme_discovery", 0) == 5742
+        and counts.get("schemes", 0) == 135
+        and counts.get("scheme_versions", 0) == 178
+        and counts.get("eligibility_rules", 0) == 447
+        and counts.get("benefits", 0) == 161
+        and counts.get("document_requirements", 0) == 492
+        and counts.get("canonical_schemes", 0) > 0
+        and counts.get("rag_chunks", 0) == 1278
+        and len(fk_violations) == 0
+        and integrity == "ok"
+    )
+
     if success:
         print(f"    >>> [PASS] Database {target_db_path.name} verified with 100% data integrity!")
     else:
@@ -406,14 +558,15 @@ def verify_d1_migrations(target_db_path: Path) -> bool:
 
 if __name__ == "__main__":
     export_d1_migrations()
-    
+
     # 1. Verify against d1/test_d1.db
     test_ok = verify_d1_migrations(TEST_DB_PATH)
-    
-    # 2. Also populate d1/civix_d1.db for Worker 3 benchmark and edge query engine
+
+    # 2. Also populate d1/civix_d1.db for edge queries and acceptance test suite
     civix_d1_ok = verify_d1_migrations(CIVIX_D1_PATH)
 
     if not (test_ok and civix_d1_ok):
+        print("\n[FAIL] Cloudflare D1 verification checks failed.")
         sys.exit(1)
 
     print("\n[SUCCESS] Cloudflare D1 migrations and database verification completed successfully.")

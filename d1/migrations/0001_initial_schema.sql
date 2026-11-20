@@ -4,7 +4,20 @@
 -- Generated for Cloudflare D1 (SQLite compatible)
 -- =============================================================================
 
--- 1. National Programme Discovery Layer (5,742 statutory schemes)
+-- 1. Canonical Schemes Registry Layer (Core concept clusters)
+CREATE TABLE IF NOT EXISTS canonical_schemes (
+    canonical_id TEXT PRIMARY KEY,
+    canonical_name TEXT NOT NULL,
+    category TEXT,
+    central_or_state TEXT,
+    authority TEXT,
+    source_record_count INTEGER DEFAULT 1,
+    primary_source_url TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    jurisdiction TEXT
+);
+
+-- 2. National Programme Discovery Layer (5,742 statutory schemes)
 CREATE TABLE IF NOT EXISTS programme_discovery (
     programme_id TEXT PRIMARY KEY NOT NULL,
     canonical_name TEXT NOT NULL,
@@ -31,10 +44,18 @@ CREATE TABLE IF NOT EXISTS programme_discovery (
     created_at TEXT,
     updated_at TEXT,
     eligibility_status TEXT,
-    applicability TEXT
+    applicability TEXT,
+    classification_type TEXT,
+    is_welfare_scheme INTEGER DEFAULT 1,
+    is_commercial INTEGER DEFAULT 0,
+    is_administrative_service INTEGER DEFAULT 0,
+    canonical_scheme_id TEXT REFERENCES canonical_schemes(canonical_id),
+    description_status TEXT,
+    pipeline_status_text TEXT,
+    provisional_summary TEXT
 );
 
--- 2. Certified Core Schemes Layer (135 schemes)
+-- 3. Certified Core Schemes Layer (135 schemes)
 CREATE TABLE IF NOT EXISTS schemes (
     id TEXT PRIMARY KEY NOT NULL,
     canonical_name TEXT NOT NULL,
@@ -54,10 +75,38 @@ CREATE TABLE IF NOT EXISTS schemes (
     lifecycle_status TEXT DEFAULT 'ACTIVE'
 );
 
--- 3. Scheme Benefits Specifications
+-- 4. Scheme Versions Layer (178 versions)
+CREATE TABLE IF NOT EXISTS scheme_versions (
+    id TEXT PRIMARY KEY NOT NULL,
+    scheme_id TEXT NOT NULL REFERENCES schemes(id),
+    version_number INTEGER DEFAULT 1,
+    effective_from TEXT,
+    effective_to TEXT,
+    published_at TEXT,
+    verified_at TEXT,
+    status TEXT,
+    summary TEXT,
+    description TEXT,
+    application_url TEXT,
+    source_url TEXT,
+    source_hash TEXT,
+    processing_time TEXT,
+    verification_status TEXT DEFAULT 'imported_unverified',
+    review_notes TEXT,
+    reviewed_by TEXT,
+    applicant_type TEXT DEFAULT 'individual',
+    beneficiary_type TEXT DEFAULT 'individual',
+    audience_type TEXT DEFAULT 'DIRECT_CITIZEN_BENEFIT',
+    semantic_review_status TEXT DEFAULT 'not_reviewed',
+    currentness_status TEXT DEFAULT 'unknown',
+    completeness_status TEXT DEFAULT 'incomplete',
+    allow_institutional INTEGER DEFAULT 0
+);
+
+-- 5. Scheme Benefits Specifications (161 benefits)
 CREATE TABLE IF NOT EXISTS benefits (
     id TEXT PRIMARY KEY NOT NULL,
-    scheme_version_id TEXT NOT NULL,
+    scheme_version_id TEXT NOT NULL REFERENCES scheme_versions(id),
     benefit_type TEXT,
     amount_type TEXT,
     fixed_amount REAL,
@@ -78,10 +127,10 @@ CREATE TABLE IF NOT EXISTS benefits (
     benefit_version TEXT DEFAULT '1.0.0'
 );
 
--- 4. Document Requirements
+-- 6. Document Requirements (492 document requirements)
 CREATE TABLE IF NOT EXISTS document_requirements (
     id TEXT PRIMARY KEY NOT NULL,
-    scheme_version_id TEXT NOT NULL,
+    scheme_version_id TEXT NOT NULL REFERENCES scheme_versions(id),
     document_type TEXT NOT NULL,
     is_mandatory INTEGER DEFAULT 1,
     conditional_rule TEXT,
@@ -92,10 +141,10 @@ CREATE TABLE IF NOT EXISTS document_requirements (
     requirement_category TEXT DEFAULT 'mandatory'
 );
 
--- 5. Deterministic Eligibility AST Rules
+-- 7. Deterministic Eligibility AST Rules (447 eligibility rules)
 CREATE TABLE IF NOT EXISTS eligibility_rules (
     id TEXT PRIMARY KEY NOT NULL,
-    scheme_version_id TEXT NOT NULL,
+    scheme_version_id TEXT NOT NULL REFERENCES scheme_versions(id),
     rule_group TEXT,
     fact_key TEXT NOT NULL,
     operator TEXT NOT NULL,
@@ -112,12 +161,12 @@ CREATE TABLE IF NOT EXISTS eligibility_rules (
     rule_scope TEXT DEFAULT 'applicant_eligibility'
 );
 
--- 6. Knowledge Retrieval & RAG Corpus Chunks
+-- 8. Knowledge Retrieval & RAG Corpus Chunks
 CREATE TABLE IF NOT EXISTS rag_chunks (
     id TEXT PRIMARY KEY NOT NULL,
     document_id TEXT NOT NULL,
-    scheme_id TEXT NOT NULL,
-    scheme_version_id TEXT NOT NULL,
+    scheme_id TEXT NOT NULL REFERENCES schemes(id),
+    scheme_version_id TEXT NOT NULL REFERENCES scheme_versions(id),
     section_type TEXT DEFAULT 'general',
     heading_path TEXT NOT NULL,
     content TEXT NOT NULL,
@@ -139,6 +188,10 @@ CREATE TABLE IF NOT EXISTS rag_chunks (
 -- Designed for sub-20ms edge execution on Cloudflare D1
 -- =============================================================================
 
+-- Indexes on canonical_schemes
+CREATE INDEX IF NOT EXISTS idx_canonical_schemes_category ON canonical_schemes (category);
+CREATE INDEX IF NOT EXISTS idx_canonical_schemes_name ON canonical_schemes (canonical_name);
+
 -- Single-column indexes on programme_discovery
 CREATE INDEX IF NOT EXISTS ix_programme_discovery_category ON programme_discovery (category);
 CREATE INDEX IF NOT EXISTS ix_programme_discovery_state_or_ut ON programme_discovery (state_or_ut);
@@ -155,6 +208,7 @@ CREATE INDEX IF NOT EXISTS ix_programme_discovery_beneficiary_type ON programme_
 CREATE INDEX IF NOT EXISTS ix_programme_discovery_applicability ON programme_discovery (applicability);
 CREATE INDEX IF NOT EXISTS ix_programme_discovery_is_certified ON programme_discovery (is_certified);
 CREATE INDEX IF NOT EXISTS ix_programme_discovery_currentness ON programme_discovery (currentness);
+CREATE INDEX IF NOT EXISTS ix_prog_disc_canonical_scheme_id ON programme_discovery (canonical_scheme_id);
 
 -- Multi-column composite covering indexes for high-concurrency faceted edge queries
 CREATE INDEX IF NOT EXISTS ix_prog_disc_state_category ON programme_discovery (state_or_ut, category);
@@ -163,6 +217,8 @@ CREATE INDEX IF NOT EXISTS ix_prog_disc_jurisdiction_state ON programme_discover
 CREATE INDEX IF NOT EXISTS ix_prog_disc_ministry_state ON programme_discovery (ministry, state_or_ut);
 CREATE INDEX IF NOT EXISTS ix_prog_disc_cat_elig ON programme_discovery (category, eligibility_available);
 CREATE INDEX IF NOT EXISTS ix_prog_disc_covering_filter ON programme_discovery (programme_id, canonical_name, ministry, state_or_ut, category, jurisdiction);
+CREATE INDEX IF NOT EXISTS ix_prog_disc_welfare_category ON programme_discovery (is_welfare_scheme, category);
+CREATE INDEX IF NOT EXISTS ix_prog_disc_welfare_state ON programme_discovery (is_welfare_scheme, state_or_ut);
 
 -- Indexes on certified schemes
 CREATE INDEX IF NOT EXISTS ix_schemes_canonical_name ON schemes (canonical_name);
@@ -171,6 +227,10 @@ CREATE INDEX IF NOT EXISTS ix_schemes_authority_id ON schemes (authority_id);
 CREATE INDEX IF NOT EXISTS ix_schemes_status ON schemes (status, is_active);
 CREATE INDEX IF NOT EXISTS ix_schemes_lifecycle_active ON schemes (lifecycle_status);
 CREATE INDEX IF NOT EXISTS ix_schemes_audience_type ON schemes (audience_type);
+
+-- Indexes on scheme_versions
+CREATE INDEX IF NOT EXISTS ix_scheme_versions_scheme_id ON scheme_versions (scheme_id);
+CREATE INDEX IF NOT EXISTS ix_scheme_versions_status ON scheme_versions (status);
 
 -- Indexes on benefits, requirements, eligibility rules, and RAG chunks
 CREATE INDEX IF NOT EXISTS ix_benefits_scheme_version ON benefits (scheme_version_id);
