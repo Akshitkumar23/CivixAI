@@ -20,7 +20,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -73,7 +73,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -102,7 +102,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -130,7 +130,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -209,7 +209,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -238,7 +238,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -292,7 +292,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -302,7 +302,7 @@
     {
       "id": "dbtbharat_central_schemes_pre_matric_scholarship_scheme_for_st_students",
       "name": "Pre-Matric Scholarship Scheme for ST students",
-      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\n                          activities in self-service mode for Direct Benefit Transfer(DBT)\n                          by enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
+      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\nactivities in self-service mode for Direct Benefit Transfer(DBT)\nby enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
       "ministry": "Ministry of Tribal Affairs",
       "category": "Education",
       "benefitType": "welfare",
@@ -321,7 +321,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -376,7 +376,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -412,7 +412,7 @@
     {
       "id": "dbtbharat_central_schemes_post_matric_scholarship_scheme_for_st_students",
       "name": "Post-Matric Scholarship Scheme for ST students",
-      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\n                          activities in self-service mode for Direct Benefit Transfer(DBT)\n                          by enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
+      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\nactivities in self-service mode for Direct Benefit Transfer(DBT)\nby enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
       "ministry": "Ministry of Tribal Affairs",
       "category": "Education",
       "benefitType": "welfare",
@@ -431,7 +431,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -459,7 +459,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -540,7 +540,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -576,7 +576,7 @@
     {
       "id": "dbtbharat_central_schemes_national_s_and_t_human_resource_development",
       "name": "National S and T Human Resource Development",
-      "description": "Help Desk Contact Details (weekdays 10:00-17:00 hrs.):011-25841592 / 011-25842532 / 011-25846077   Email-helpdeskemr@csirhrdg.res.in",
+      "description": "Help Desk Contact Details (weekdays 10:00-17:00 hrs.):011-25841592 / 011-25842532 / 011-25846077 Email-helpdeskemr@csirhrdg.res.in",
       "ministry": "Department of Scientific and Industrial Research",
       "category": "Welfare",
       "benefitType": "welfare",
@@ -594,7 +594,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -622,7 +622,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -632,7 +632,7 @@
     {
       "id": "dbtbharat_central_schemes_pre_matric_scholarship_for_persons_with_disabilities",
       "name": "Pre-matric scholarship for Persons with disabilities",
-      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\n                          activities in self-service mode for Direct Benefit Transfer(DBT)\n                          by enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
+      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\nactivities in self-service mode for Direct Benefit Transfer(DBT)\nby enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
       "ministry": "Department of Empowerment of Persons with Disabilities",
       "category": "Education",
       "benefitType": "welfare",
@@ -651,7 +651,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -732,7 +732,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -761,7 +761,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -816,7 +816,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -826,7 +826,7 @@
     {
       "id": "dbtbharat_central_schemes_space_applications_centre_scholarships_and_stipends",
       "name": "Space Applications Centre - Scholarships and Stipends",
-      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\n                          activities in self-service mode for Direct Benefit Transfer(DBT)\n                          by enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
+      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\nactivities in self-service mode for Direct Benefit Transfer(DBT)\nby enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
       "ministry": "Department of Space",
       "category": "Education",
       "benefitType": "welfare",
@@ -845,7 +845,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -873,7 +873,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -953,7 +953,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -982,7 +982,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1011,7 +1011,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1039,7 +1039,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1049,7 +1049,7 @@
     {
       "id": "dbtbharat_central_schemes_national_scholarship_for_post_graduate_studies",
       "name": "National Scholarship for Post-Graduate Studies",
-      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\n                          activities in self-service mode for Direct Benefit Transfer(DBT)\n                          by enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
+      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\nactivities in self-service mode for Direct Benefit Transfer(DBT)\nby enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
       "ministry": "Department of Higher Education",
       "category": "Education",
       "benefitType": "welfare",
@@ -1068,7 +1068,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1122,7 +1122,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1177,7 +1177,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1231,7 +1231,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1241,7 +1241,7 @@
     {
       "id": "dbtbharat_central_schemes_post_matric_scholarship_for_persons_with_disabilities",
       "name": "Post-matric Scholarship for Persons with Disabilities",
-      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\n                          activities in self-service mode for Direct Benefit Transfer(DBT)\n                          by enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
+      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\nactivities in self-service mode for Direct Benefit Transfer(DBT)\nby enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
       "ministry": "Department of Empowerment of Persons with Disabilities",
       "category": "Education",
       "benefitType": "welfare",
@@ -1260,7 +1260,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1339,7 +1339,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1367,7 +1367,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1395,7 +1395,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1423,7 +1423,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1452,7 +1452,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1480,7 +1480,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1509,7 +1509,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1537,7 +1537,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1547,7 +1547,7 @@
     {
       "id": "dbtbharat_central_schemes_ur_rao_satellite_centre_scholarships_and_stipends",
       "name": "UR Rao Satellite Centre-Scholarships and Stipends",
-      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\n                          activities in self-service mode for Direct Benefit Transfer(DBT)\n                          by enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
+      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\nactivities in self-service mode for Direct Benefit Transfer(DBT)\nby enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
       "ministry": "Department of Space",
       "category": "Education",
       "benefitType": "welfare",
@@ -1566,7 +1566,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1595,7 +1595,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1624,7 +1624,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1652,7 +1652,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1680,7 +1680,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1734,7 +1734,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1762,7 +1762,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1771,8 +1771,8 @@
     },
     {
       "id": "dbtbharat_central_schemes_pradhan_mantri_uchchatar_shiksha_protsahan_pm_usp_special_sc",
-      "name": "Pradhan Mantri Uchchatar Shiksha Protsahan (PM -USP) Special Scholarship Scheme for Jammu & Kashmir and Ladakh",
-      "description": "Students who are already availing benefit of any other scholarship scheme including the ones on-boarded National Scholarship Portal are not eligible under Special Scholarship Scheme for the UTs of J&K and Ladakh. For students found applying for or availing any other scholarship during the entire period of SSSJK&L, AICTE shall be free to forfeit their scholarship, admission and take any other administrative and legal action as deemed fit.",
+      "name": "Pradhan Mantri Uchchatar Shiksha Protsahan (PM-USP) Special Scholarship Scheme for Jammu and Kashmir and Ladakh",
+      "description": "Students who are already availing benefit of any other scholarship scheme including the ones on-boarded National Scholarship Portal are not eligible under Special Scholarship Scheme for the UTs of J & K and Ladakh. For students found applying for or availing any other scholarship during the entire period of SSSJK & L, AICTE shall be free to forfeit their scholarship, admission and take any other administrative and legal action as deemed fit.",
       "ministry": "Department of Higher Education",
       "category": "Finance",
       "benefitType": "loan",
@@ -1791,7 +1791,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1819,7 +1819,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1847,7 +1847,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1876,7 +1876,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1912,7 +1912,7 @@
     {
       "id": "dbtbharat_central_schemes_agedn_merit_cum_means_scholarship",
       "name": "AgEdn - Merit Cum Means scholarship",
-      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\n                          activities in self-service mode for Direct Benefit Transfer(DBT)\n                          by enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
+      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\nactivities in self-service mode for Direct Benefit Transfer(DBT)\nby enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
       "ministry": "Department of Agricultural Research and Education",
       "category": "Education",
       "benefitType": "welfare",
@@ -1931,7 +1931,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1959,7 +1959,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1988,7 +1988,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -1998,7 +1998,7 @@
     {
       "id": "dbtbharat_central_schemes_mission_for_integrated_development_of_horticulture",
       "name": "Mission for Integrated Development of Horticulture",
-      "description": "This application requires JavaScript to run properly.\n        Your browser appears to have JavaScript turned off or does not support it.",
+      "description": "This application requires JavaScript to run properly.\nYour browser appears to have JavaScript turned off or does not support it.",
       "ministry": "Department of Agriculture and Farmers Welfare",
       "category": "Welfare",
       "benefitType": "welfare",
@@ -2016,7 +2016,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2044,7 +2044,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2099,7 +2099,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2109,7 +2109,7 @@
     {
       "id": "dbtbharat_central_schemes_aicte_swanath_scholarship_scheme_diploma",
       "name": "AICTE - Swanath Scholarship Scheme - Diploma",
-      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\n                          activities in self-service mode for Direct Benefit Transfer(DBT)\n                          by enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
+      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\nactivities in self-service mode for Direct Benefit Transfer(DBT)\nby enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
       "ministry": "Department of Higher Education",
       "category": "Education",
       "benefitType": "welfare",
@@ -2128,7 +2128,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2156,7 +2156,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2184,7 +2184,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2194,7 +2194,7 @@
     {
       "id": "dbtbharat_central_schemes_prime_minister_s_scholarship_scheme_for_railway_protection_f",
       "name": "Prime Minister's Scholarship Scheme for Railway Protection Force (RPF)",
-      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\n                          activities in self-service mode for Direct Benefit Transfer(DBT)\n                          by enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
+      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\nactivities in self-service mode for Direct Benefit Transfer(DBT)\nby enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
       "ministry": "Ministry of Railways",
       "category": "Education",
       "benefitType": "welfare",
@@ -2213,7 +2213,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2242,7 +2242,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2270,7 +2270,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2298,7 +2298,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2326,7 +2326,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2355,7 +2355,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2384,7 +2384,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2412,7 +2412,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2441,7 +2441,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2469,7 +2469,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2498,7 +2498,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2526,7 +2526,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2555,7 +2555,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2583,7 +2583,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2611,7 +2611,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2640,7 +2640,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2669,7 +2669,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2723,7 +2723,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2752,7 +2752,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2762,7 +2762,7 @@
     {
       "id": "dbtbharat_central_schemes_swachh_bharat_mission_gramin",
       "name": "Swachh Bharat Mission Gramin",
-      "description": "जल शक्ति मंत्रालय  /पेयजल और स्‍वच्‍छता विभागMinistry of Jal Shakti /Department of Drinking Water & Sanitation",
+      "description": "जल शक्ति मंत्रालय /पेयजल और स्‍वच्‍छता विभागMinistry of Jal Shakti /Department of Drinking Water & Sanitation",
       "ministry": "Department of Drinking Water and Sanitation",
       "category": "Finance",
       "benefitType": "loan",
@@ -2780,7 +2780,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2835,7 +2835,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2890,7 +2890,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2918,7 +2918,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2947,7 +2947,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -2957,7 +2957,7 @@
     {
       "id": "dbtbharat_central_schemes_indian_institute_of_remote_sensing_scholarships_and_stipends",
       "name": "Indian Institute of Remote Sensing - Scholarships and Stipends",
-      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\n                          activities in self-service mode for Direct Benefit Transfer(DBT)\n                          by enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
+      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\nactivities in self-service mode for Direct Benefit Transfer(DBT)\nby enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
       "ministry": "Department of Space",
       "category": "Education",
       "benefitType": "welfare",
@@ -2976,7 +2976,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3004,7 +3004,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3032,7 +3032,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3061,7 +3061,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3089,7 +3089,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3143,7 +3143,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3172,7 +3172,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3201,7 +3201,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3210,7 +3210,7 @@
     },
     {
       "id": "dbtbharat_central_schemes_pradhan_mantri_uchchatar_shiksha_protsahan_pm_usp_central_se",
-      "name": "Pradhan Mantri Uchchatar Shiksha Protsahan (PM -USP) Central Sector Interest Subsidy Scheme",
+      "name": "Pradhan Mantri Uchchatar Shiksha Protsahan (PM-USP) Central Sector Interest Subsidy Scheme",
       "description": "This program is managed by Department of Higher Education. Please visit the official portal for the latest details.",
       "ministry": "Department of Higher Education",
       "category": "Education",
@@ -3229,7 +3229,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3257,7 +3257,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3286,7 +3286,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3314,7 +3314,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3324,7 +3324,7 @@
     {
       "id": "dbtbharat_central_schemes_aicte_swanath_scholarship_scheme_degree",
       "name": "AICTE - Swanath Scholarship Scheme - Degree",
-      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\n                          activities in self-service mode for Direct Benefit Transfer(DBT)\n                          by enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
+      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\nactivities in self-service mode for Direct Benefit Transfer(DBT)\nby enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
       "ministry": "Department of Higher Education",
       "category": "Education",
       "benefitType": "welfare",
@@ -3343,7 +3343,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3372,7 +3372,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3382,7 +3382,7 @@
     {
       "id": "dbtbharat_central_schemes_scholarship_for_top_class_education_for_students_with_disabi",
       "name": "Scholarship for Top Class Education for students with disabilities",
-      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\n                          activities in self-service mode for Direct Benefit Transfer(DBT)\n                          by enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
+      "description": "NPCI has launched Bharat Aadhaar Seeding Enabler (BASE) platform to facilitate Aadhaar Seeding and De-seeding\nactivities in self-service mode for Direct Benefit Transfer(DBT)\nby enabling the citizens to carry out certain activities in digital mode. For more detailsclick here",
       "ministry": "Department of Empowerment of Persons with Disabilities",
       "category": "Education",
       "benefitType": "welfare",
@@ -3401,7 +3401,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3429,7 +3429,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3457,7 +3457,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3485,7 +3485,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3514,7 +3514,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3542,7 +3542,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3570,7 +3570,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3624,7 +3624,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3652,7 +3652,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
@@ -3706,7 +3706,7 @@
           "ALL"
         ],
         "casteEligibility": [
-          "nan"
+          "all"
         ],
         "genderEligibility": "all",
         "occupationEligibility": "all",
