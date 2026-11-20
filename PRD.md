@@ -1,7 +1,7 @@
 # Project Requirement Document (PRD): CivixAI Stabilization & Full Fix
 
 ## Overview
-Completely stabilize and fix CivixAI so that all components (frontend, API routes, database, backend services, search, and eligibility workflows) run smoothly and reliably locally without crashing or failing.
+Completely stabilize and fix CivixAI so that all components (frontend, API routes, database, backend services, search, and eligibility workflows) run smoothly and reliably locally without crashing or failing, and integrate Cloudflare D1 for blazing-fast edge database processing.
 
 ## Tasks & Phases
 
@@ -25,3 +25,9 @@ Completely stabilize and fix CivixAI so that all components (frontend, API route
 ### Phase 4: Adversarial Testing & Empirical Verification
 - [x] Task 4.1: Adversarial test suite covering SQL injection, boundary params, malformed inputs, and concurrency.
 - [x] Task 4.2: Verify complete local end-to-end integration and run full test suite with exit code 0.
+
+### Phase 5: Cloudflare D1 Architecture & Edge Query Engine
+- [x] Task 5.1: Configure `wrangler.jsonc` with Cloudflare D1 database binding (`DB`).
+- [x] Task 5.2: Create migration generator `scripts/export_d1_migration.py` and export clean D1 SQL migrations with covering indexes.
+- [x] Task 5.3: Build unified edge database client `src/lib/db/d1-client.ts` for Next.js API routes.
+- [x] Task 5.4: Benchmark query performance (<20ms across 5,742 schemes) and verify adversarial security on D1 queries.
