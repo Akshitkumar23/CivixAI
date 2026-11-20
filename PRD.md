@@ -32,14 +32,14 @@ Remediate the existing CivixAI codebase and database without destructive deletio
 - [x] Task 3.3: Verify AST evaluator handles unknown attributes safely without false positives.
 
 ### Phase 4: Cloudflare D1 Migration Completion
-- [ ] Task 4.1: Update `0001_initial_schema.sql` with `canonical_schemes` and classification columns.
-- [ ] Task 4.2: Update `scripts/export_d1_migration.py` to export all child tables (`eligibility_rules`, `benefits`, `document_requirements`, `scheme_versions`, `canonical_schemes`).
-- [ ] Task 4.3: Execute migrations and seed local D1 database (`d1/civix_d1.db` and Wrangler local store).
+- [x] Task 4.1: Update `0001_initial_schema.sql` with `canonical_schemes` and classification columns.
+- [x] Task 4.2: Update `scripts/export_d1_migration.py` to export all child tables (`eligibility_rules`, `benefits`, `document_requirements`, `scheme_versions`, `canonical_schemes`).
+- [x] Task 4.3: Execute migrations and seed local D1 database (`d1/civix_d1.db` and Wrangler local store).
 
 ### Phase 5: Client & API Integration
-- [ ] Task 5.1: Update `src/lib/db/d1-client.ts` to filter `is_welfare_scheme = 1` for default welfare queries.
-- [ ] Task 5.2: Update `getProgrammeById` to fetch child rules, benefits, and documents directly from D1.
-- [ ] Task 5.3: Verify Next.js build and typecheck with 0 errors.
+- [x] Task 5.1: Update `src/lib/db/d1-client.ts` to filter `is_welfare_scheme = 1` for default welfare queries.
+- [x] Task 5.2: Update `getProgrammeById` to fetch child rules, benefits, and documents directly from D1.
+- [x] Task 5.3: Verify Next.js build and typecheck with 0 errors.
 
 ### Phase 6: Full Verification & Acceptance
 - [x] Task 6.1: Run acceptance test suite (`tests/test_production_remediation_acceptance.py`).
