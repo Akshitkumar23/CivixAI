@@ -61,7 +61,7 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
-const ML_SERVICE_URL = process.env.ML_API_URL || 'http://127.0.0.1:8000';
+const ML_SERVICE_URL = process.env.CIVIX_API_URL || process.env.BACKEND_URL || process.env.ML_API_URL || 'http://127.0.0.1:8000';
 
 async function getSchemeById(id: string, sessionId?: string): Promise<any | null> {
   if (!id) return null;
@@ -70,7 +70,7 @@ async function getSchemeById(id: string, sessionId?: string): Promise<any | null
     if (sessionId) {
       url += `?session_id=${encodeURIComponent(sessionId)}`;
     }
-    const res = await fetch(url, { cache: 'no-store' });
+    const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
     if (res.ok) {
       const data = await res.json();
       return {
@@ -79,7 +79,7 @@ async function getSchemeById(id: string, sessionId?: string): Promise<any | null
         max_age: data.rules?.find((r: any) => r.fact_key === 'person.age' && (r.operator === '<=' || r.operator === '<'))?.expected_value,
         income_limit: data.rules?.find((r: any) => r.fact_key?.includes('income') && (r.operator === '<=' || r.operator === '<'))?.expected_value,
         benefit_description: data.summary || data.description,
-        documents_required: data.documents?.map((d: any) => typeof d === 'string' ? d : d.document_type).join(', '),
+        documents_required: data.documents_required || (Array.isArray(data.documents) ? data.documents.map((d: any) => typeof d === 'string' ? d : d.document_type || d.name).filter(Boolean).join(', ') : data.documents),
         benefit_type: data.programme_kind || data.benefit_type,
         applicable_states: data.applicable_states || (data.scheme_level === 'central' ? 'All India / Central Sector' : 'State Specific')
       };
@@ -196,9 +196,40 @@ export default async function SchemeDetailsPage({
   const hasSourceUrl = Boolean(source_url && source_url !== '#' && !source_url.startsWith('javascript:'));
   const primaryApplyUrl = hasApplicationUrl ? application_url : (hasSourceUrl ? source_url : null);
 
-  const docsList: string[] = documents_required
-    ? documents_required.split(',').map((d: string) => d.trim()).filter(Boolean)
-    : [];
+  let docsList: string[] = [];
+  if (Array.isArray(documents_required)) {
+    docsList = documents_required.map((d: any) => {
+      if (typeof d === 'string') return d.trim();
+      if (d && typeof d === 'object') return (d.document_type || d.name || d.title || JSON.stringify(d)).trim();
+      return String(d).trim();
+    }).filter(Boolean);
+  } else if (typeof documents_required === 'string') {
+    const trimmed = documents_required.trim();
+    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          docsList = parsed.map((d: any) => {
+            if (typeof d === 'string') return d.trim();
+            if (d && typeof d === 'object') return (d.document_type || d.name || d.title || JSON.stringify(d)).trim();
+            return String(d).trim();
+          }).filter(Boolean);
+        } else {
+          docsList = [trimmed];
+        }
+      } catch {
+        docsList = trimmed.split(',').map((d: string) => d.trim()).filter(Boolean);
+      }
+    } else {
+      docsList = trimmed.split(',').map((d: string) => d.trim()).filter(Boolean);
+    }
+  } else if (documents_required && typeof documents_required === 'object') {
+    const docObj = documents_required as Record<string, any>;
+    const val = docObj.document_type || docObj.name || docObj.title;
+    if (val) {
+      docsList = [String(val).trim()];
+    }
+  }
 
   const status = user_match?.eligibility_status;
   const isEligible = status === 'ELIGIBLE';
