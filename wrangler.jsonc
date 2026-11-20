@@ -25,7 +25,7 @@
         {
           "binding": "DB",
           "database_name": "civix-staging-db",
-          "database_id": "civix-staging-db-id",
+          "database_id": "c4cacfb5-bbca-40e6-8262-02aaa6516805",
           "migrations_dir": "d1/migrations"
         }
       ]
