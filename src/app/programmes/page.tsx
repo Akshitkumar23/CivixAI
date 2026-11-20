@@ -271,16 +271,15 @@ function ProgrammesContent() {
             Explore government schemes and programmes from across India.
           </p>
 
-          {/* Live Count & Separation Banner (Section 10) */}
-          <div className="mt-5 p-3.5 rounded-2xl bg-[#0a0a1e] border border-blue-500/20 flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm text-slate-300 shadow-xl">
-            <span className="flex items-center gap-2 font-bold text-white">
-              <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
-              {total !== null ? `${total.toLocaleString()} programmes discovered` : '5,742 programmes discovered'}
+          <div className="mt-5 p-3 rounded-2xl bg-[#0a0a1e]/80 border border-white/10 flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm text-slate-300">
+            <span className="flex items-center gap-2 font-medium text-white">
+              <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
+              {total !== null ? `${total.toLocaleString()} Government Schemes & Services` : 'Verified Government Schemes & Services'}
             </span>
-            <span className="text-slate-600 hidden sm:inline">|</span>
-            <span className="flex items-center gap-2 text-emerald-400 font-semibold">
+            <span className="text-slate-600 hidden sm:inline">•</span>
+            <span className="flex items-center gap-2 text-emerald-400 font-medium">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              27 currently eligibility-verified for automated checking
+              Official Guidelines & Checklists
             </span>
           </div>
         </div>

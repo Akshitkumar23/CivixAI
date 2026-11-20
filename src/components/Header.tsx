@@ -33,24 +33,19 @@ export function Header() {
         </Link>
 
         {!showBackButton && (
-          <nav className="hidden md:flex items-center gap-8 text-sm font-semibold ml-auto mr-4 sm:mr-8">
-            <Link href="/programmes" className="transition-colors text-slate-300 hover:text-white uppercase tracking-wider text-xs drop-shadow-sm font-bold text-blue-300">
-              All Programmes
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium ml-auto mr-4 sm:mr-8">
+            <Link href="/programmes" className="transition-colors text-slate-300 hover:text-white">
+              All Schemes
             </Link>
-            <Link href="/#how-it-works" className="transition-colors text-slate-300 hover:text-white uppercase tracking-wider text-xs drop-shadow-sm">
+            <Link href="/#how-it-works" className="transition-colors text-slate-300 hover:text-white">
               How It Works
             </Link>
-            <Link href="/features" className="transition-colors text-slate-300 hover:text-white uppercase tracking-wider text-xs drop-shadow-sm">
+            <Link href="/features" className="transition-colors text-slate-300 hover:text-white">
               Features
             </Link>
-            <Magnetic>
-              <div className="relative group">
-                <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full blur opacity-20 group-hover:opacity-60 transition duration-500 animate-pulse pointer-events-none"></div>
-                <Button asChild className="relative bg-white/10 border border-white/20 hover:bg-white/20 text-white rounded-full px-6 shadow-2xl backdrop-blur-md transition-all font-bold">
-                  <Link href="/check-eligibility">Check Eligibility</Link>
-                </Button>
-              </div>
-            </Magnetic>
+            <Button asChild size="sm" className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl px-5 font-semibold shadow-md transition-all">
+              <Link href="/check-eligibility">Check Eligibility</Link>
+            </Button>
           </nav>
         )}
 

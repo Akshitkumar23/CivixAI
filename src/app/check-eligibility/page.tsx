@@ -366,7 +366,7 @@ function CheckEligibilityContent() {
               Check Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400">Scheme Eligibility</span>
             </h1>
             <p className="max-w-xl mx-auto text-sm sm:text-base text-slate-300 font-medium leading-relaxed">
-              Answer a few questions about your profile. Our deterministic intelligence engine instantly matches you with verified government welfare benefits.
+              Answer a few questions about yourself. CivixAI checks your information against verified government guidelines to find all the benefits you qualify for.
             </p>
           </div>
           <AdaptiveQuestionnaire onSwitchToClassic={() => setUseAdaptive(false)} />

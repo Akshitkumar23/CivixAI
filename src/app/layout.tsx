@@ -3,8 +3,8 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'CivixAI',
-  description: 'Find government schemes you are eligible for.',
+  title: 'CivixAI — Official Welfare Schemes & Benefits',
+  description: 'Find verified government schemes, scholarships, and benefits you qualify for.',
 };
 
 export default function RootLayout({
@@ -14,18 +14,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="font-body antialiased relative" suppressHydrationWarning>
+      <body className="font-sans antialiased relative" suppressHydrationWarning>
         {children}
         <Toaster />
       </body>
     </html>
   );
 }
+

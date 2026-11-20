@@ -1,48 +1,41 @@
 'use client';
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Sparkles, Star } from 'lucide-react';
-import { Badge } from '../ui/badge';
+import { ArrowRight } from 'lucide-react';
 
 export function FinalCTASection() {
   return (
-    <section className="relative py-32 bg-transparent overflow-hidden border-t border-white/10">
-      <div className="container mx-auto px-4 relative z-10 text-center">
-        <div className="max-w-4xl mx-auto space-y-12">
+    <section className="relative py-20 bg-transparent border-t border-white/10">
+      <div className="container mx-auto px-4 max-w-4xl text-center relative z-10">
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight mb-4">
+          Find Government Schemes You Qualify For
+        </h2>
+        <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto mb-8">
+          Check your eligibility in under 2 minutes. Free to use, no account creation or login required.
+        </p>
 
-          <div className="flex flex-col items-center gap-4">
-            <Badge variant="outline" className="px-6 py-2 border-blue-500/30 bg-blue-500/10 text-blue-400 rounded-full font-black tracking-[0.2em] uppercase text-[12px] animate-bounce">
-              Start for free
-            </Badge>
-
-          </div>
-
-          <h2 className="text-5xl sm:text-6xl md:text-7xl font-black text-white leading-[1.1] tracking-tight drop-shadow-2xl">
-            Claim what's <span className="italic">rightfully</span> yours. <br className="hidden md:block" />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-400 to-emerald-400">
-              CivixAI is your digital key.
-            </span>
-          </h2>
-
-          <div className="flex flex-col items-center gap-8">
-            <div className="inline-block relative group">
-              <div className="absolute -inset-2 bg-gradient-to-r from-blue-600 to-emerald-600 rounded-full blur-xl opacity-40 group-hover:opacity-100 transition duration-700 animate-pulse"></div>
-              <Button className="relative h-20 px-16 text-2xl bg-white text-black hover:bg-slate-200 shadow-2xl transition-all duration-500 hover:scale-[1.05] hover:rotate-1 font-black rounded-full flex items-center gap-4 group" asChild>
-                <Link href="/check-eligibility">
-                  Check Eligibility
-                  <div className="bg-black/10 rounded-full p-2 group-hover:translate-x-2 transition-transform">
-                    <ArrowRight className="h-6 w-6 text-black" />
-                  </div>
-                </Link>
-              </Button>
-            </div>
-
-            <div className="flex items-center gap-3 text-slate-500 font-bold uppercase tracking-widest text-[10px]">
-              <Sparkles className="w-4 h-4 text-blue-500" />
-              NO GOVERNMENT VISITS REQUIRED TO START
-            </div>
-          </div>
-
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <Button
+            size="lg"
+            className="h-13 px-8 text-base bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold shadow-xl shadow-blue-600/30 transition-all"
+            asChild
+          >
+            <Link href="/check-eligibility">
+              Check Your Eligibility Now
+              <ArrowRight className="h-5 w-5 ml-2" />
+            </Link>
+          </Button>
+          <Button
+            size="lg"
+            variant="outline"
+            className="h-13 px-8 text-base bg-white/5 border-white/10 hover:bg-white/10 text-white rounded-xl font-semibold transition-all"
+            asChild
+          >
+            <Link href="/programmes">
+              Browse All Schemes
+            </Link>
+          </Button>
         </div>
       </div>
     </section>

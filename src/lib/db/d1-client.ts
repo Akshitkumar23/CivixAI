@@ -472,10 +472,32 @@ export async function getProgrammes(
     whereParams.push(`%${params.department.trim()}%`);
   }
 
-  // Category filter
+  // Category filter with smart keyword expansion for generic "Welfare" records
   if (params.category && typeof params.category === 'string' && params.category.trim()) {
-    whereClauses.push(`category LIKE ?`);
-    whereParams.push(`%${params.category.trim()}%`);
+    const cat = params.category.trim();
+    const catLower = cat.toLowerCase();
+    if (catLower.includes('education') || catLower.includes('scholarship')) {
+      whereClauses.push(`(category LIKE ? OR canonical_name LIKE '%scholarship%' OR canonical_name LIKE '%fellowship%' OR canonical_name LIKE '%student%' OR canonical_name LIKE '%education%')`);
+      whereParams.push(`%${cat}%`);
+    } else if (catLower.includes('agri') || catLower.includes('farm')) {
+      whereClauses.push(`(category LIKE ? OR canonical_name LIKE '%kisan%' OR canonical_name LIKE '%krishi%' OR canonical_name LIKE '%farm%' OR canonical_name LIKE '%agri%' OR canonical_name LIKE '%crop%' OR canonical_name LIKE '%fasal%')`);
+      whereParams.push(`%${cat}%`);
+    } else if (catLower.includes('health')) {
+      whereClauses.push(`(category LIKE ? OR canonical_name LIKE '%health%' OR canonical_name LIKE '%arogya%' OR canonical_name LIKE '%medical%' OR canonical_name LIKE '%ayushman%' OR canonical_name LIKE '%hospital%')`);
+      whereParams.push(`%${cat}%`);
+    } else if (catLower.includes('housing')) {
+      whereClauses.push(`(category LIKE ? OR canonical_name LIKE '%awas%' OR canonical_name LIKE '%housing%' OR canonical_name LIKE '%shelter%' OR canonical_name LIKE '%pmay%')`);
+      whereParams.push(`%${cat}%`);
+    } else if (catLower.includes('loan') || catLower.includes('credit')) {
+      whereClauses.push(`(category LIKE ? OR canonical_name LIKE '%loan%' OR canonical_name LIKE '%credit%' OR canonical_name LIKE '%mudra%' OR canonical_name LIKE '%svanidhi%')`);
+      whereParams.push(`%${cat}%`);
+    } else if (catLower.includes('pension')) {
+      whereClauses.push(`(category LIKE ? OR canonical_name LIKE '%pension%' OR canonical_name LIKE '%vridha%' OR canonical_name LIKE '%vayo%' OR canonical_name LIKE '%apy%')`);
+      whereParams.push(`%${cat}%`);
+    } else {
+      whereClauses.push(`category LIKE ?`);
+      whereParams.push(`%${cat}%`);
+    }
   }
 
   // Programme Type filter
@@ -562,8 +584,36 @@ export async function getProgrammes(
     const jur = String(r.jurisdiction || 'CENTRAL');
     const govLevel = jur === 'CENTRAL' ? 'Central' : jur === 'UT' ? 'UT' : 'State';
     const label = computeStatusLabel(r.eligibility_status, r.programme_type, r.is_certified, r.eligibility_available);
-    const descTxt = String(r.description || '');
-    const shortDesc = descTxt.length > 220 ? `${descTxt.slice(0, 220)}...` : descTxt;
+    const descTxt = String(r.description || '').trim();
+    let shortDesc = descTxt;
+    if (!shortDesc || shortDesc.startsWith('Deterministic') || shortDesc.startsWith('Component of parent') || shortDesc.startsWith('Statutory funding charter')) {
+      const nameLower = String(r.canonical_name || '').toLowerCase();
+      const ministryStr = r.ministry ? String(r.ministry) : 'Government of India';
+
+      if (/scholarship|fellowship|shiksha|education|school|matric|university|college|aicte|ugc|gate|study|student|shreshta|vidya/i.test(nameLower)) {
+        shortDesc = `Scholarship grant and financial educational aid for eligible students under ${ministryStr}.`;
+      } else if (/kisan|krishi|farm|agri|crop|fasal|soil|horticulture|dairy|fisheries|matsya|pashu/i.test(nameLower)) {
+        shortDesc = `Direct financial benefit, farming input subsidies, and income support for agricultural families under ${ministryStr}.`;
+      } else if (/awas|housing|shelter|pmay|makan|ghar/i.test(nameLower)) {
+        shortDesc = `Financial housing subsidy and construction assistance for eligible rural and urban families under ${ministryStr}.`;
+      } else if (/health|ayush|arogya|hospital|swasthya|medical|cancer|treatment|drug|matru|poshan/i.test(nameLower)) {
+        shortDesc = `Medical treatment assistance, hospital healthcare coverage, and health support under ${ministryStr}.`;
+      } else if (/bima|insurance|suraksha bima|jeevan jyoti/i.test(nameLower)) {
+        shortDesc = `Affordable life and accident insurance protection providing financial security under ${ministryStr}.`;
+      } else if (/pension|vayo|vridha|elderly|senior citizen|nsap|atal pension|apy/i.test(nameLower)) {
+        shortDesc = `Monthly pension and dedicated social security scheme to safeguard senior citizens under ${ministryStr}.`;
+      } else if (/mudra|loan|credit|svanidhi|subsidy|fund|finance|microfinance|venture/i.test(nameLower)) {
+        shortDesc = `Collateral-free working capital loan, credit guarantee, or microfinance facility under ${ministryStr}.`;
+      } else if (/mahila|women|kanya|girl|ladli|sukanya|shakti|samriddhi/i.test(nameLower)) {
+        shortDesc = `Empowerment, education incentives, and social protection support designed for women and girls under ${ministryStr}.`;
+      } else if (/skill|employment|rozgar|kaushal|training|internship|yuva|apprentice/i.test(nameLower)) {
+        shortDesc = `Vocational skill development, apprenticeship stipend, and career training scheme under ${ministryStr}.`;
+      } else {
+        shortDesc = `Government welfare programme providing direct benefits, subsidies, or services under ${ministryStr}.`;
+      }
+    } else if (shortDesc.length > 220) {
+      shortDesc = `${shortDesc.slice(0, 220)}...`;
+    }
 
     return {
       programme_id: String(r.programme_id),
