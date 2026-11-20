@@ -1,7 +1,7 @@
 # Project Requirement Document (PRD): CivixAI Stabilization & Full Fix
 
 ## Overview
-Completely stabilize and fix CivixAI so that all components (frontend, API routes, database, backend services, search, and eligibility workflows) run smoothly and reliably locally without crashing or failing, and integrate Cloudflare D1 for blazing-fast edge database processing.
+Completely stabilize and fix CivixAI so that all components (frontend, API routes, database, backend services, search, and eligibility workflows) run smoothly and reliably locally without crashing or failing, and ensure the schemes database is thoroughly structured, normalized, and validated for Cloudflare D1.
 
 ## Tasks & Phases
 
@@ -31,3 +31,9 @@ Completely stabilize and fix CivixAI so that all components (frontend, API route
 - [x] Task 5.2: Create migration generator `scripts/export_d1_migration.py` and export clean D1 SQL migrations with covering indexes.
 - [x] Task 5.3: Build unified edge database client `src/lib/db/d1-client.ts` for Next.js API routes.
 - [x] Task 5.4: Benchmark query performance (<20ms across 5,742 schemes) and verify adversarial security on D1 queries.
+
+### Phase 6: Scheme Data Audit, Cleansing & Normalization
+- [x] Task 6.1: Audit all 5,742 schemes across `programme_discovery`, `schemes`, and relational tables for malformed JSON, raw HTML, corrupted encodings, or mock entries.
+- [x] Task 6.2: Build and run automated normalization and cleansing script (`scripts/clean_and_normalize_schemes.py`) to sanitize text, normalize ministries/states, and fix JSON fields.
+- [x] Task 6.3: Author and execute data quality test suite (`tests/test_scheme_data_quality.py`) with 100% pass verification.
+- [x] Task 6.4: Re-export updated, normalized Cloudflare D1 migrations (`d1/migrations/0001_initial_schema.sql`, `0002_seed_data.sql`).
