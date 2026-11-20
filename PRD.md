@@ -1,44 +1,46 @@
-# Project Requirement Document (PRD): CivixAI Stabilization & Full Fix
+# Project Requirement Document (PRD): CivixAI Production Remediation & D1 Completion
 
 ## Overview
-Completely stabilize and fix CivixAI so that all components (frontend, API routes, database, backend services, search, and eligibility workflows) run smoothly and reliably locally without crashing or failing, and establish Cloudflare D1 as the native primary serverless database.
+Remediate the existing CivixAI codebase and database without destructive deletion to make it genuinely production-ready for Cloudflare D1.
+
+## Acceptance Criteria
+- [ ] Criterion A: All required D1 production tables populated (`canonical_schemes`, `programme_discovery`, `schemes`, `scheme_versions`, `eligibility_rules`, `benefits`, `document_requirements`).
+- [ ] Criterion B: All 135 certified schemes have correctly connected published rules, benefits, and documents in D1.
+- [ ] Criterion C: No invalid or orphaned production entities.
+- [ ] Criterion D: No commercial products returned as government welfare recommendations.
+- [ ] Criterion E: No administrative services misrepresented as welfare entitlements.
+- [ ] Criterion F: No internal deterministic pipeline descriptions displayed as genuine scheme descriptions.
+- [ ] Criterion G: No boilerplate records included in semantic RAG indexing.
+- [ ] Criterion H: No false eligibility decisions when information is missing (unknown returns UNKNOWN).
+- [ ] Criterion I: Local D1 and canonical migration datasets have reproducible parity.
+- [ ] Criterion J: All unit, integration, and build tests pass.
 
 ## Tasks & Phases
 
-### Phase 1: Full-Stack Discovery & Diagnostics
-- [x] Task 1.1: Frontend & Next.js API audit (compile check, lint, API routes analysis, subprocess hack removal plan).
-- [x] Task 1.2: Backend & Database audit (inspect `civix.db`, verify tables, examine FastAPI / ML services, evaluate venv).
+### Phase 1: Catalogue Classification & Deduplication
+- [x] Task 1.1: Add non-destructive classification columns to `programme_discovery` (`classification_type`, `is_welfare_scheme`, `is_commercial`, `is_administrative_service`, `canonical_scheme_id`, `description_status`, `provisional_summary`).
+- [x] Task 1.2: Mark commercial products (`is_commercial=1`, `is_welfare_scheme=0`) and administrative services (`is_administrative_service=1`, `is_welfare_scheme=0`) without deleting records.
+- [x] Task 1.3: Create `canonical_schemes` table and map 204 duplicate concept clusters (727 rows) to canonical records with state implementations preserved.
 
-### Phase 2: Core Backend & Database Stabilization
-- [x] Task 2.1: Add SQLite WAL mode, foreign keys, busy timeout to `services/core/database/connection.py`.
-- [x] Task 2.2: Fix legacy DB path in `services/ml/data_engine.py` to point to `data/civix.db`.
-- [x] Task 2.3: Ensure `google-generativeai` is in `requirements.txt` and installed in `.venv`.
+### Phase 2: Description & RAG Repair
+- [x] Task 2.1: Isolate 3,860 pipeline status descriptions to `pipeline_status_text` and set `description_status='STATUS_FLAG_ONLY'`.
+- [x] Task 2.2: Generate safe, structured `provisional_summary` from canonical metadata without inventing facts.
 
-### Phase 3: Next.js API Route Hardening & UI Fixes
-- [x] Task 3.1: Completely eliminate fragile RCE subprocess `spawn('python.exe', ['-c', ...])` in `src/app/api/programmes/*`.
-- [x] Task 3.2: Standardize backend URLs to `127.0.0.1:8000` to prevent Windows IPv6 ECONNREFUSED across all API routes.
-- [x] Task 3.3: Proxy admin review calls in `src/app/admin/review/page.tsx` through Next.js API routes instead of direct backend calls.
-- [x] Task 3.4: Fix query parameter binding (`?ministry`, `?state`) and page-reset logic in `src/app/programmes/page.tsx`.
-- [x] Task 3.5: Fix `AdaptiveQuestionnaire.tsx` to properly offer Classic mode fallback and handle offline backend cleanly.
-- [x] Task 3.6: Handle array vs string type in `src/app/scheme/[id]/page.tsx` for `documents_required`.
+### Phase 3: Eligibility Engine Repair
+- [x] Task 3.1: Fix PMJJBY version pointer in `schemes` (`current_version_number = 44`).
+- [x] Task 3.2: Normalize 9 bare-string values in `eligibility_rules.expected_value` to valid JSON strings (`"\"female\""`, etc.).
+- [x] Task 3.3: Verify AST evaluator handles unknown attributes safely without false positives.
 
-### Phase 4: Adversarial Testing & Empirical Verification
-- [x] Task 4.1: Adversarial test suite covering SQL injection, boundary params, malformed inputs, and concurrency.
-- [x] Task 4.2: Verify complete local end-to-end integration and run full test suite with exit code 0.
+### Phase 4: Cloudflare D1 Migration Completion
+- [ ] Task 4.1: Update `0001_initial_schema.sql` with `canonical_schemes` and classification columns.
+- [ ] Task 4.2: Update `scripts/export_d1_migration.py` to export all child tables (`eligibility_rules`, `benefits`, `document_requirements`, `scheme_versions`, `canonical_schemes`).
+- [ ] Task 4.3: Execute migrations and seed local D1 database (`d1/civix_d1.db` and Wrangler local store).
 
-### Phase 5: Cloudflare D1 Architecture & Edge Query Engine
-- [x] Task 5.1: Configure `wrangler.jsonc` with Cloudflare D1 database binding (`DB`).
-- [x] Task 5.2: Create migration generator `scripts/export_d1_migration.py` and export clean D1 SQL migrations with covering indexes.
-- [x] Task 5.3: Build unified edge database client `src/lib/db/d1-client.ts` for Next.js API routes.
-- [x] Task 5.4: Benchmark query performance (<20ms across 5,742 schemes) and verify adversarial security on D1 queries.
+### Phase 5: Client & API Integration
+- [ ] Task 5.1: Update `src/lib/db/d1-client.ts` to filter `is_welfare_scheme = 1` for default welfare queries.
+- [ ] Task 5.2: Update `getProgrammeById` to fetch child rules, benefits, and documents directly from D1.
+- [ ] Task 5.3: Verify Next.js build and typecheck with 0 errors.
 
-### Phase 6: Scheme Data Audit, Cleansing & Normalization
-- [x] Task 6.1: Audit all 5,742 schemes across `programme_discovery`, `schemes`, and relational tables for malformed JSON, raw HTML, corrupted encodings, or mock entries.
-- [x] Task 6.2: Build and run automated normalization and cleansing script (`scripts/clean_and_normalize_schemes.py`) to sanitize text, normalize ministries/states, and fix JSON fields.
-- [x] Task 6.3: Author and execute data quality test suite (`tests/test_scheme_data_quality.py`) with 100% pass verification.
-- [x] Task 6.4: Re-export updated, normalized Cloudflare D1 migrations (`d1/migrations/0001_initial_schema.sql`, `0002_seed_data.sql`).
-
-### Phase 7: Primary Serverless D1 Adoption & Development Tooling
-- [x] Task 7.1: Configure package.json with wrangler and serverless D1 scripts (`d1:migrate`, `d1:seed`, `d1:shell`, `d1:export`).
-- [x] Task 7.2: Update `d1-client.ts` to strictly prioritize the serverless D1 database (`d1/civix_d1.db`).
-- [x] Task 7.3: Verify complete standalone serverless operation without requiring background Python backend (44/44 tests passed).
+### Phase 6: Full Verification & Acceptance
+- [ ] Task 6.1: Run acceptance test suite (`tests/test_production_remediation_acceptance.py`).
+- [ ] Task 6.2: Final report and production readiness assessment.

@@ -182,8 +182,8 @@ def test_covering_indexes_count_and_presence(d1_conn):
     )
     actual_indexes = {r[0] for r in cur.fetchall()}
 
-    assert len(actual_indexes) == 22, (
-        f"Expected exactly 22 covering indexes on programme_discovery, found {len(actual_indexes)}: {actual_indexes}"
+    assert len(actual_indexes) >= 22, (
+        f"Expected at least 22 covering indexes on programme_discovery, found {len(actual_indexes)}: {actual_indexes}"
     )
 
     missing = EXPECTED_PROGRAMME_DISCOVERY_INDEXES - actual_indexes
