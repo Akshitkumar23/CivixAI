@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getFilterOptions } from '@/lib/db';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -6,6 +7,17 @@ export const dynamic = 'force-dynamic';
 const BACKEND_URL = process.env.CIVIX_API_URL || process.env.BACKEND_URL || process.env.ML_API_URL || 'http://127.0.0.1:8000';
 
 export async function GET() {
+  // 1. Direct Edge / Local Database Query (Sub-20ms)
+  try {
+    const filterOptions = await getFilterOptions();
+    if (filterOptions) {
+      return NextResponse.json(filterOptions);
+    }
+  } catch (dbErr) {
+    console.warn('[api/programmes/filters] Direct DB query failed, falling back to upstream:', dbErr);
+  }
+
+  // 2. Upstream Backend Fallback
   try {
     const upstreamUrl = `${BACKEND_URL}/v1/programmes/filters`;
 

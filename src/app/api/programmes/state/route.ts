@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getStateBreakdown } from '@/lib/db';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -6,6 +7,17 @@ export const dynamic = 'force-dynamic';
 const BACKEND_URL = process.env.CIVIX_API_URL || process.env.BACKEND_URL || process.env.ML_API_URL || 'http://127.0.0.1:8000';
 
 export async function GET() {
+  // 1. Direct Edge / Local Database Query (Sub-20ms)
+  try {
+    const data = await getStateBreakdown();
+    if (data) {
+      return NextResponse.json(data);
+    }
+  } catch (dbErr) {
+    console.warn('[api/programmes/state] Direct DB query failed, falling back to upstream:', dbErr);
+  }
+
+  // 2. Upstream Backend Fallback
   try {
     const upstreamUrl = `${BACKEND_URL}/v1/programmes/state`;
 
@@ -29,7 +41,7 @@ export async function GET() {
       { status: resp.status }
     );
   } catch (err: any) {
-    console.error('Error fetching state data from backend:', err);
+    console.error('Error fetching state breakdown from backend:', err);
     return NextResponse.json(
       {
         error: 'Backend service currently unavailable',

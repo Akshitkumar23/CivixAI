@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getProgrammeById } from '@/lib/db';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,21 @@ export async function GET(
 ) {
   const { id } = await params;
 
+  if (!id) {
+    return NextResponse.json({ error: 'Programme ID is required' }, { status: 400 });
+  }
+
+  // 1. Direct Edge / Local Database Query (Sub-20ms)
+  try {
+    const programme = await getProgrammeById(id);
+    if (programme) {
+      return NextResponse.json(programme);
+    }
+  } catch (dbErr) {
+    console.warn(`[api/programmes/${id}] Direct DB query failed, falling back to upstream:`, dbErr);
+  }
+
+  // 2. Upstream Backend Fallback
   try {
     const upstreamUrl = `${BACKEND_URL}/v1/programmes/${encodeURIComponent(id)}`;
 
@@ -34,10 +50,10 @@ export async function GET(
       { status: resp.status }
     );
   } catch (err: any) {
-    console.error('Error fetching programme detail from backend:', err);
+    console.error(`Error fetching programme detail (${id}) from backend:`, err);
     return NextResponse.json(
-      { error: 'Backend service currently unavailable', details: err?.message },
-      { status: 503 }
+      { error: 'Programme not found or service unavailable', details: err?.message },
+      { status: 404 }
     );
   }
 }
