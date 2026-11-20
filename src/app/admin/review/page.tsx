@@ -98,8 +98,8 @@ export default function AdminReviewDashboard() {
     setLoading(true);
     try {
       const [covRes, queueRes] = await Promise.all([
-        fetch("http://127.0.0.1:8000/v1/admin/verification-coverage"),
-        fetch("http://127.0.0.1:8000/v1/admin/review-queue")
+        fetch("/v1/admin/verification-coverage"),
+        fetch("/v1/admin/review-queue")
       ]);
 
       if (covRes.ok) setCoverage(await covRes.json());
@@ -117,7 +117,7 @@ export default function AdminReviewDashboard() {
 
   const openReviewDetail = async (id: string) => {
     try {
-      const res = await fetch(`http://127.0.0.1:8000/v1/admin/review-queue/${id}`);
+      const res = await fetch(`/v1/admin/review-queue/${id}`);
       if (res.ok) {
         const detail = await res.json();
         setSelectedChangeSet(detail);
@@ -131,7 +131,7 @@ export default function AdminReviewDashboard() {
     if (!selectedChangeSet) return;
     setSubmitting(true);
     try {
-      const res = await fetch(`http://127.0.0.1:8000/v1/admin/review-queue/${selectedChangeSet.id}/approve`, {
+      const res = await fetch(`/v1/admin/review-queue/${selectedChangeSet.id}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -160,7 +160,7 @@ export default function AdminReviewDashboard() {
     if (!selectedChangeSet) return;
     setSubmitting(true);
     try {
-      const res = await fetch(`http://127.0.0.1:8000/v1/admin/review-queue/${selectedChangeSet.id}/reject`, {
+      const res = await fetch(`/v1/admin/review-queue/${selectedChangeSet.id}/reject`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -185,7 +185,7 @@ export default function AdminReviewDashboard() {
   const triggerIngestion = async () => {
     setLoading(true);
     try {
-      const res = await fetch("http://127.0.0.1:8000/v1/admin/ingestion-runs", {
+      const res = await fetch("/v1/admin/ingestion-runs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({})

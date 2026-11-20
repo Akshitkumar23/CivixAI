@@ -3,10 +3,10 @@ import { NextResponse } from 'next/server';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ML_SERVICE_URL = process.env.ML_API_URL || 'http://localhost:8000';
+const BACKEND_URL = process.env.CIVIX_API_URL || process.env.BACKEND_URL || process.env.ML_API_URL || 'http://127.0.0.1:8000';
 
 // ── Field name normaliser: frontend uses mixed names, backend expects specific names ──
-function normalisePaylod(raw: Record<string, any>): Record<string, any> {
+function normalisePayload(raw: Record<string, any>): Record<string, any> {
   return {
     // Core required — fix legacy field names
     age:           raw.age,
@@ -59,13 +59,14 @@ function normalisePaylod(raw: Record<string, any>): Record<string, any> {
 export async function POST(request: Request) {
   try {
     const rawPayload = await request.json();
-    const payload = normalisePaylod(rawPayload);
+    const payload = normalisePayload(rawPayload);
 
     // Proxy request to Python ML Engine (5-agent pipeline)
-    const response = await fetch(`${ML_SERVICE_URL}/api/check-eligibility`, {
+    const response = await fetch(`${BACKEND_URL}/api/check-eligibility`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000),
     });
 
     if (!response.ok) {
@@ -157,9 +158,12 @@ export async function POST(request: Request) {
   } catch (error: any) {
     console.error('API Route Proxy Error:', error);
     return NextResponse.json({
-      success:  false,
-      error:    'The AI Discovery Engine is currently unavailable. Please ensure the backend is running on port 8000.',
-      fallback: true,
+      success:          false,
+      error:            'The AI Discovery Engine is currently unavailable. Please ensure the backend is running on port 8000.',
+      fallback:         true,
+      schemeDetails:    [],
+      eligibleSchemes:  [],
+      summary:          { total: 0, loans: 0, insurance: 0, schemes: 0 },
     }, { status: 503 });
   }
 }

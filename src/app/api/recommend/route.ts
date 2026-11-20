@@ -3,10 +3,10 @@ import { NextResponse } from 'next/server';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ML_SERVICE_URL = process.env.ML_API_URL || 'http://localhost:8000';
+const BACKEND_URL = process.env.CIVIX_API_URL || process.env.BACKEND_URL || process.env.ML_API_URL || 'http://127.0.0.1:8000';
 
 // ── Field name normaliser ──
-function normalisePaylod(raw: Record<string, any>): Record<string, any> {
+function normalisePayload(raw: Record<string, any>): Record<string, any> {
   const result: Record<string, any> = {};
 
   const setIfDefined = (targetKey: string, val: any) => {
@@ -53,9 +53,8 @@ function normalisePaylod(raw: Record<string, any>): Record<string, any> {
 }
 
 /**
- * POST /api/recommend
- * Proxies to the Python 5-agent pipeline's /api/recommend endpoint.
- * Returns the full recommendation response including personalized GenAI descriptions.
+ * GET /api/recommend
+ * Proxies to the Python recommendation service using session_id.
  */
 export async function GET(request: Request) {
   try {
@@ -66,11 +65,12 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'session_id query parameter required' }, { status: 400 });
     }
 
-    const response = await fetch(`${ML_SERVICE_URL}/v1/recommendations`, {
+    const response = await fetch(`${BACKEND_URL}/v1/recommendations`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ session_id: sessionId, top_k: 50 }),
-      cache: 'no-store'
+      cache: 'no-store',
+      signal: AbortSignal.timeout(8000),
     });
 
     if (!response.ok) {
@@ -87,6 +87,10 @@ export async function GET(request: Request) {
       success: false,
       error: 'The AI Recommendation Engine is currently unavailable. Please ensure the backend is running on port 8000.',
       fallback: true,
+      schemeDetails: [],
+      ranked_schemes: [],
+      eligibleSchemes: [],
+      summary: { total: 0, loans: 0, insurance: 0, schemes: 0 },
     }, { status: 503 });
   }
 }
@@ -227,27 +231,30 @@ export async function POST(request: Request) {
     if (rawPayload.session_id) {
       requestBody.session_id = rawPayload.session_id;
       if (rawPayload.profile) {
-        requestBody.profile = normalisePaylod(rawPayload.profile);
+        requestBody.profile = normalisePayload(rawPayload.profile);
       }
-      response = await fetch(`${ML_SERVICE_URL}/v1/recommendations`, {
+      response = await fetch(`${BACKEND_URL}/v1/recommendations`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
+        signal: AbortSignal.timeout(8000),
       });
     } else {
       const rawProfile = (rawPayload && typeof rawPayload === 'object' && rawPayload.profile) ? rawPayload.profile : rawPayload;
-      requestBody.profile = normalisePaylod(rawProfile);
-      response = await fetch(`${ML_SERVICE_URL}/v1/recommendations`, {
+      requestBody.profile = normalisePayload(rawProfile);
+      response = await fetch(`${BACKEND_URL}/v1/recommendations`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
+        signal: AbortSignal.timeout(8000),
       });
       // Fallback to legacy endpoint if v1/recommendations failed
       if (!response.ok) {
-        response = await fetch(`${ML_SERVICE_URL}/api/recommend`, {
+        response = await fetch(`${BACKEND_URL}/api/recommend`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(requestBody.profile),
+          signal: AbortSignal.timeout(8000),
         });
       }
     }
@@ -266,6 +273,10 @@ export async function POST(request: Request) {
       success:  false,
       error:    'The AI Recommendation Engine is currently unavailable. Please ensure the backend is running on port 8000.',
       fallback: true,
+      schemeDetails: [],
+      ranked_schemes: [],
+      eligibleSchemes: [],
+      summary: { total: 0, loans: 0, insurance: 0, schemes: 0 },
     }, { status: 503 });
   }
 }

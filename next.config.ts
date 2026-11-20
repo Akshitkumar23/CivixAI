@@ -41,7 +41,7 @@ const nextConfig: NextConfig = {
     ],
   },
   async rewrites() {
-    const mlUrl = process.env.ML_API_URL || 'http://127.0.0.1:8000';
+    const mlUrl = process.env.CIVIX_API_URL || process.env.BACKEND_URL || process.env.ML_API_URL || 'http://127.0.0.1:8000';
     return [
       {
         source: '/v1/:path*',
