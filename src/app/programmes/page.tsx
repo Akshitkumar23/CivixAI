@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { 
   Search, Filter, ChevronLeft, ChevronRight, ExternalLink, 
   ShieldCheck, AlertCircle, Building2, MapPin, Layers,
@@ -44,7 +45,8 @@ interface FilterCounts {
   certified_recommendation_pool: number;
 }
 
-export default function ProgrammesDiscoveryPage() {
+function ProgrammesContent() {
+  const searchParams = useSearchParams();
   const [items, setItems] = useState<ProgrammeItem[]>([]);
   const [total, setTotal] = useState<number | null>(null);
   const [page, setPage] = useState(1);
@@ -52,17 +54,36 @@ export default function ProgrammesDiscoveryPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
-  // Search & Filter State
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedJurisdiction, setSelectedJurisdiction] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [selectedState, setSelectedState] = useState('');
-  const [selectedEligibilityStatus, setSelectedEligibilityStatus] = useState('');
+  // Search & Filter State (pre-populated from URL searchParams)
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || searchParams.get('search') || '');
+  const [selectedJurisdiction, setSelectedJurisdiction] = useState(searchParams.get('jurisdiction') || '');
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '');
+  const [selectedState, setSelectedState] = useState(searchParams.get('state') || '');
+  const [selectedMinistry, setSelectedMinistry] = useState(searchParams.get('ministry') || '');
+  const [selectedEligibilityStatus, setSelectedEligibilityStatus] = useState(searchParams.get('eligibility_status') || '');
   const [selectedSort, setSelectedSort] = useState('name_asc');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   // Dynamic filter metadata from DB
   const [filterMeta, setFilterMeta] = useState<FilterCounts | null>(null);
+
+  // Keep filter states synchronized if URL parameters change
+  useEffect(() => {
+    const urlMinistry = searchParams.get('ministry') || '';
+    const urlState = searchParams.get('state') || '';
+    const urlCategory = searchParams.get('category') || '';
+    const urlQuery = searchParams.get('q') || searchParams.get('search') || '';
+    const urlJurisdiction = searchParams.get('jurisdiction') || '';
+    const urlStatus = searchParams.get('eligibility_status') || '';
+
+    if (urlMinistry !== selectedMinistry) setSelectedMinistry(urlMinistry);
+    if (urlState !== selectedState) setSelectedState(urlState);
+    if (urlCategory !== selectedCategory) setSelectedCategory(urlCategory);
+    if (urlQuery !== searchQuery) setSearchQuery(urlQuery);
+    if (urlJurisdiction !== selectedJurisdiction) setSelectedJurisdiction(urlJurisdiction);
+    if (urlStatus !== selectedEligibilityStatus) setSelectedEligibilityStatus(urlStatus);
+    setPage(1);
+  }, [searchParams]);
 
   // Fetch filter metadata once on load
   useEffect(() => {
@@ -85,6 +106,7 @@ export default function ProgrammesDiscoveryPage() {
       if (selectedJurisdiction) params.set('jurisdiction', selectedJurisdiction);
       if (selectedCategory) params.set('category', selectedCategory);
       if (selectedState) params.set('state', selectedState);
+      if (selectedMinistry) params.set('ministry', selectedMinistry);
       if (selectedEligibilityStatus) params.set('eligibility_status', selectedEligibilityStatus);
       if (selectedSort) params.set('sort', selectedSort);
       params.set('page', page.toString());
@@ -109,13 +131,14 @@ export default function ProgrammesDiscoveryPage() {
       fetchProgrammes();
     }, 250);
     return () => clearTimeout(timer);
-  }, [searchQuery, selectedJurisdiction, selectedCategory, selectedState, selectedEligibilityStatus, selectedSort, page, pageSize]);
+  }, [searchQuery, selectedJurisdiction, selectedCategory, selectedState, selectedMinistry, selectedEligibilityStatus, selectedSort, page, pageSize]);
 
   const resetFilters = () => {
     setSearchQuery('');
     setSelectedJurisdiction('');
     setSelectedCategory('');
     setSelectedState('');
+    setSelectedMinistry('');
     setSelectedEligibilityStatus('');
     setSelectedSort('name_asc');
     setPage(1);
@@ -299,12 +322,36 @@ export default function ProgrammesDiscoveryPage() {
               )}
             </div>
 
-            {/* Quick Sort & Page Size Controls */}
-            <div className="flex items-center gap-2.5">
+            {/* Quick Filter, Sort & Page Size Controls */}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* State Filter Dropdown */}
+              <select
+                value={selectedState}
+                onChange={(e) => { setSelectedState(e.target.value); setPage(1); }}
+                className="bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 max-w-[150px] truncate"
+              >
+                <option value="" className="bg-slate-900">All States / UTs</option>
+                {filterMeta?.states_and_uts && Object.keys(filterMeta.states_and_uts).sort().map((st) => (
+                  <option key={st} value={st} className="bg-slate-900">{st}</option>
+                ))}
+              </select>
+
+              {/* Ministry Filter Dropdown */}
+              <select
+                value={selectedMinistry}
+                onChange={(e) => { setSelectedMinistry(e.target.value); setPage(1); }}
+                className="bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 max-w-[170px] truncate"
+              >
+                <option value="" className="bg-slate-900">All Ministries</option>
+                {filterMeta?.ministries && Object.keys(filterMeta.ministries).sort().map((min) => (
+                  <option key={min} value={min} className="bg-slate-900">{min}</option>
+                ))}
+              </select>
+
               <select
                 value={selectedSort}
                 onChange={(e) => { setSelectedSort(e.target.value); setPage(1); }}
-                className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                className="bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
               >
                 <option value="name_asc" className="bg-slate-900">Name (A to Z)</option>
                 <option value="name_desc" className="bg-slate-900">Name (Z to A)</option>
@@ -316,7 +363,7 @@ export default function ProgrammesDiscoveryPage() {
               <select
                 value={pageSize}
                 onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-                className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                className="bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
               >
                 <option value="12" className="bg-slate-900">12 / page</option>
                 <option value="24" className="bg-slate-900">24 / page</option>
@@ -372,7 +419,25 @@ export default function ProgrammesDiscoveryPage() {
               </button>
             ))}
 
-            {(selectedJurisdiction || selectedCategory || selectedState || selectedEligibilityStatus || searchQuery) && (
+            {selectedState && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-950/70 text-indigo-300 border border-indigo-500/40">
+                <MapPin className="w-3 h-3" /> State: {selectedState}
+                <button onClick={() => { setSelectedState(''); setPage(1); }} className="hover:text-white ml-0.5">
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+
+            {selectedMinistry && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-950/70 text-amber-300 border border-amber-500/40">
+                <Building2 className="w-3 h-3" /> Ministry: {selectedMinistry}
+                <button onClick={() => { setSelectedMinistry(''); setPage(1); }} className="hover:text-white ml-0.5">
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+
+            {(selectedJurisdiction || selectedCategory || selectedState || selectedMinistry || selectedEligibilityStatus || searchQuery) && (
               <button
                 onClick={resetFilters}
                 className="ml-auto text-rose-400 hover:text-rose-300 font-medium flex items-center gap-1"
@@ -417,6 +482,9 @@ export default function ProgrammesDiscoveryPage() {
             Showing <span className="font-bold text-white">{items.length}</span> of{' '}
             <span className="font-bold text-white">{total !== null ? total.toLocaleString() : '...'}</span> programmes
             {searchQuery && <span> matching &quot;{searchQuery}&quot;</span>}
+            {selectedState && <span> in <span className="text-white font-medium">{selectedState}</span></span>}
+            {selectedMinistry && <span> under <span className="text-white font-medium">{selectedMinistry}</span></span>}
+            {selectedCategory && <span> in <span className="text-white font-medium">{selectedCategory}</span></span>}
           </div>
           <div className="text-slate-500">
             Page {page} of {totalPages}
@@ -544,5 +612,22 @@ export default function ProgrammesDiscoveryPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function ProgrammesDiscoveryPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#050510] text-slate-100 pt-24 pb-24 flex items-center justify-center">
+          <div className="text-center">
+            <RefreshCw className="w-8 h-8 animate-spin text-blue-500 mx-auto mb-3" />
+            <p className="text-slate-400 text-sm">Loading Government Programmes Universe...</p>
+          </div>
+        </div>
+      }
+    >
+      <ProgrammesContent />
+    </Suspense>
   );
 }
