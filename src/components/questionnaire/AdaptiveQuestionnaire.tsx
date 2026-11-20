@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft, ArrowRight, HelpCircle, ShieldCheck, CheckCircle2,
   Sparkles, RotateCcw, AlertCircle, Eye, RefreshCw, ChevronDown,
-  User, Check, X, Lock
+  User, Check, X, Lock, FileText
 } from "lucide-react";
 
 interface AllowedOption {
@@ -81,6 +81,7 @@ export default function AdaptiveQuestionnaire({ onSwitchToClassic }: AdaptiveQue
   const [currentValue, setCurrentValue] = useState<any>("");
   const [loading, setLoading] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [serviceOffline, setServiceOffline] = useState<boolean>(false);
   const [showWhyAsked, setShowWhyAsked] = useState<boolean>(false);
   const [showHindi, setShowHindi] = useState<boolean>(false);
   const [validationError, setValidationError] = useState<string>("");
@@ -101,6 +102,7 @@ export default function AdaptiveQuestionnaire({ onSwitchToClassic }: AdaptiveQue
   const loadState = useCallback(async (sid: string) => {
     try {
       setLoading(true);
+      setServiceOffline(false);
       const res = await fetch(`/v1/profile-sessions/${sid}/questionnaire-state`);
       if (res.ok) {
         const data: QuestionnaireStateData = await res.json();
@@ -108,6 +110,7 @@ export default function AdaptiveQuestionnaire({ onSwitchToClassic }: AdaptiveQue
         setCurrentValue("");
         setValidationError("");
         setShowWhyAsked(false);
+        setServiceOffline(false);
       } else {
         // Fallback or retry creating session
         const createRes = await fetch("/v1/profile-sessions", {
@@ -121,13 +124,19 @@ export default function AdaptiveQuestionnaire({ onSwitchToClassic }: AdaptiveQue
           setSessionId(createData.session_id);
           const stateRes = await fetch(`/v1/profile-sessions/${createData.session_id}/questionnaire-state`);
           if (stateRes.ok) {
-            setState(await stateRes.json());
+            const newState = await stateRes.json();
+            setState(newState);
+            setServiceOffline(false);
+          } else {
+            setServiceOffline(true);
           }
+        } else {
+          setServiceOffline(true);
         }
       }
     } catch (err) {
       console.error("Failed to load questionnaire state", err);
-      setValidationError("Connecting to local CivixAI Intelligence Engine...");
+      setServiceOffline(true);
     } finally {
       setLoading(false);
     }
@@ -312,7 +321,8 @@ export default function AdaptiveQuestionnaire({ onSwitchToClassic }: AdaptiveQue
     );
   }
 
-  const isCompleted = state?.is_completed || !state?.current_question;
+  const isOffline = serviceOffline || (!loading && !state);
+  const isCompleted = !isOffline && (Boolean(state?.is_completed) || (Boolean(state) && !state?.current_question));
   const currentQ = state?.current_question?.question;
   const progressPct = state?.progress?.progress_pct || 0;
   const eligibleCount = state?.progress?.current_eligible_schemes_count || 0;
@@ -321,11 +331,24 @@ export default function AdaptiveQuestionnaire({ onSwitchToClassic }: AdaptiveQue
     <div className="max-w-2xl mx-auto px-2 sm:px-4 py-4 sm:py-8 space-y-6">
       {/* Top Controls & Language Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold backdrop-blur-md shadow-sm">
             <Sparkles className="h-3.5 w-3.5 text-blue-400" />
             <span>{showHindi ? "स्मार्ट पात्रता मूल्यांकन" : "Adaptive Eligibility Engine"}</span>
           </div>
+
+          {onSwitchToClassic && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onSwitchToClassic}
+              className="border-white/15 bg-white/5 hover:bg-white/10 text-xs text-slate-300 hover:text-white h-7 px-3 rounded-full transition-colors font-medium flex items-center gap-1.5"
+            >
+              <FileText className="h-3 w-3 text-indigo-400" />
+              <span>{showHindi ? "क्लासिक फॉर्म" : "Switch to Classic Form"}</span>
+            </Button>
+          )}
+
           <Button
             variant="ghost"
             size="sm"
@@ -362,46 +385,100 @@ export default function AdaptiveQuestionnaire({ onSwitchToClassic }: AdaptiveQue
       </div>
 
       {/* Progress & Live Qualifying Counter Bar */}
-      <div className="relative overflow-hidden rounded-2xl bg-slate-900/60 border border-white/10 p-5 backdrop-blur-xl shadow-xl space-y-3">
-        <div className="flex justify-between items-center text-xs font-semibold">
-          <span className="text-slate-300 flex items-center gap-1.5">
-            <span className="flex h-2 w-2 rounded-full bg-blue-400 animate-pulse" />
-            {showHindi ? `प्रगति (${Math.round(progressPct)}%)` : `Assessment Progress (${Math.round(progressPct)}%)`}
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold text-xs shadow-[0_0_15px_rgba(16,185,129,0.15)]">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              {eligibleCount} {showHindi ? "पात्र योजनाएँ" : "Qualifying Schemes"}
+      {!isOffline && (
+        <div className="relative overflow-hidden rounded-2xl bg-slate-900/60 border border-white/10 p-5 backdrop-blur-xl shadow-xl space-y-3">
+          <div className="flex justify-between items-center text-xs font-semibold">
+            <span className="text-slate-300 flex items-center gap-1.5">
+              <span className="flex h-2 w-2 rounded-full bg-blue-400 animate-pulse" />
+              {showHindi ? `प्रगति (${Math.round(progressPct)}%)` : `Assessment Progress (${Math.round(progressPct)}%)`}
             </span>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold text-xs shadow-[0_0_15px_rgba(16,185,129,0.15)]">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                {eligibleCount} {showHindi ? "पात्र योजनाएँ" : "Qualifying Schemes"}
+              </span>
+            </div>
+          </div>
+
+          {/* Custom Glowing Gradient Progress Bar */}
+          <div className="h-2.5 w-full bg-white/10 rounded-full overflow-hidden p-[1px]">
+            <div
+              className="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-400 rounded-full transition-all duration-500 shadow-[0_0_12px_rgba(59,130,246,0.5)]"
+              style={{ width: `${Math.max(progressPct, 5)}%` }}
+            />
+          </div>
+
+          <div className="flex justify-between items-center text-[11px] text-slate-400 pt-0.5">
+            <span>
+              {state?.progress?.unresolved_relevant_facts_count || 0} {showHindi ? "मानदंड शेष हैं" : "criteria remaining to verify"}
+            </span>
+            {eligibleCount > 0 && (
+              <button
+                onClick={loadPreview}
+                className="text-blue-400 font-bold hover:text-blue-300 flex items-center gap-1 underline underline-offset-2 transition-colors"
+              >
+                <Eye className="h-3 w-3" />
+                {showHindi ? `पूर्वावलोकन (${eligibleCount})` : `Preview ${eligibleCount} Schemes`}
+              </button>
+            )}
           </div>
         </div>
+      )}
 
-        {/* Custom Glowing Gradient Progress Bar */}
-        <div className="h-2.5 w-full bg-white/10 rounded-full overflow-hidden p-[1px]">
-          <div
-            className="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-400 rounded-full transition-all duration-500 shadow-[0_0_12px_rgba(59,130,246,0.5)]"
-            style={{ width: `${Math.max(progressPct, 5)}%` }}
-          />
-        </div>
+      {/* Main Questionnaire Interactive Card or Fallback/Completion Views */}
+      {isOffline ? (
+        /* Recommendation Service Offline / Connecting Notice */
+        <div className="relative rounded-3xl bg-[#0B0F19]/90 border border-amber-500/30 p-8 sm:p-12 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.8)] text-center space-y-6 overflow-hidden animate-fadeIn">
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 to-orange-500" />
+          <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="flex justify-between items-center text-[11px] text-slate-400 pt-0.5">
-          <span>
-            {state?.progress?.unresolved_relevant_facts_count || 0} {showHindi ? "मानदंड शेष हैं" : "criteria remaining to verify"}
-          </span>
-          {eligibleCount > 0 && (
-            <button
-              onClick={loadPreview}
-              className="text-blue-400 font-bold hover:text-blue-300 flex items-center gap-1 underline underline-offset-2 transition-colors"
+          <div className="mx-auto bg-amber-500/10 border border-amber-500/30 rounded-full h-20 w-20 flex items-center justify-center shadow-[0_0_30px_rgba(245,158,11,0.2)]">
+            <AlertCircle className="h-10 w-10 text-amber-400" />
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              {showHindi ? "योजना सिफारिश सेवा ऑफ़लाइन है" : "Recommendation Service Connecting / Offline"}
+            </h2>
+            <p className="text-slate-300 text-sm sm:text-base max-w-lg mx-auto leading-relaxed">
+              {showHindi
+                ? "स्थानीय योजना बुद्धिमत्ता इंजन प्रारंभ हो रहा है या अभी ऑफ़लाइन है। आप पुनः प्रयास कर सकते हैं, क्लासिक फॉर्म का उपयोग कर सकते हैं, या सीधे सभी राष्ट्रीय योजनाओं को ब्राउज़ कर सकते हैं।"
+                : "The local recommendation service is currently initializing or offline. You can retry connecting, switch to the classic profile questionnaire, or explore national schemes directly."}
+            </p>
+          </div>
+
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <Button
+              onClick={() => loadState(sessionId || 'sess_retry')}
+              className="bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm rounded-xl px-5 py-2.5 shadow-lg shadow-blue-500/20"
             >
-              <Eye className="h-3 w-3" />
-              {showHindi ? `पूर्वावलोकन (${eligibleCount})` : `Preview ${eligibleCount} Schemes`}
-            </button>
-          )}
-        </div>
-      </div>
+              <RefreshCw className="h-4 w-4 mr-2" />
+              {showHindi ? "पुनः प्रयास करें" : "Retry Connection"}
+            </Button>
 
-      {/* Main Questionnaire Interactive Card */}
-      {!isCompleted && currentQ ? (
+            {onSwitchToClassic && (
+              <Button
+                onClick={onSwitchToClassic}
+                variant="outline"
+                className="border-white/20 bg-white/5 hover:bg-white/10 text-white font-semibold text-sm rounded-xl px-5 py-2.5"
+              >
+                <FileText className="h-4 w-4 mr-2 text-indigo-400" />
+                {showHindi ? "क्लासिक फॉर्म भरें" : "Switch to Classic Form"}
+              </Button>
+            )}
+
+            <Button
+              asChild
+              variant="ghost"
+              className="text-slate-400 hover:text-white hover:bg-white/5 text-sm rounded-xl px-4 py-2.5"
+            >
+              <a href="/programmes">
+                {showHindi ? "सभी योजनाएँ देखें" : "Browse All Programmes"} <ArrowRight className="h-4 w-4 ml-1" />
+              </a>
+            </Button>
+          </div>
+        </div>
+      ) : !isCompleted && currentQ ? (
         <div className="relative rounded-3xl bg-[#0B0F19]/90 border border-white/15 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.7)] overflow-hidden space-y-6 transition-all duration-300">
           {/* Ambient Top Glow Line */}
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500" />
@@ -676,6 +753,19 @@ export default function AdaptiveQuestionnaire({ onSwitchToClassic }: AdaptiveQue
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
           </div>
+
+          {onSwitchToClassic && (
+            <div className="text-center pt-2 border-t border-white/5">
+              <button
+                type="button"
+                onClick={onSwitchToClassic}
+                className="text-xs text-slate-400 hover:text-indigo-300 inline-flex items-center gap-1.5 transition-colors underline-offset-4 hover:underline"
+              >
+                <FileText className="h-3.5 w-3.5 text-slate-500" />
+                {showHindi ? "पारंपरिक पूर्ण-पृष्ठ फॉर्म पसंद करते हैं? क्लासिक फॉर्म पर जाएँ" : "Prefer a single full-page form? Switch to Classic Form"}
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         /* Completion Celebration Card */
@@ -707,7 +797,7 @@ export default function AdaptiveQuestionnaire({ onSwitchToClassic }: AdaptiveQue
             </p>
           </div>
 
-          <div className="pt-4 flex justify-center">
+          <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
             <Button
               onClick={handleViewResults}
               className="h-14 px-10 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-black font-extrabold text-lg rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.4)] transition-all transform hover:scale-[1.02] active:scale-[0.98]"
@@ -715,6 +805,16 @@ export default function AdaptiveQuestionnaire({ onSwitchToClassic }: AdaptiveQue
               {showHindi ? "मेरी योजनाएं और लाभ देखें" : "View My Schemes & Verified Benefits"}
               <ArrowRight className="h-5 w-5 ml-2.5 stroke-[3]" />
             </Button>
+            {onSwitchToClassic && (
+              <Button
+                variant="outline"
+                onClick={onSwitchToClassic}
+                className="h-14 px-6 border-white/20 bg-white/5 hover:bg-white/10 text-slate-200 hover:text-white font-semibold text-sm rounded-2xl"
+              >
+                <FileText className="h-4 w-4 mr-2 text-indigo-400" />
+                {showHindi ? "क्लासिक फॉर्म" : "Switch to Classic Form"}
+              </Button>
+            )}
           </div>
         </div>
       )}
