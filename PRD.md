@@ -1,7 +1,7 @@
 # Project Requirement Document (PRD): CivixAI Stabilization & Full Fix
 
 ## Overview
-Completely stabilize and fix CivixAI so that all components (frontend, API routes, database, backend services, search, and eligibility workflows) run smoothly and reliably locally without crashing or failing, and ensure the schemes database is thoroughly structured, normalized, and validated for Cloudflare D1.
+Completely stabilize and fix CivixAI so that all components (frontend, API routes, database, backend services, search, and eligibility workflows) run smoothly and reliably locally without crashing or failing, and establish Cloudflare D1 as the native primary serverless database.
 
 ## Tasks & Phases
 
@@ -37,3 +37,8 @@ Completely stabilize and fix CivixAI so that all components (frontend, API route
 - [x] Task 6.2: Build and run automated normalization and cleansing script (`scripts/clean_and_normalize_schemes.py`) to sanitize text, normalize ministries/states, and fix JSON fields.
 - [x] Task 6.3: Author and execute data quality test suite (`tests/test_scheme_data_quality.py`) with 100% pass verification.
 - [x] Task 6.4: Re-export updated, normalized Cloudflare D1 migrations (`d1/migrations/0001_initial_schema.sql`, `0002_seed_data.sql`).
+
+### Phase 7: Primary Serverless D1 Adoption & Development Tooling
+- [x] Task 7.1: Configure package.json with wrangler and serverless D1 scripts (`d1:migrate`, `d1:seed`, `d1:shell`, `d1:export`).
+- [x] Task 7.2: Update `d1-client.ts` to strictly prioritize the serverless D1 database (`d1/civix_d1.db`).
+- [x] Task 7.3: Verify complete standalone serverless operation without requiring background Python backend (44/44 tests passed).
