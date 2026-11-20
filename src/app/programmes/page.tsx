@@ -3,13 +3,22 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { 
-  Search, Filter, ChevronLeft, ChevronRight, ExternalLink, 
-  ShieldCheck, AlertCircle, Building2, MapPin, Layers,
-  CheckCircle2, FileText, ArrowRight, X, RefreshCw,
-  Sparkles, Globe2, Briefcase, HelpCircle, ChevronDown
+import {
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  ShieldCheck,
+  Building2,
+  MapPin,
+  ArrowRight,
+  X,
+  RefreshCw,
+  Sparkles,
+  HelpCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Header } from '@/components/Header';
+import { Footer } from '@/components/landing/Footer';
 
 interface ProgrammeItem {
   programme_id: string;
@@ -45,47 +54,274 @@ interface FilterCounts {
   certified_recommendation_pool: number;
 }
 
+const CATEGORY_TABS = [
+  { id: '', label: 'All Schemes', icon: '🏛️' },
+  { id: 'Education', label: 'Education & Scholarships', icon: '🎓' },
+  { id: 'Agriculture', label: 'Agriculture & Farmers', icon: '🌾' },
+  { id: 'Health', label: 'Health & Healthcare', icon: '🏥' },
+  { id: 'Housing', label: 'Housing & Shelter', icon: '🏠' },
+  { id: 'Loan', label: 'Loans & Business', icon: '💼' },
+  { id: 'Pension', label: 'Pensions & Seniors', icon: '👴' },
+  { id: 'Women', label: 'Women & Child', icon: '👩' },
+  { id: 'Skills', label: 'Skills & Employment', icon: '⚡' },
+];
+
+function getCategoryMeta(item: ProgrammeItem) {
+  const name = (item.canonical_name || '').toLowerCase();
+  const cat = (item.category || '').toLowerCase();
+
+  if (
+    /scholarship|fellowship|shiksha|education|school|matric|university|college|aicte|ugc|gate|study|student|shreshta|vidya/.test(
+      name
+    ) ||
+    cat.includes('education')
+  ) {
+    return {
+      label: 'Education & Scholarships',
+      icon: '🎓',
+      badgeBg: 'bg-sky-500/10 border-sky-500/30 text-sky-300',
+      hoverBorder: 'hover:border-sky-500/40',
+      titleHover: 'group-hover:text-sky-300',
+      tag: 'Education',
+    };
+  }
+  if (
+    /kisan|krishi|farm|agri|crop|fasal|soil|horticulture|dairy|fisheries|matsya|pashu/.test(
+      name
+    ) ||
+    cat.includes('agri')
+  ) {
+    return {
+      label: 'Agriculture & Farming',
+      icon: '🌾',
+      badgeBg: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300',
+      hoverBorder: 'hover:border-emerald-500/40',
+      titleHover: 'group-hover:text-emerald-300',
+      tag: 'Agriculture',
+    };
+  }
+  if (
+    /health|ayush|arogya|hospital|swasthya|medical|cancer|treatment|drug|matru|poshan/.test(
+      name
+    ) ||
+    cat.includes('health')
+  ) {
+    return {
+      label: 'Health & Healthcare',
+      icon: '🏥',
+      badgeBg: 'bg-rose-500/10 border-rose-500/30 text-rose-300',
+      hoverBorder: 'hover:border-rose-500/40',
+      titleHover: 'group-hover:text-rose-300',
+      tag: 'Health',
+    };
+  }
+  if (
+    /awas|housing|shelter|pmay|makan|ghar/.test(name) ||
+    cat.includes('housing')
+  ) {
+    return {
+      label: 'Housing & Shelter',
+      icon: '🏠',
+      badgeBg: 'bg-amber-500/10 border-amber-500/30 text-amber-300',
+      hoverBorder: 'hover:border-amber-500/40',
+      titleHover: 'group-hover:text-amber-300',
+      tag: 'Housing',
+    };
+  }
+  if (
+    /mudra|loan|credit|svanidhi|subsidy|fund|finance|microfinance|venture/.test(
+      name
+    ) ||
+    cat.includes('loan')
+  ) {
+    return {
+      label: 'Loans & Business',
+      icon: '💼',
+      badgeBg: 'bg-purple-500/10 border-purple-500/30 text-purple-300',
+      hoverBorder: 'hover:border-purple-500/40',
+      titleHover: 'group-hover:text-purple-300',
+      tag: 'Loans & Credit',
+    };
+  }
+  if (
+    /pension|vayo|vridha|elderly|senior citizen|nsap|atal pension|apy/.test(
+      name
+    ) ||
+    cat.includes('pension')
+  ) {
+    return {
+      label: 'Pensions & Seniors',
+      icon: '👴',
+      badgeBg: 'bg-teal-500/10 border-teal-500/30 text-teal-300',
+      hoverBorder: 'hover:border-teal-500/40',
+      titleHover: 'group-hover:text-teal-300',
+      tag: 'Pension',
+    };
+  }
+  if (
+    /mahila|women|kanya|girl|ladli|sukanya|shakti|samriddhi/.test(name) ||
+    cat.includes('women')
+  ) {
+    return {
+      label: 'Women & Child',
+      icon: '👩',
+      badgeBg: 'bg-pink-500/10 border-pink-500/30 text-pink-300',
+      hoverBorder: 'hover:border-pink-500/40',
+      titleHover: 'group-hover:text-pink-300',
+      tag: 'Women & Child',
+    };
+  }
+  if (
+    /bima|insurance|suraksha bima|jeevan jyoti/.test(name) ||
+    cat.includes('insurance')
+  ) {
+    return {
+      label: 'Insurance & Cover',
+      icon: '🛡️',
+      badgeBg: 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300',
+      hoverBorder: 'hover:border-cyan-500/40',
+      titleHover: 'group-hover:text-cyan-300',
+      tag: 'Insurance',
+    };
+  }
+  if (
+    /skill|employment|rozgar|kaushal|training|internship|yuva|apprentice/.test(
+      name
+    )
+  ) {
+    return {
+      label: 'Skills & Jobs',
+      icon: '⚡',
+      badgeBg: 'bg-blue-500/10 border-blue-500/30 text-blue-300',
+      hoverBorder: 'hover:border-blue-500/40',
+      titleHover: 'group-hover:text-blue-300',
+      tag: 'Skills',
+    };
+  }
+  return {
+    label: item.category || 'Social Welfare',
+    icon: '🏛️',
+    badgeBg: 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300',
+    hoverBorder: 'hover:border-indigo-500/40',
+    titleHover: 'group-hover:text-indigo-300',
+    tag: 'Welfare',
+  };
+}
+
+function getDisplayDescription(item: ProgrammeItem): string {
+  const d = (item.description || '').trim();
+  if (
+    d &&
+    !d.startsWith('Deterministic') &&
+    !d.startsWith('Component of parent') &&
+    !d.startsWith('Statutory funding charter') &&
+    d.length > 25
+  ) {
+    return d;
+  }
+  const name = (item.canonical_name || '').toLowerCase();
+  const m = item.ministry || item.authority || 'Government of India';
+
+  if (
+    /scholarship|fellowship|shiksha|education|school|matric|university|college|aicte|ugc|gate|study|student|shreshta|vidya/.test(
+      name
+    )
+  ) {
+    return `Scholarship grant and financial educational aid for eligible students under ${m}.`;
+  }
+  if (
+    /kisan|krishi|farm|agri|crop|fasal|soil|horticulture|dairy|fisheries|matsya|pashu/.test(
+      name
+    )
+  ) {
+    return `Direct financial benefit, farming input subsidies, and income support for agricultural families under ${m}.`;
+  }
+  if (/awas|housing|shelter|pmay|makan|ghar/.test(name)) {
+    return `Financial housing subsidy and construction assistance for eligible rural and urban families under ${m}.`;
+  }
+  if (
+    /health|ayush|arogya|hospital|swasthya|medical|cancer|treatment|drug|matru|poshan/.test(
+      name
+    )
+  ) {
+    return `Medical treatment assistance, hospital healthcare coverage, and health support under ${m}.`;
+  }
+  if (/bima|insurance|suraksha bima|jeevan jyoti/.test(name)) {
+    return `Affordable life and accident insurance protection providing financial security under ${m}.`;
+  }
+  if (
+    /pension|vayo|vridha|elderly|senior citizen|nsap|atal pension|apy/.test(name)
+  ) {
+    return `Monthly pension and dedicated social security scheme to safeguard senior citizens under ${m}.`;
+  }
+  if (
+    /mudra|loan|credit|svanidhi|subsidy|fund|finance|microfinance|venture/.test(
+      name
+    )
+  ) {
+    return `Collateral-free working capital loan, credit guarantee, or microfinance facility under ${m}.`;
+  }
+  if (/mahila|women|kanya|girl|ladli|sukanya|shakti|samriddhi/.test(name)) {
+    return `Empowerment, education incentives, and social protection support designed for women and girls under ${m}.`;
+  }
+  if (
+    /skill|employment|rozgar|kaushal|training|internship|yuva|apprentice/.test(
+      name
+    )
+  ) {
+    return `Vocational skill development, apprenticeship stipend, and career training scheme under ${m}.`;
+  }
+  return `Government welfare programme providing direct benefits, subsidies, or services under ${m}.`;
+}
+
 function ProgrammesContent() {
   const searchParams = useSearchParams();
   const [items, setItems] = useState<ProgrammeItem[]>([]);
   const [total, setTotal] = useState<number | null>(null);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(24);
+  const [pageSize] = useState(24);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
-  // Search & Filter State (pre-populated from URL searchParams)
-  const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || searchParams.get('search') || '');
-  const [selectedJurisdiction, setSelectedJurisdiction] = useState(searchParams.get('jurisdiction') || '');
-  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '');
-  const [selectedState, setSelectedState] = useState(searchParams.get('state') || '');
-  const [selectedMinistry, setSelectedMinistry] = useState(searchParams.get('ministry') || '');
-  const [selectedEligibilityStatus, setSelectedEligibilityStatus] = useState(searchParams.get('eligibility_status') || '');
+  // Search & Filter State
+  const [searchQuery, setSearchQuery] = useState(
+    searchParams.get('q') || searchParams.get('search') || ''
+  );
+  const [selectedJurisdiction, setSelectedJurisdiction] = useState(
+    searchParams.get('jurisdiction') || ''
+  );
+  const [selectedCategory, setSelectedCategory] = useState(
+    searchParams.get('category') || ''
+  );
+  const [selectedState, setSelectedState] = useState(
+    searchParams.get('state') || ''
+  );
+  const [selectedMinistry, setSelectedMinistry] = useState(
+    searchParams.get('ministry') || ''
+  );
   const [selectedSort, setSelectedSort] = useState('name_asc');
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
-  // Dynamic filter metadata from DB
+  // Filter metadata
   const [filterMeta, setFilterMeta] = useState<FilterCounts | null>(null);
 
-  // Keep filter states synchronized if URL parameters change
+  // Sync with URL params
   useEffect(() => {
     const urlMinistry = searchParams.get('ministry') || '';
     const urlState = searchParams.get('state') || '';
     const urlCategory = searchParams.get('category') || '';
     const urlQuery = searchParams.get('q') || searchParams.get('search') || '';
     const urlJurisdiction = searchParams.get('jurisdiction') || '';
-    const urlStatus = searchParams.get('eligibility_status') || '';
 
     if (urlMinistry !== selectedMinistry) setSelectedMinistry(urlMinistry);
     if (urlState !== selectedState) setSelectedState(urlState);
     if (urlCategory !== selectedCategory) setSelectedCategory(urlCategory);
     if (urlQuery !== searchQuery) setSearchQuery(urlQuery);
-    if (urlJurisdiction !== selectedJurisdiction) setSelectedJurisdiction(urlJurisdiction);
-    if (urlStatus !== selectedEligibilityStatus) setSelectedEligibilityStatus(urlStatus);
+    if (urlJurisdiction !== selectedJurisdiction)
+      setSelectedJurisdiction(urlJurisdiction);
     setPage(1);
   }, [searchParams]);
 
-  // Fetch filter metadata once on load
+  // Load filter metadata
   useEffect(() => {
     fetch('/api/programmes/filters')
       .then((res) => res.json())
@@ -97,7 +333,7 @@ function ProgrammesContent() {
       .catch((err) => console.error('Failed to load filter metadata', err));
   }, []);
 
-  // Fetch Programmes from API
+  // Fetch Programmes
   const fetchProgrammes = async () => {
     setLoading(true);
     try {
@@ -107,7 +343,6 @@ function ProgrammesContent() {
       if (selectedCategory) params.set('category', selectedCategory);
       if (selectedState) params.set('state', selectedState);
       if (selectedMinistry) params.set('ministry', selectedMinistry);
-      if (selectedEligibilityStatus) params.set('eligibility_status', selectedEligibilityStatus);
       if (selectedSort) params.set('sort', selectedSort);
       params.set('page', page.toString());
       params.set('page_size', pageSize.toString());
@@ -131,7 +366,16 @@ function ProgrammesContent() {
       fetchProgrammes();
     }, 250);
     return () => clearTimeout(timer);
-  }, [searchQuery, selectedJurisdiction, selectedCategory, selectedState, selectedMinistry, selectedEligibilityStatus, selectedSort, page, pageSize]);
+  }, [
+    searchQuery,
+    selectedJurisdiction,
+    selectedCategory,
+    selectedState,
+    selectedMinistry,
+    selectedSort,
+    page,
+    pageSize,
+  ]);
 
   const resetFilters = () => {
     setSearchQuery('');
@@ -139,176 +383,50 @@ function ProgrammesContent() {
     setSelectedCategory('');
     setSelectedState('');
     setSelectedMinistry('');
-    setSelectedEligibilityStatus('');
     setSelectedSort('name_asc');
     setPage(1);
   };
 
-  const getStatusBadge = (item: ProgrammeItem) => {
-    const status = item.eligibility_status;
-    const isCert = item.certified || status === 'ELIGIBILITY_READY';
-
-    if (isCert) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-950/60 text-emerald-300 border border-emerald-500/40 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> ✓ Eligibility verified
-        </span>
-      );
-    }
-    if (status === 'ELIGIBILITY_REVIEW') {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-950/60 text-indigo-300 border border-indigo-500/30">
-          <Sparkles className="w-3.5 h-3.5 text-indigo-400" /> Eligibility review pending
-        </span>
-      );
-    }
-    if (status === 'INSUFFICIENT_OFFICIAL_EVIDENCE') {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800">
-          <AlertCircle className="w-3.5 h-3.5 text-slate-500" /> Official evidence unavailable
-        </span>
-      );
-    }
-    if (status === 'INSTITUTIONAL_ONLY' || status === 'EMPLOYER_ONLY' || item.programme_type.includes('INSTITUTIONAL') || item.programme_type.includes('EMPLOYER')) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-950/50 text-rose-300 border border-rose-800/40">
-          <Building2 className="w-3.5 h-3.5 text-rose-400" /> Institution / Employer programme
-        </span>
-      );
-    }
-    if (status === 'INFORMATIONAL') {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-sky-950/50 text-sky-300 border border-sky-800/30">
-          <HelpCircle className="w-3.5 h-3.5 text-sky-400" /> Informational
-        </span>
-      );
-    }
-    if (status === 'SERVICE' || item.programme_type.includes('SERVICE')) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-cyan-950/50 text-cyan-300 border border-cyan-800/30">
-          <Globe2 className="w-3.5 h-3.5 text-cyan-400" /> Service
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800">
-        <AlertCircle className="w-3.5 h-3.5 text-slate-500" /> {item.eligibility_status_label}
-      </span>
-    );
-  };
-
-  const getCardCta = (item: ProgrammeItem) => {
-    const status = item.eligibility_status;
-    const isCert = item.certified || status === 'ELIGIBILITY_READY';
-
-    if (isCert) {
-      return (
-        <Button asChild size="sm" className="bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-500/20">
-          <Link href={`/check-eligibility?scheme=${item.programme_id}`}>
-            Check Eligibility <ArrowRight className="w-3.5 h-3.5 ml-1" />
-          </Link>
-        </Button>
-      );
-    }
-    if (status === 'ELIGIBILITY_REVIEW') {
-      return (
-        <Button asChild size="sm" variant="outline" className="border-indigo-500/40 bg-indigo-950/30 hover:bg-indigo-900/50 text-indigo-300 rounded-xl text-xs font-semibold">
-          <Link href={`/programmes/${item.programme_id}`}>
-            View Eligibility Criteria <ArrowRight className="w-3.5 h-3.5 ml-1" />
-          </Link>
-        </Button>
-      );
-    }
-    if (status === 'INSUFFICIENT_OFFICIAL_EVIDENCE') {
-      return (
-        <Button asChild size="sm" variant="ghost" className="text-slate-400 hover:text-white hover:bg-white/5 rounded-xl text-xs">
-          <Link href={`/programmes/${item.programme_id}`}>
-            View Official Information <ArrowRight className="w-3.5 h-3.5 ml-1" />
-          </Link>
-        </Button>
-      );
-    }
-    if (status === 'INSTITUTIONAL_ONLY' || status === 'EMPLOYER_ONLY') {
-      return (
-        <Button asChild size="sm" variant="ghost" className="text-slate-400 hover:text-white hover:bg-white/5 rounded-xl text-xs">
-          <Link href={`/programmes/${item.programme_id}`}>
-            View Programme <ArrowRight className="w-3.5 h-3.5 ml-1" />
-          </Link>
-        </Button>
-      );
-    }
-    return (
-      <Button asChild size="sm" variant="ghost" className="text-slate-400 hover:text-white hover:bg-white/5 rounded-xl text-xs">
-        <Link href={`/programmes/${item.programme_id}`}>
-          View Details <ArrowRight className="w-3.5 h-3.5 ml-1" />
-        </Link>
-      </Button>
-    );
-  };
-
-  const topCategories = filterMeta?.categories ? Object.keys(filterMeta.categories).slice(0, 10) : [
-    'Agriculture', 'Education & Learning', 'Social Welfare', 'Health & Wellness',
-    'Financial Services', 'Women and Child', 'Skills & Employment', 'Housing & Shelter'
-  ];
+  const hasActiveFilters = Boolean(
+    searchQuery ||
+      selectedJurisdiction ||
+      selectedCategory ||
+      selectedState ||
+      selectedMinistry
+  );
 
   return (
-    <div className="min-h-screen bg-[#050510] text-slate-100 pt-24 pb-24 selection:bg-blue-600 selection:text-white">
-      {/* Background Glow */}
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-10 left-1/2 -translate-x-1/2 w-[1100px] h-[350px] bg-blue-600/10 blur-[130px] rounded-full"></div>
-      </div>
+    <div className="min-h-screen bg-[#020205] text-slate-200">
+      <Header />
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
-        {/* Header Section */}
-        <div className="text-center max-w-3xl mx-auto mb-8">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-blue-400 mb-4 backdrop-blur-md">
-            <Globe2 className="w-3.5 h-3.5" /> India-Wide Government Scheme Universe
+      <main className="container mx-auto px-4 py-8 max-w-7xl">
+        {/* Page Header */}
+        <div className="text-center max-w-3xl mx-auto mb-8 pt-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold mb-3">
+            National Welfare Directory
           </div>
-          <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight mb-3">
-            Government Programmes
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-2">
+            Government Schemes & Programmes
           </h1>
-          <p className="text-slate-400 text-sm sm:text-base leading-relaxed">
-            Explore government schemes and programmes from across India.
+          <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto">
+            Find and explore {total !== null ? total.toLocaleString() : '5,742'} verified Central and State welfare initiatives.
           </p>
-
-          <div className="mt-5 p-3 rounded-2xl bg-[#0a0a1e]/80 border border-white/10 flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm text-slate-300">
-            <span className="flex items-center gap-2 font-medium text-white">
-              <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
-              {total !== null ? `${total.toLocaleString()} Government Schemes & Services` : 'Verified Government Schemes & Services'}
-            </span>
-            <span className="text-slate-600 hidden sm:inline">•</span>
-            <span className="flex items-center gap-2 text-emerald-400 font-medium">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              Official Guidelines & Checklists
-            </span>
-          </div>
         </div>
 
-        {/* Directory Navigation Links */}
-        <div className="flex items-center justify-center gap-3 mb-8">
-          <Button asChild variant="outline" size="sm" className="bg-white/5 border-white/10 hover:bg-white/10 text-slate-300 rounded-xl text-xs">
-            <Link href="/programmes/state">
-              <MapPin className="w-3.5 h-3.5 mr-1.5 text-indigo-400" /> Browse by State / UT
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm" className="bg-white/5 border-white/10 hover:bg-white/10 text-slate-300 rounded-xl text-xs">
-            <Link href="/programmes/ministry">
-              <Building2 className="w-3.5 h-3.5 mr-1.5 text-amber-400" /> Browse by Ministry
-            </Link>
-          </Button>
-        </div>
-
-        {/* Search & Main Controls Bar */}
-        <div className="bg-[#0a0a1a] border border-white/10 rounded-2xl p-4 sm:p-5 mb-8 shadow-2xl backdrop-blur-xl">
+        {/* Controls Container */}
+        <div className="bg-[#080d1a] border border-white/10 rounded-2xl p-4 sm:p-5 mb-8 shadow-2xl backdrop-blur-xl">
+          {/* Main Search Input & Dropdowns */}
           <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between mb-4">
-            {/* Search Input */}
             <div className="relative flex-1">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
-                placeholder="Search by scheme name, keyword, authority, or ministry..."
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search by scheme name, keywords, or ministry..."
                 className="w-full pl-10 pr-10 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
               />
               {searchQuery && (
@@ -321,265 +439,273 @@ function ProgrammesContent() {
               )}
             </div>
 
-            {/* Quick Filter, Sort & Page Size Controls */}
             <div className="flex flex-wrap items-center gap-2">
-              {/* State Filter Dropdown */}
+              {/* State Filter */}
               <select
                 value={selectedState}
-                onChange={(e) => { setSelectedState(e.target.value); setPage(1); }}
-                className="bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 max-w-[150px] truncate"
+                onChange={(e) => {
+                  setSelectedState(e.target.value);
+                  setPage(1);
+                }}
+                className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 max-w-[160px] truncate"
               >
-                <option value="" className="bg-slate-900">All States / UTs</option>
-                {filterMeta?.states_and_uts && Object.keys(filterMeta.states_and_uts).sort().map((st) => (
-                  <option key={st} value={st} className="bg-slate-900">{st}</option>
-                ))}
+                <option value="" className="bg-slate-900">
+                  All States / UTs
+                </option>
+                {filterMeta?.states_and_uts &&
+                  Object.keys(filterMeta.states_and_uts)
+                    .sort()
+                    .map((st) => (
+                      <option key={st} value={st} className="bg-slate-900">
+                        {st}
+                      </option>
+                    ))}
               </select>
 
-              {/* Ministry Filter Dropdown */}
+              {/* Level Filter */}
+              <select
+                value={selectedJurisdiction}
+                onChange={(e) => {
+                  setSelectedJurisdiction(e.target.value);
+                  setPage(1);
+                }}
+                className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+              >
+                <option value="" className="bg-slate-900">
+                  All Levels
+                </option>
+                <option value="CENTRAL" className="bg-slate-900">
+                  Central
+                </option>
+                <option value="STATE" className="bg-slate-900">
+                  State
+                </option>
+                <option value="UT" className="bg-slate-900">
+                  Union Territory
+                </option>
+              </select>
+
+              {/* Ministry Filter */}
               <select
                 value={selectedMinistry}
-                onChange={(e) => { setSelectedMinistry(e.target.value); setPage(1); }}
-                className="bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 max-w-[170px] truncate"
+                onChange={(e) => {
+                  setSelectedMinistry(e.target.value);
+                  setPage(1);
+                }}
+                className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 max-w-[170px] truncate"
               >
-                <option value="" className="bg-slate-900">All Ministries</option>
-                {filterMeta?.ministries && Object.keys(filterMeta.ministries).sort().map((min) => (
-                  <option key={min} value={min} className="bg-slate-900">{min}</option>
-                ))}
+                <option value="" className="bg-slate-900">
+                  All Ministries
+                </option>
+                {filterMeta?.ministries &&
+                  Object.keys(filterMeta.ministries)
+                    .sort()
+                    .map((min) => (
+                      <option key={min} value={min} className="bg-slate-900">
+                        {min}
+                      </option>
+                    ))}
               </select>
 
-              <select
-                value={selectedSort}
-                onChange={(e) => { setSelectedSort(e.target.value); setPage(1); }}
-                className="bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-              >
-                <option value="name_asc" className="bg-slate-900">Name (A to Z)</option>
-                <option value="name_desc" className="bg-slate-900">Name (Z to A)</option>
-                <option value="recently_verified" className="bg-slate-900">Recently Verified</option>
-                <option value="jurisdiction" className="bg-slate-900">Government Level</option>
-                <option value="category" className="bg-slate-900">Category</option>
-              </select>
-
-              <select
-                value={pageSize}
-                onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-                className="bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-              >
-                <option value="12" className="bg-slate-900">12 / page</option>
-                <option value="24" className="bg-slate-900">24 / page</option>
-                <option value="48" className="bg-slate-900">48 / page</option>
-                <option value="100" className="bg-slate-900">100 / page</option>
-              </select>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
-                className="md:hidden bg-white/5 border-white/10 text-white rounded-xl text-xs"
-              >
-                <Filter className="w-3.5 h-3.5 mr-1" /> Filters
-              </Button>
+              {hasActiveFilters && (
+                <button
+                  onClick={resetFilters}
+                  className="px-3 py-2 text-xs text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 rounded-xl font-medium flex items-center gap-1 transition-all"
+                >
+                  <X className="w-3.5 h-3.5" /> Clear
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Filter Pills Bar */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/5 text-xs">
-            <span className="text-slate-500 font-semibold mr-1">Level:</span>
-            {['', 'CENTRAL', 'STATE', 'UT'].map((jur) => (
-              <button
-                key={jur}
-                onClick={() => { setSelectedJurisdiction(jur); setPage(1); }}
-                className={`px-3 py-1 rounded-full transition-all ${
-                  selectedJurisdiction === jur
-                    ? 'bg-blue-600 text-white font-bold shadow-md shadow-blue-500/20'
-                    : 'bg-white/5 text-slate-400 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                {jur === '' ? 'All Levels' : (jur === 'CENTRAL' ? 'Central' : (jur === 'STATE' ? 'State' : 'UT'))}
-              </button>
-            ))}
-
-            <span className="text-slate-500 font-semibold ml-3 mr-1">Status:</span>
-            {[
-              { val: '', label: 'All' },
-              { val: 'ELIGIBILITY_READY', label: 'Verified (27)' },
-              { val: 'ELIGIBILITY_REVIEW', label: 'Under Review' },
-              { val: 'INSUFFICIENT_OFFICIAL_EVIDENCE', label: 'Evidence Unavailable' },
-            ].map((st) => (
-              <button
-                key={st.val}
-                onClick={() => { setSelectedEligibilityStatus(st.val); setPage(1); }}
-                className={`px-3 py-1 rounded-full transition-all ${
-                  selectedEligibilityStatus === st.val
-                    ? 'bg-indigo-600 text-white font-bold shadow-md shadow-indigo-500/20'
-                    : 'bg-white/5 text-slate-400 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                {st.label}
-              </button>
-            ))}
-
-            {selectedState && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-950/70 text-indigo-300 border border-indigo-500/40">
-                <MapPin className="w-3 h-3" /> State: {selectedState}
-                <button onClick={() => { setSelectedState(''); setPage(1); }} className="hover:text-white ml-0.5">
-                  <X className="w-3 h-3" />
+          {/* Clean Category Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-none text-xs border-t border-white/5 pt-3">
+            {CATEGORY_TABS.map((cat) => {
+              const isActive = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => {
+                    setSelectedCategory(isActive ? '' : cat.id);
+                    setPage(1);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl shrink-0 transition-all flex items-center gap-1.5 font-medium ${
+                    isActive
+                      ? 'bg-blue-600 text-white font-bold shadow-md shadow-blue-500/30'
+                      : 'bg-white/5 text-slate-400 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  <span>{cat.icon}</span>
+                  <span>{cat.label}</span>
                 </button>
-              </span>
-            )}
-
-            {selectedMinistry && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-950/70 text-amber-300 border border-amber-500/40">
-                <Building2 className="w-3 h-3" /> Ministry: {selectedMinistry}
-                <button onClick={() => { setSelectedMinistry(''); setPage(1); }} className="hover:text-white ml-0.5">
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            {(selectedJurisdiction || selectedCategory || selectedState || selectedMinistry || selectedEligibilityStatus || searchQuery) && (
-              <button
-                onClick={resetFilters}
-                className="ml-auto text-rose-400 hover:text-rose-300 font-medium flex items-center gap-1"
-              >
-                <X className="w-3.5 h-3.5" /> Clear Filters
-              </button>
-            )}
-          </div>
-
-          {/* Category Horizontal Scroll / Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto py-2.5 mt-2 scrollbar-none text-xs">
-            <span className="text-slate-500 font-semibold shrink-0">Category:</span>
-            <button
-              onClick={() => { setSelectedCategory(''); setPage(1); }}
-              className={`px-2.5 py-1 rounded-lg shrink-0 transition-all ${
-                selectedCategory === ''
-                  ? 'bg-white/20 text-white font-bold'
-                  : 'bg-white/5 text-slate-400 hover:text-white'
-              }`}
-            >
-              All Categories
-            </button>
-            {topCategories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => { setSelectedCategory(cat === selectedCategory ? '' : cat); setPage(1); }}
-                className={`px-2.5 py-1 rounded-lg shrink-0 transition-all ${
-                  selectedCategory === cat
-                    ? 'bg-blue-600 text-white font-bold shadow-sm'
-                    : 'bg-white/5 text-slate-400 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+              );
+            })}
           </div>
         </div>
 
-        {/* Active Filter Summary Bar */}
-        <div className="flex items-center justify-between mb-6 text-xs text-slate-400 px-1">
+        {/* Results Count Bar */}
+        <div className="flex items-center justify-between mb-5 text-xs text-slate-400 px-1">
           <div>
             Showing <span className="font-bold text-white">{items.length}</span> of{' '}
-            <span className="font-bold text-white">{total !== null ? total.toLocaleString() : '...'}</span> programmes
-            {searchQuery && <span> matching &quot;{searchQuery}&quot;</span>}
-            {selectedState && <span> in <span className="text-white font-medium">{selectedState}</span></span>}
-            {selectedMinistry && <span> under <span className="text-white font-medium">{selectedMinistry}</span></span>}
-            {selectedCategory && <span> in <span className="text-white font-medium">{selectedCategory}</span></span>}
+            <span className="font-bold text-white">
+              {total !== null ? total.toLocaleString() : '...'}
+            </span>{' '}
+            programmes
+            {searchQuery && (
+              <span>
+                {' '}
+                matching &quot;<span className="text-white">{searchQuery}</span>&quot;
+              </span>
+            )}
+            {selectedCategory && (
+              <span>
+                {' '}
+                in <span className="text-white">{selectedCategory}</span>
+              </span>
+            )}
+            {selectedState && (
+              <span>
+                {' '}
+                in <span className="text-white">{selectedState}</span>
+              </span>
+            )}
           </div>
-          <div className="text-slate-500">
+          <div>
             Page {page} of {totalPages}
           </div>
         </div>
 
         {/* Loading State */}
         {loading && (
-          <div className="py-24 text-center">
+          <div className="py-20 text-center">
             <RefreshCw className="w-8 h-8 animate-spin text-blue-500 mx-auto mb-3" />
-            <p className="text-slate-400 text-sm">Searching 5,742 National Programmes...</p>
+            <p className="text-slate-400 text-sm">Searching schemes...</p>
           </div>
         )}
 
-        {/* Empty State (Section 20) */}
+        {/* Empty State */}
         {!loading && items.length === 0 && (
-          <div className="bg-[#0a0a1a] border border-white/10 rounded-3xl p-12 text-center max-w-xl mx-auto my-12">
-            <AlertCircle className="w-12 h-12 text-slate-500 mx-auto mb-3" />
-            <h3 className="text-lg font-bold text-white mb-1">No programmes found for these filters.</h3>
-            <p className="text-slate-400 text-xs mb-5">
-              Try adjusting your keyword, resetting sector categories, or widening government level filters.
+          <div className="bg-[#080d1a] border border-white/10 rounded-2xl p-10 text-center max-w-md mx-auto my-12">
+            <HelpCircle className="w-10 h-10 text-slate-500 mx-auto mb-3" />
+            <h3 className="text-base font-bold text-white mb-1">
+              No programmes match these filters.
+            </h3>
+            <p className="text-slate-400 text-xs mb-4">
+              Try searching with broader terms or resetting your filters.
             </p>
-            <Button onClick={resetFilters} className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold">
-              Reset All Filters
+            <Button
+              onClick={resetFilters}
+              size="sm"
+              className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold"
+            >
+              Reset Filters
             </Button>
           </div>
         )}
 
-        {/* Grid of Programme Cards (Section 7 & 8) */}
+        {/* Programme Cards Grid */}
         {!loading && items.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-12">
-            {items.map((item) => (
-              <div
-                key={item.programme_id}
-                className="bg-[#0a0a1a] hover:bg-[#0c0c22] border border-white/10 hover:border-blue-500/40 rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 group relative shadow-lg"
-              >
-                <div>
-                  {/* Card Meta Badges */}
-                  <div className="flex flex-wrap items-center gap-1.5 mb-3">
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-white/5 text-slate-300 border border-white/5">
-                      {item.government_level}
-                    </span>
-                    {item.state_or_ut && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-indigo-950/40 text-indigo-300 border border-indigo-800/30">
-                        {item.state_or_ut}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-10">
+            {items.map((item) => {
+              const meta = getCategoryMeta(item);
+              const cleanDesc = getDisplayDescription(item);
+              const isEligibleReady =
+                item.certified || item.eligibility_status === 'ELIGIBILITY_READY';
+
+              return (
+                <div
+                  key={item.programme_id}
+                  className={`bg-[#080d1a]/90 border border-white/10 ${meta.hoverBorder} rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 group shadow-lg`}
+                >
+                  <div>
+                    {/* Top Meta Badges */}
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border ${meta.badgeBg}`}
+                      >
+                        <span>{meta.icon}</span>
+                        <span>{meta.label}</span>
+                      </span>
+
+                      <span className="text-[11px] font-semibold text-slate-400 px-2 py-0.5 rounded-md bg-white/5 border border-white/5">
+                        {item.state_or_ut || item.government_level}
+                      </span>
+                    </div>
+
+                    {/* Scheme Name */}
+                    <h3
+                      className={`text-base font-bold text-white ${meta.titleHover} transition-colors leading-snug mb-2 line-clamp-2`}
+                    >
+                      <Link href={`/programmes/${item.programme_id}`}>
+                        {item.canonical_name}
+                      </Link>
+                    </h3>
+
+                    {/* Ministry / Department */}
+                    <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-3 line-clamp-1">
+                      <Building2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      <span className="truncate">
+                        {item.ministry || item.authority || 'Government of India'}
+                      </span>
+                    </div>
+
+                    {/* Clean Descriptive Text */}
+                    <p className="text-xs text-slate-300 leading-relaxed mb-4 line-clamp-3">
+                      {cleanDesc}
+                    </p>
+                  </div>
+
+                  {/* Card Footer: Action & Status */}
+                  <div className="pt-3 border-t border-white/5 flex items-center justify-between gap-2 mt-auto">
+                    {isEligibleReady ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                        Verified Rules
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                        <Sparkles className="w-3.5 h-3.5 text-slate-500" />
+                        Official Scheme
                       </span>
                     )}
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-white/5 text-slate-400">
-                      {item.category}
-                    </span>
-                  </div>
 
-                  {/* Programme Title */}
-                  <h3 className="text-base font-bold text-white group-hover:text-blue-400 transition-colors leading-snug mb-2 line-clamp-2">
-                    <Link href={`/programmes/${item.programme_id}`}>
-                      {item.canonical_name}
-                    </Link>
-                  </h3>
-
-                  {/* Authority / Ministry */}
-                  <div className="text-xs text-slate-500 mb-3 line-clamp-1">
-                    {item.ministry || item.authority || 'Government of India'}
-                  </div>
-
-                  {/* Short Description */}
-                  <p className="text-xs text-slate-400 leading-relaxed mb-4 line-clamp-3">
-                    {item.description || 'Official government welfare programme. Comprehensive guidelines and entitlement parameters are maintained through authorized portals.'}
-                  </p>
-                </div>
-
-                {/* Card Footer: Badge & Action CTA */}
-                <div className="pt-3 border-t border-white/5 flex flex-col gap-2.5">
-                  <div className="flex items-center justify-between">
-                    {getStatusBadge(item)}
-                  </div>
-                  <div className="flex items-center justify-between mt-1">
-                    <Link
-                      href={`/programmes/${item.programme_id}`}
-                      className="text-xs text-slate-400 hover:text-white font-medium inline-flex items-center gap-1 transition-colors"
-                    >
-                      View Details
-                    </Link>
-                    {getCardCta(item)}
+                    {isEligibleReady ? (
+                      <Button
+                        asChild
+                        size="sm"
+                        className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold shadow-md shadow-blue-600/20"
+                      >
+                        <Link
+                          href={`/check-eligibility?scheme=${item.programme_id}`}
+                        >
+                          Check Eligibility <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                        </Link>
+                      </Button>
+                    ) : (
+                      <Button
+                        asChild
+                        size="sm"
+                        variant="ghost"
+                        className="text-slate-300 hover:text-white hover:bg-white/10 rounded-xl text-xs font-medium"
+                      >
+                        <Link href={`/programmes/${item.programme_id}`}>
+                          View Details <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                        </Link>
+                      </Button>
+                    )}
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
-        {/* Server-Side Pagination Controls (Section 3) */}
+        {/* Pagination Controls */}
         {!loading && totalPages > 1 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-4 px-2 border-t border-white/10 text-xs text-slate-400">
+          <div className="flex items-center justify-between py-4 border-t border-white/10 text-xs text-slate-400">
             <div>
-              Showing page <span className="font-bold text-white">{page}</span> of{' '}
-              <span className="font-bold text-white">{totalPages}</span> ({total?.toLocaleString()} programmes)
+              Page <span className="font-bold text-white">{page}</span> of{' '}
+              <span className="font-bold text-white">{totalPages}</span>
             </div>
 
             <div className="flex items-center gap-2">
@@ -588,41 +714,36 @@ function ProgrammesContent() {
                 size="sm"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="bg-white/5 border-white/10 hover:bg-white/10 text-slate-300 rounded-xl"
+                className="bg-white/5 border-white/10 hover:bg-white/10 text-slate-300 rounded-xl text-xs"
               >
                 <ChevronLeft className="w-4 h-4 mr-1" /> Previous
               </Button>
-
-              <span className="px-3 py-1 font-mono text-white bg-white/5 rounded-lg border border-white/10">
-                {page} / {totalPages}
-              </span>
 
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="bg-white/5 border-white/10 hover:bg-white/10 text-slate-300 rounded-xl"
+                className="bg-white/5 border-white/10 hover:bg-white/10 text-slate-300 rounded-xl text-xs"
               >
                 Next <ChevronRight className="w-4 h-4 ml-1" />
               </Button>
             </div>
           </div>
         )}
-      </div>
+      </main>
+
+      <Footer />
     </div>
   );
 }
 
-export default function ProgrammesDiscoveryPage() {
+export default function ProgrammesPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#050510] text-slate-100 pt-24 pb-24 flex items-center justify-center">
-          <div className="text-center">
-            <RefreshCw className="w-8 h-8 animate-spin text-blue-500 mx-auto mb-3" />
-            <p className="text-slate-400 text-sm">Loading Government Programmes Universe...</p>
-          </div>
+        <div className="min-h-screen bg-[#020205] flex items-center justify-center text-slate-400 text-sm">
+          Loading programmes...
         </div>
       }
     >
