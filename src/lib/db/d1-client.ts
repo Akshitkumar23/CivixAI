@@ -76,6 +76,12 @@ export interface ProgrammeSummaryItem {
   source_url?: string | null;
   last_verified_at?: string | null;
   certified: boolean;
+  classification_type?: string;
+  is_welfare_scheme?: boolean;
+  is_commercial?: boolean;
+  is_administrative_service?: boolean;
+  canonical_scheme_id?: string;
+  provisional_summary?: string | null;
 }
 
 export interface ProgrammeCatalogueResponse {
@@ -135,8 +141,25 @@ export interface ProgrammeDetailItem {
   extracted_criteria?: CriterionItem[];
   mandatory_documents?: string[];
   documents?: Array<{ title: string; url?: string; type?: string }>;
+  benefits?: Array<{
+    id?: string;
+    benefit_type: string;
+    amount_type?: string;
+    fixed_amount?: number | null;
+    min_amount?: number | null;
+    max_amount?: number | null;
+    percentage?: number | null;
+    frequency?: string | null;
+    description?: string | null;
+  }>;
   source_records?: Array<{ source_id?: string; url?: string; publisher?: string; trust_level?: string; source_type?: string }>;
   lineage?: Array<{ relationship: string; source_id?: string; title?: string }>;
+  classification_type?: string;
+  is_welfare_scheme?: boolean;
+  is_commercial?: boolean;
+  is_administrative_service?: boolean;
+  canonical_scheme_id?: string;
+  provisional_summary?: string | null;
   created_at?: string | null;
   updated_at?: string | null;
   _engine?: EngineMetadata;
@@ -194,6 +217,11 @@ export interface GetProgrammesParams {
   page?: number | string;
   pageSize?: number | string;
   page_size?: number | string;
+  is_welfare_scheme?: boolean | number;
+  include_commercial?: boolean;
+  include_administrative?: boolean;
+  classification_type?: string;
+  canonical_scheme_id?: string;
 }
 
 // ── Badge & Banner Computing Functions ────────────────────────────────────────
@@ -700,6 +728,24 @@ export async function getProgrammes(
     whereParams.push(`%${params.source.trim()}%`);
   }
 
+  // Classification & Citizen Welfare Scheme filter
+  if (params.classification_type && typeof params.classification_type === 'string' && params.classification_type.trim()) {
+    whereClauses.push(`classification_type = ?`);
+    whereParams.push(params.classification_type.trim().toUpperCase());
+  } else if (params.is_welfare_scheme !== undefined) {
+    whereClauses.push(`is_welfare_scheme = ?`);
+    whereParams.push(params.is_welfare_scheme ? 1 : 0);
+  } else if (!params.include_commercial && !params.include_administrative) {
+    // Default to citizen welfare schemes only (excludes commercial products and administrative services)
+    whereClauses.push(`(is_welfare_scheme = 1 OR is_welfare_scheme IS NULL)`);
+  }
+
+  // Canonical scheme ID filter
+  if (params.canonical_scheme_id && typeof params.canonical_scheme_id === 'string' && params.canonical_scheme_id.trim()) {
+    whereClauses.push(`canonical_scheme_id = ?`);
+    whereParams.push(params.canonical_scheme_id.trim());
+  }
+
   const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
 
   // Pagination bounds checking
@@ -741,30 +787,34 @@ export async function getProgrammes(
     const label = computeStatusLabel(r.eligibility_status, r.programme_type, r.is_certified, r.eligibility_available);
     const descTxt = String(r.description || '').trim();
     let shortDesc = descTxt;
-    if (!shortDesc || shortDesc.startsWith('Deterministic') || shortDesc.startsWith('Component of parent') || shortDesc.startsWith('Statutory funding charter')) {
-      const nameLower = String(r.canonical_name || '').toLowerCase();
-      const ministryStr = r.ministry ? String(r.ministry) : 'Government of India';
-
-      if (/scholarship|fellowship|shiksha|education|school|matric|university|college|aicte|ugc|gate|study|student|shreshta|vidya/i.test(nameLower)) {
-        shortDesc = `Scholarship grant and financial educational aid for eligible students under ${ministryStr}.`;
-      } else if (/kisan|krishi|farm|agri|crop|fasal|soil|horticulture|dairy|fisheries|matsya|pashu/i.test(nameLower)) {
-        shortDesc = `Direct financial benefit, farming input subsidies, and income support for agricultural families under ${ministryStr}.`;
-      } else if (/awas|housing|shelter|pmay|makan|ghar/i.test(nameLower)) {
-        shortDesc = `Financial housing subsidy and construction assistance for eligible rural and urban families under ${ministryStr}.`;
-      } else if (/health|ayush|arogya|hospital|swasthya|medical|cancer|treatment|drug|matru|poshan/i.test(nameLower)) {
-        shortDesc = `Medical treatment assistance, hospital healthcare coverage, and health support under ${ministryStr}.`;
-      } else if (/bima|insurance|suraksha bima|jeevan jyoti/i.test(nameLower)) {
-        shortDesc = `Affordable life and accident insurance protection providing financial security under ${ministryStr}.`;
-      } else if (/pension|vayo|vridha|elderly|senior citizen|nsap|atal pension|apy/i.test(nameLower)) {
-        shortDesc = `Monthly pension and dedicated social security scheme to safeguard senior citizens under ${ministryStr}.`;
-      } else if (/mudra|loan|credit|svanidhi|subsidy|fund|finance|microfinance|venture/i.test(nameLower)) {
-        shortDesc = `Collateral-free working capital loan, credit guarantee, or microfinance facility under ${ministryStr}.`;
-      } else if (/mahila|women|kanya|girl|ladli|sukanya|shakti|samriddhi/i.test(nameLower)) {
-        shortDesc = `Empowerment, education incentives, and social protection support designed for women and girls under ${ministryStr}.`;
-      } else if (/skill|employment|rozgar|kaushal|training|internship|yuva|apprentice/i.test(nameLower)) {
-        shortDesc = `Vocational skill development, apprenticeship stipend, and career training scheme under ${ministryStr}.`;
+    if (r.description_status === 'STATUS_FLAG_ONLY' || !shortDesc || shortDesc.startsWith('Deterministic') || shortDesc.startsWith('Component of parent') || shortDesc.startsWith('Statutory funding charter')) {
+      if (r.provisional_summary && typeof r.provisional_summary === 'string' && r.provisional_summary.trim()) {
+        shortDesc = r.provisional_summary.trim();
       } else {
-        shortDesc = `Government welfare programme providing direct benefits, subsidies, or services under ${ministryStr}.`;
+        const nameLower = String(r.canonical_name || '').toLowerCase();
+        const ministryStr = r.ministry ? String(r.ministry) : 'Government of India';
+
+        if (/scholarship|fellowship|shiksha|education|school|matric|university|college|aicte|ugc|gate|study|student|shreshta|vidya/i.test(nameLower)) {
+          shortDesc = `Scholarship grant and financial educational aid for eligible students under ${ministryStr}.`;
+        } else if (/kisan|krishi|farm|agri|crop|fasal|soil|horticulture|dairy|fisheries|matsya|pashu/i.test(nameLower)) {
+          shortDesc = `Direct financial benefit, farming input subsidies, and income support for agricultural families under ${ministryStr}.`;
+        } else if (/awas|housing|shelter|pmay|makan|ghar/i.test(nameLower)) {
+          shortDesc = `Financial housing subsidy and construction assistance for eligible rural and urban families under ${ministryStr}.`;
+        } else if (/health|ayush|arogya|hospital|swasthya|medical|cancer|treatment|drug|matru|poshan/i.test(nameLower)) {
+          shortDesc = `Medical treatment assistance, hospital healthcare coverage, and health support under ${ministryStr}.`;
+        } else if (/bima|insurance|suraksha bima|jeevan jyoti/i.test(nameLower)) {
+          shortDesc = `Affordable life and accident insurance protection providing financial security under ${ministryStr}.`;
+        } else if (/pension|vayo|vridha|elderly|senior citizen|nsap|atal pension|apy/i.test(nameLower)) {
+          shortDesc = `Monthly pension and dedicated social security scheme to safeguard senior citizens under ${ministryStr}.`;
+        } else if (/mudra|loan|credit|svanidhi|subsidy|fund|finance|microfinance|venture/i.test(nameLower)) {
+          shortDesc = `Collateral-free working capital loan, credit guarantee, or microfinance facility under ${ministryStr}.`;
+        } else if (/mahila|women|kanya|girl|ladli|sukanya|shakti|samriddhi/i.test(nameLower)) {
+          shortDesc = `Empowerment, education incentives, and social protection support designed for women and girls under ${ministryStr}.`;
+        } else if (/skill|employment|rozgar|kaushal|training|internship|yuva|apprentice/i.test(nameLower)) {
+          shortDesc = `Vocational skill development, apprenticeship stipend, and career training scheme under ${ministryStr}.`;
+        } else {
+          shortDesc = `Government welfare programme providing direct benefits, subsidies, or services under ${ministryStr}.`;
+        }
       }
     } else if (shortDesc.length > 220) {
       shortDesc = `${shortDesc.slice(0, 220)}...`;
@@ -790,6 +840,12 @@ export async function getProgrammes(
       source_url: r.official_url ? String(r.official_url) : null,
       last_verified_at: r.updated_at ? String(r.updated_at) : null,
       certified: Boolean(r.is_certified),
+      classification_type: r.classification_type ? String(r.classification_type) : undefined,
+      is_welfare_scheme: r.is_welfare_scheme !== undefined && r.is_welfare_scheme !== null ? Boolean(r.is_welfare_scheme) : undefined,
+      is_commercial: r.is_commercial !== undefined && r.is_commercial !== null ? Boolean(r.is_commercial) : undefined,
+      is_administrative_service: r.is_administrative_service !== undefined && r.is_administrative_service !== null ? Boolean(r.is_administrative_service) : undefined,
+      canonical_scheme_id: r.canonical_scheme_id ? String(r.canonical_scheme_id) : undefined,
+      provisional_summary: r.provisional_summary ? String(r.provisional_summary) : null,
     };
   });
 
@@ -809,7 +865,7 @@ export async function getProgrammes(
       categories: facets.catCounts,
       eligibility_statuses: facets.eligStatusCounts,
       total_active: facets.activeCount,
-      certified_recommendation_pool: 27,
+      certified_recommendation_pool: 135,
     },
     source_counts: {
       canonical_master: 4645,
@@ -877,8 +933,8 @@ export async function getProgrammeById(
     lineage = [];
   }
 
-  // Load review packet criteria if available locally
-  const { criteria, mandatoryDocuments } = loadReviewPacket(prog.programme_id);
+  // Load review packet criteria if available locally (legacy fallback)
+  const { criteria: packetCriteria, mandatoryDocuments: packetMandatoryDocs } = loadReviewPacket(prog.programme_id);
 
   // Documents list
   const documents: Array<{ title: string; url?: string; type?: string }> = [];
@@ -901,6 +957,120 @@ export async function getProgrammeById(
     });
   }
 
+  // Query certified scheme details directly from D1 structured tables
+  let structuredCriteria: CriterionItem[] = packetCriteria;
+  let mandatoryDocuments: string[] = packetMandatoryDocs;
+  let structuredBenefits: Array<{
+    id?: string;
+    benefit_type: string;
+    amount_type?: string;
+    fixed_amount?: number | null;
+    min_amount?: number | null;
+    max_amount?: number | null;
+    percentage?: number | null;
+    frequency?: string | null;
+    description?: string | null;
+  }> = [];
+  let isCertified = Boolean(prog.is_certified);
+  let resolvedDescription = prog.description ? String(prog.description) : null;
+
+  try {
+    const schemeRow = await executor.get<any>(
+      `SELECT s.id, s.canonical_name, s.current_version_number, sv.id as version_id, sv.summary, sv.description as version_desc, sv.application_url
+       FROM schemes s
+       JOIN scheme_versions sv ON sv.scheme_id = s.id AND sv.version_number = s.current_version_number
+       WHERE s.id = ? OR s.canonical_name = ?
+       LIMIT 1`,
+      [prog.programme_id, prog.canonical_name]
+    );
+
+    if (schemeRow && schemeRow.version_id) {
+      isCertified = true;
+      if (schemeRow.summary || schemeRow.version_desc) {
+        resolvedDescription = schemeRow.summary || schemeRow.version_desc;
+      }
+
+      const [ruleRows, benRows, docRows] = await Promise.all([
+        executor.all<any>(
+          `SELECT id, fact_key, operator, expected_value, source_fragment, rule_expression 
+           FROM eligibility_rules WHERE scheme_version_id = ?`,
+          [schemeRow.version_id]
+        ),
+        executor.all<any>(
+          `SELECT id, benefit_type, amount_type, fixed_amount, min_amount, max_amount, percentage, frequency, description 
+           FROM benefits WHERE scheme_version_id = ?`,
+          [schemeRow.version_id]
+        ),
+        executor.all<any>(
+          `SELECT id, document_type, is_mandatory, requirement_stage, requirement_category 
+           FROM document_requirements WHERE scheme_version_id = ?`,
+          [schemeRow.version_id]
+        ),
+      ]);
+
+      if (ruleRows && ruleRows.length > 0) {
+        structuredCriteria = ruleRows.map((r: any) => {
+          let expVal = r.expected_value;
+          try {
+            expVal = JSON.parse(r.expected_value);
+          } catch {
+            expVal = r.expected_value;
+          }
+          return {
+            criterion_id: r.id,
+            exact_text: r.source_fragment || r.rule_expression || `${r.fact_key} ${r.operator} ${r.expected_value}`,
+            fact_key: r.fact_key,
+            operator: r.operator,
+            expected_value: expVal,
+          };
+        });
+      }
+
+      if (benRows && benRows.length > 0) {
+        structuredBenefits = benRows.map((b: any) => ({
+          id: b.id,
+          benefit_type: b.benefit_type,
+          amount_type: b.amount_type,
+          fixed_amount: b.fixed_amount,
+          min_amount: b.min_amount,
+          max_amount: b.max_amount,
+          percentage: b.percentage,
+          frequency: b.frequency,
+          description: b.description,
+        }));
+      }
+
+      if (docRows && docRows.length > 0) {
+        const mDocs = docRows.filter((d: any) => Boolean(d.is_mandatory)).map((d: any) => String(d.document_type));
+        if (mDocs.length > 0) {
+          mandatoryDocuments = mDocs;
+        }
+        for (const d of docRows) {
+          if (d.document_type && !documents.some(doc => doc.title === d.document_type)) {
+            documents.push({
+              title: d.document_type,
+              type: d.is_mandatory ? 'mandatory_document' : 'optional_document',
+            });
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.warn(`[d1-client] Structured scheme lookup warning:`, err);
+  }
+
+  // Handle provisional summary fallback if description_status is STATUS_FLAG_ONLY
+  if (prog.description_status === 'STATUS_FLAG_ONLY' || !resolvedDescription || resolvedDescription.startsWith('Deterministic')) {
+    if (prog.provisional_summary && typeof prog.provisional_summary === 'string' && prog.provisional_summary.trim()) {
+      resolvedDescription = prog.provisional_summary.trim();
+    }
+  }
+
+  const eligibilityAvailable = Boolean(prog.eligibility_available) || structuredCriteria.length > 0;
+  const finalEstatus = structuredCriteria.length > 0 ? 'ELIGIBILITY_READY' : estatus;
+  const finalLabel = computeStatusLabel(finalEstatus, prog.programme_type, isCertified, eligibilityAvailable);
+  const finalBanner = computeBanner(finalEstatus, isCertified);
+
   const elapsed = performance.now() - startTime;
   console.log(`[d1-client] [Serverless D1 Engine] getProgrammeById("${id}") executed in ${elapsed.toFixed(2)}ms (found: ${prog.canonical_name})`);
 
@@ -916,24 +1086,31 @@ export async function getProgrammeById(
     category: prog.category ? String(prog.category) : 'General',
     state_or_ut: prog.state_or_ut ? String(prog.state_or_ut) : null,
     beneficiary_type: prog.beneficiary_type ? String(prog.beneficiary_type) : 'individual',
-    description: prog.description ? String(prog.description) : null,
+    description: resolvedDescription,
     benefit_summary: prog.benefit_summary ? String(prog.benefit_summary) : null,
     application_route: prog.application_route ? String(prog.application_route) : null,
     official_url: prog.official_url ? String(prog.official_url) : null,
     currentness: prog.currentness ? String(prog.currentness) : 'ACTIVE',
     source_status: prog.source_status ? String(prog.source_status) : 'SOURCE_VERIFIED',
-    eligibility_available: Boolean(prog.eligibility_available),
-    eligibility_status: estatus,
-    eligibility_status_label: label,
-    eligibility_banner: banner.eligibility_banner,
-    banner_type: banner.banner_type,
+    eligibility_available: eligibilityAvailable,
+    eligibility_status: finalEstatus,
+    eligibility_status_label: finalLabel,
+    eligibility_banner: finalBanner.eligibility_banner,
+    banner_type: finalBanner.banner_type,
     applicability: String(prog.applicability || 'CITIZEN'),
-    is_certified: Boolean(prog.is_certified),
-    extracted_criteria: criteria,
+    is_certified: isCertified,
+    extracted_criteria: structuredCriteria,
     mandatory_documents: mandatoryDocuments,
     documents,
+    benefits: structuredBenefits,
     source_records: sourceRecords,
     lineage,
+    classification_type: prog.classification_type ? String(prog.classification_type) : undefined,
+    is_welfare_scheme: prog.is_welfare_scheme !== undefined && prog.is_welfare_scheme !== null ? Boolean(prog.is_welfare_scheme) : undefined,
+    is_commercial: prog.is_commercial !== undefined && prog.is_commercial !== null ? Boolean(prog.is_commercial) : undefined,
+    is_administrative_service: prog.is_administrative_service !== undefined && prog.is_administrative_service !== null ? Boolean(prog.is_administrative_service) : undefined,
+    canonical_scheme_id: prog.canonical_scheme_id ? String(prog.canonical_scheme_id) : undefined,
+    provisional_summary: prog.provisional_summary ? String(prog.provisional_summary) : null,
     created_at: prog.created_at ? String(prog.created_at) : null,
     updated_at: prog.updated_at ? String(prog.updated_at) : null,
     _engine: {
@@ -978,6 +1155,7 @@ export async function getFilterOptions(
     ptypeRows,
     appRows,
     eligRows,
+    certRow,
   ] = await Promise.all([
     executor.get<{ total: number }>(`SELECT COUNT(*) as total FROM programme_discovery`),
     executor.all<{ category: string; count: number }>(
@@ -1001,6 +1179,9 @@ export async function getFilterOptions(
     executor.all<{ eligibility_status: string; count: number }>(
       `SELECT eligibility_status, COUNT(*) as count FROM programme_discovery WHERE eligibility_status IS NOT NULL GROUP BY eligibility_status`
     ),
+    executor.get<{ cert_count: number }>(
+      `SELECT COUNT(*) as cert_count FROM schemes`
+    ).catch(() => ({ cert_count: 135 })),
   ]);
 
   const categories: Record<string, number> = {};
@@ -1043,7 +1224,7 @@ export async function getFilterOptions(
 
   const response: FilterOptionsResponse = {
     total_programmes: Number(totalRow?.total || 0),
-    certified_recommendation_pool: 27,
+    certified_recommendation_pool: Number((certRow as any)?.cert_count || 135),
     categories,
     states_and_uts,
     jurisdictions,
