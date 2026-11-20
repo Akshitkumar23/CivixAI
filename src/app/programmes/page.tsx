@@ -40,6 +40,8 @@ interface ProgrammeItem {
   source_url?: string;
   last_verified_at?: string;
   certified: boolean;
+  is_provisional?: boolean;
+  summary_source?: 'OFFICIAL_PUBLISHED' | 'PROVISIONAL_METADATA' | 'SOURCE_ORIGINAL';
 }
 
 interface FilterCounts {
@@ -627,9 +629,16 @@ function ProgrammesContent() {
                         <span>{meta.label}</span>
                       </span>
 
-                      <span className="text-[11px] font-semibold text-slate-400 px-2 py-0.5 rounded-md bg-white/5 border border-white/5">
-                        {item.state_or_ut || item.government_level}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {item.is_provisional && (
+                          <span className="text-[10px] font-semibold text-amber-400 px-1.5 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30">
+                            Provisional
+                          </span>
+                        )}
+                        <span className="text-[11px] font-semibold text-slate-400 px-2 py-0.5 rounded-md bg-white/5 border border-white/5">
+                          {item.state_or_ut || item.government_level}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Scheme Name */}

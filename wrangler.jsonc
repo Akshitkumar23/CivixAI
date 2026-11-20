@@ -17,5 +17,18 @@
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
+  },
+  "env": {
+    "staging": {
+      "name": "civix-ai-staging",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "civix-staging-db",
+          "database_id": "civix-staging-db-id",
+          "migrations_dir": "d1/migrations"
+        }
+      ]
+    }
   }
 }

@@ -82,6 +82,8 @@ export interface ProgrammeSummaryItem {
   is_administrative_service?: boolean;
   canonical_scheme_id?: string;
   provisional_summary?: string | null;
+  is_provisional?: boolean;
+  summary_source?: 'OFFICIAL_PUBLISHED' | 'PROVISIONAL_METADATA' | 'SOURCE_ORIGINAL';
 }
 
 export interface ProgrammeCatalogueResponse {
@@ -160,6 +162,9 @@ export interface ProgrammeDetailItem {
   is_administrative_service?: boolean;
   canonical_scheme_id?: string;
   provisional_summary?: string | null;
+  is_provisional?: boolean;
+  summary_source?: 'OFFICIAL_PUBLISHED' | 'PROVISIONAL_METADATA' | 'SOURCE_ORIGINAL';
+  provisional_banner?: string | null;
   created_at?: string | null;
   updated_at?: string | null;
   _engine?: EngineMetadata;
@@ -225,6 +230,8 @@ export interface GetProgrammesParams {
 }
 
 // ── Badge & Banner Computing Functions ────────────────────────────────────────
+export const PROVISIONAL_SUMMARY_LABEL = '[Provisional Summary: Generated from official statutory metadata; unverified official narrative]';
+
 export function computeStatusLabel(
   eligibilityStatus?: string | null,
   programmeType?: string | null,
@@ -330,13 +337,21 @@ let cachedLocalDb: LocalSqliteDatabase | null = null;
 let resolvedLocalDbPath: string | null = null;
 let localDbInitAttempted = false;
 
+function getRuntimeRequire(): ((id: string) => any) | null {
+  if (typeof __non_webpack_require__ !== 'undefined') return __non_webpack_require__;
+  if (typeof require !== 'undefined') return require;
+  try {
+    const mod = (globalThis as any).process?.getBuiltinModule?.('node:module');
+    if (mod && mod.createRequire && (globalThis as any).process?.cwd) {
+      return mod.createRequire((globalThis as any).process.cwd() + '/package.json');
+    }
+  } catch {}
+  return null;
+}
+
 export function resolveDataPath(...subpaths: string[]): string | null {
   try {
-    const req = typeof __non_webpack_require__ !== 'undefined'
-      ? __non_webpack_require__
-      : typeof require !== 'undefined'
-        ? require
-        : null;
+    const req = getRuntimeRequire();
     if (!req) return null;
     const path = req('path');
     const fs = req('fs');
@@ -362,11 +377,7 @@ export function resolveDataPath(...subpaths: string[]): string | null {
  */
 export function resolveDatabasePath(): string | null {
   try {
-    const req = typeof __non_webpack_require__ !== 'undefined'
-      ? __non_webpack_require__
-      : typeof require !== 'undefined'
-        ? require
-        : null;
+    const req = getRuntimeRequire();
     if (!req) return null;
     const fs = req('fs');
 
@@ -394,12 +405,7 @@ export function loadLocalSqliteDatabase(): LocalSqliteDatabase | null {
   localDbInitAttempted = true;
 
   try {
-    const req = typeof __non_webpack_require__ !== 'undefined'
-      ? __non_webpack_require__
-      : typeof require !== 'undefined'
-        ? require
-        : null;
-
+    const req = getRuntimeRequire();
     if (!req) return null;
 
     const fs = req('fs');
@@ -513,7 +519,7 @@ export function getDatabaseExecutor(customDb?: D1Database | DatabaseExecutor): D
 // ── Review Packet Loader (Local filesystem fallback) ──────────────────────────
 function loadReviewPacket(programmeId: string): { criteria: CriterionItem[]; mandatoryDocuments: string[] } {
   try {
-    const req = typeof __non_webpack_require__ !== 'undefined' ? __non_webpack_require__ : typeof require !== 'undefined' ? require : null;
+    const req = getRuntimeRequire();
     if (!req) return { criteria: [], mandatoryDocuments: [] };
 
     const fs = req('fs');
@@ -787,10 +793,19 @@ export async function getProgrammes(
     const label = computeStatusLabel(r.eligibility_status, r.programme_type, r.is_certified, r.eligibility_available);
     const descTxt = String(r.description || '').trim();
     let shortDesc = descTxt;
-    if (r.description_status === 'STATUS_FLAG_ONLY' || !shortDesc || shortDesc.startsWith('Deterministic') || shortDesc.startsWith('Component of parent') || shortDesc.startsWith('Statutory funding charter')) {
+
+    const isProvisional =
+      r.description_status === 'STATUS_FLAG_ONLY' ||
+      descTxt.startsWith('[Provisional Summary') ||
+      descTxt.startsWith('Deterministic') ||
+      descTxt.startsWith('Component of parent') ||
+      descTxt.startsWith('Statutory funding charter') ||
+      !descTxt;
+
+    if (isProvisional) {
       if (r.provisional_summary && typeof r.provisional_summary === 'string' && r.provisional_summary.trim()) {
         shortDesc = r.provisional_summary.trim();
-      } else {
+      } else if (!shortDesc || shortDesc.startsWith('Deterministic') || shortDesc.startsWith('Component of parent') || shortDesc.startsWith('Statutory funding charter')) {
         const nameLower = String(r.canonical_name || '').toLowerCase();
         const ministryStr = r.ministry ? String(r.ministry) : 'Government of India';
 
@@ -815,6 +830,12 @@ export async function getProgrammes(
         } else {
           shortDesc = `Government welfare programme providing direct benefits, subsidies, or services under ${ministryStr}.`;
         }
+      }
+
+      if (shortDesc.startsWith('[Provisional Summary based on official metadata]')) {
+        shortDesc = shortDesc.replace('[Provisional Summary based on official metadata]', PROVISIONAL_SUMMARY_LABEL);
+      } else if (!shortDesc.startsWith(PROVISIONAL_SUMMARY_LABEL)) {
+        shortDesc = `${PROVISIONAL_SUMMARY_LABEL} ${shortDesc}`;
       }
     } else if (shortDesc.length > 220) {
       shortDesc = `${shortDesc.slice(0, 220)}...`;
@@ -846,6 +867,8 @@ export async function getProgrammes(
       is_administrative_service: r.is_administrative_service !== undefined && r.is_administrative_service !== null ? Boolean(r.is_administrative_service) : undefined,
       canonical_scheme_id: r.canonical_scheme_id ? String(r.canonical_scheme_id) : undefined,
       provisional_summary: r.provisional_summary ? String(r.provisional_summary) : null,
+      is_provisional: isProvisional,
+      summary_source: isProvisional ? 'PROVISIONAL_METADATA' : (Boolean(r.is_certified) ? 'OFFICIAL_PUBLISHED' : 'SOURCE_ORIGINAL'),
     };
   });
 
@@ -973,6 +996,7 @@ export async function getProgrammeById(
   }> = [];
   let isCertified = Boolean(prog.is_certified);
   let resolvedDescription = prog.description ? String(prog.description) : null;
+  let isSchemeVersionFound = false;
 
   try {
     const schemeRow = await executor.get<any>(
@@ -988,6 +1012,7 @@ export async function getProgrammeById(
       isCertified = true;
       if (schemeRow.summary || schemeRow.version_desc) {
         resolvedDescription = schemeRow.summary || schemeRow.version_desc;
+        isSchemeVersionFound = true;
       }
 
       const [ruleRows, benRows, docRows] = await Promise.all([
@@ -1059,10 +1084,34 @@ export async function getProgrammeById(
     console.warn(`[d1-client] Structured scheme lookup warning:`, err);
   }
 
-  // Handle provisional summary fallback if description_status is STATUS_FLAG_ONLY
-  if (prog.description_status === 'STATUS_FLAG_ONLY' || !resolvedDescription || resolvedDescription.startsWith('Deterministic')) {
+  // Handle provisional summary fallback if description_status is STATUS_FLAG_ONLY or summary is provisional
+  const isProvisional = !isSchemeVersionFound && (
+    prog.description_status === 'STATUS_FLAG_ONLY' ||
+    !resolvedDescription ||
+    resolvedDescription.startsWith('Deterministic') ||
+    resolvedDescription.startsWith('Component of parent') ||
+    resolvedDescription.startsWith('Statutory funding charter') ||
+    resolvedDescription.startsWith('[Provisional Summary')
+  );
+
+  if (isProvisional) {
     if (prog.provisional_summary && typeof prog.provisional_summary === 'string' && prog.provisional_summary.trim()) {
       resolvedDescription = prog.provisional_summary.trim();
+    }
+    if (!resolvedDescription || resolvedDescription.startsWith('Deterministic') || resolvedDescription.startsWith('Component of parent') || resolvedDescription.startsWith('Statutory funding charter')) {
+      const ministryStr = prog.ministry ? String(prog.ministry) : 'Government of India';
+      resolvedDescription = `${prog.canonical_name} is a government initiative administered under ${ministryStr} for citizens in the ${prog.category || 'General'} sector.`;
+    }
+
+    // In ProgrammeDetailItem, ensure the banner or description clearly conveys:
+    // [Provisional Summary: Generated from official statutory metadata; unverified official narrative]
+    if (resolvedDescription.startsWith('[Provisional Summary based on official metadata]')) {
+      resolvedDescription = resolvedDescription.replace(
+        '[Provisional Summary based on official metadata]',
+        PROVISIONAL_SUMMARY_LABEL
+      );
+    } else if (!resolvedDescription.startsWith(PROVISIONAL_SUMMARY_LABEL)) {
+      resolvedDescription = `${PROVISIONAL_SUMMARY_LABEL}\n\n${resolvedDescription}`;
     }
   }
 
@@ -1111,6 +1160,9 @@ export async function getProgrammeById(
     is_administrative_service: prog.is_administrative_service !== undefined && prog.is_administrative_service !== null ? Boolean(prog.is_administrative_service) : undefined,
     canonical_scheme_id: prog.canonical_scheme_id ? String(prog.canonical_scheme_id) : undefined,
     provisional_summary: prog.provisional_summary ? String(prog.provisional_summary) : null,
+    is_provisional: isProvisional,
+    summary_source: isProvisional ? 'PROVISIONAL_METADATA' : (isCertified ? 'OFFICIAL_PUBLISHED' : 'SOURCE_ORIGINAL'),
+    provisional_banner: isProvisional ? PROVISIONAL_SUMMARY_LABEL : null,
     created_at: prog.created_at ? String(prog.created_at) : null,
     updated_at: prog.updated_at ? String(prog.updated_at) : null,
     _engine: {

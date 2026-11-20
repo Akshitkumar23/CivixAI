@@ -48,6 +48,9 @@ interface ProgrammeDetail {
   documents?: Array<{ title: string; url?: string; type?: string }>;
   source_records?: Array<{ source_id: string; url?: string }>;
   lineage?: Array<{ relationship: string; source_id?: string; title?: string }>;
+  is_provisional?: boolean;
+  summary_source?: 'OFFICIAL_PUBLISHED' | 'PROVISIONAL_METADATA' | 'SOURCE_ORIGINAL';
+  provisional_banner?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -276,6 +279,19 @@ export default function ProgrammeDetailPage() {
               <h2 className="text-base font-bold text-white mb-3 flex items-center gap-2">
                 <FileText className="w-4 h-4 text-blue-400" /> 1. Programme Overview & Scope
               </h2>
+              {programme.is_provisional && (
+                <div className="mb-4 p-3.5 rounded-xl bg-amber-950/40 border border-amber-600/40 flex items-start gap-2.5 text-amber-200 text-xs leading-relaxed">
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold block text-amber-300">
+                      [Provisional Summary: Generated from official statutory metadata; unverified official narrative]
+                    </span>
+                    <span className="text-amber-400/80 mt-0.5 block">
+                      This summary was synthesized from verified government statutory metadata and departmental records. The official narrative is provisional pending published departmental documentation.
+                    </span>
+                  </div>
+                </div>
+              )}
               <p className="text-slate-300 text-sm leading-relaxed whitespace-pre-line">
                 {programme.description || 'Official government welfare programme. Detailed objectives and citizen entitlement parameters are governed under statutory departmental guidelines.'}
               </p>
