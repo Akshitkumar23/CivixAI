@@ -19,11 +19,25 @@ if (fs.existsSync(venvWin)) {
   pythonBin = venvUnix;
 }
 
+// 2. Verify Serverless Cloudflare D1 Database
+const d1DbPath = path.join(rootDir, 'd1', 'civix_d1.db');
+let d1Status = '❌ Missing (run `npm run d1:export`)';
+
+if (fs.existsSync(d1DbPath)) {
+  const stats = fs.statSync(d1DbPath);
+  const sizeMb = (stats.size / (1024 * 1024)).toFixed(2);
+  d1Status = `✅ Ready (${sizeMb} MB) -> ${path.relative(rootDir, d1DbPath)}`;
+} else {
+  console.warn('\n⚠️ [D1 Tooling] Serverless D1 database d1/civix_d1.db not found!');
+  console.warn('   Run `npm run d1:export` to generate the standalone database.\n');
+}
+
 console.log('\n======================================================');
 console.log('  🚀 CivixAI Full-Stack Development Environment');
 console.log('======================================================');
-console.log(`  🐍 Backend API : http://127.0.0.1:8000 (Python: ${path.relative(rootDir, pythonBin)})`);
-console.log('  🌐 Frontend UI : http://127.0.0.1:3000');
+console.log(`  🐍 Backend API  : http://127.0.0.1:8000 (Python: ${path.relative(rootDir, pythonBin)})`);
+console.log('  🌐 Frontend UI  : http://127.0.0.1:3000');
+console.log(`  ⚡ Serverless D1: ${d1Status}`);
 console.log('======================================================\n');
 
 // 2. Spawn FastAPI Backend (Port 8000)

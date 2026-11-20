@@ -36,7 +36,7 @@ SEED_SQL_PATH = MIGRATIONS_DIR / "0002_seed_data.sql"
 TEST_DB_PATH = D1_DIR / "test_d1.db"
 CIVIX_D1_PATH = D1_DIR / "civix_d1.db"
 
-BATCH_SIZE = 50
+BATCH_SIZE = 25
 
 
 def sql_quote(val: Any) -> str:
@@ -323,8 +323,8 @@ def export_d1_migrations() -> None:
             f.write(stmt + "\n\n")
 
         # Export programme_discovery
-        print("    - Exporting `programme_discovery` in batches of 50...")
-        prog_stmts = export_table_seed(cursor, "programme_discovery", batch_size=50)
+        print(f"    - Exporting `programme_discovery` in batches of {BATCH_SIZE}...")
+        prog_stmts = export_table_seed(cursor, "programme_discovery", batch_size=BATCH_SIZE)
         f.write("-- Seed national programme discovery catalogue (5,742 records)\n")
         for stmt in prog_stmts:
             f.write(stmt + "\n\n")
