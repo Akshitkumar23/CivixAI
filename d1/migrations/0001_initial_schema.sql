@@ -54,7 +54,8 @@ CREATE TABLE IF NOT EXISTS programme_discovery (
     canonical_scheme_id TEXT REFERENCES canonical_schemes(canonical_id),
     description_status TEXT,
     pipeline_status_text TEXT,
-    provisional_summary TEXT
+    provisional_summary TEXT,
+    source_verification_status TEXT DEFAULT 'VERIFIED_GOVERNMENT_SCHEME'
 );
 
 -- 3. Certified Core Schemes Layer (135 schemes)
@@ -250,11 +251,12 @@ CREATE INDEX IF NOT EXISTS ix_rag_chunks_scheme_active ON rag_chunks (scheme_id,
 CREATE INDEX IF NOT EXISTS ix_rag_chunks_doc_section ON rag_chunks (document_id, section_type);
 CREATE INDEX IF NOT EXISTS ix_rag_chunks_hash ON rag_chunks (chunk_hash);
 CREATE INDEX IF NOT EXISTS ix_rag_chunks_policy_active ON rag_chunks (policy_status);
+CREATE INDEX IF NOT EXISTS ix_prog_disc_source_verif ON programme_discovery (source_verification_status);
 
 -- =============================================================================
 -- PURIFIED CITIZEN WELFARE & SEGREGATED DOMAIN CATALOGS (VIEWS)
 -- Strict separation of Citizen Welfare from Commercial, Administrative,
--- Employer Programmes, and Institutional Grants.
+-- Employer Programmes, Institutional Grants, and Unverified Entries.
 -- =============================================================================
 
 CREATE VIEW IF NOT EXISTS citizen_welfare_catalog AS
@@ -284,12 +286,44 @@ SELECT
     classification_type,
     is_welfare_scheme,
     is_commercial,
-    is_administrative_service
+    is_administrative_service,
+    source_verification_status
 FROM programme_discovery
-WHERE classification_type = 'CITIZEN_WELFARE'
-  AND is_welfare_scheme = 1
-  AND is_commercial = 0
-  AND is_administrative_service = 0;
+WHERE is_welfare_scheme = 1
+  AND classification_type = 'CITIZEN_WELFARE'
+  AND source_verification_status = 'VERIFIED_GOVERNMENT_SCHEME';
+
+CREATE VIEW IF NOT EXISTS schemes_awaiting_verification AS
+SELECT 
+    programme_id,
+    canonical_name,
+    aliases,
+    authority,
+    ministry,
+    department,
+    jurisdiction,
+    state_or_ut,
+    programme_type,
+    category,
+    beneficiary_type,
+    description,
+    benefit_summary,
+    application_route,
+    official_url,
+    currentness,
+    source_status,
+    eligibility_available,
+    governance_status,
+    is_certified,
+    canonical_scheme_id,
+    description_status,
+    classification_type,
+    is_welfare_scheme,
+    is_commercial,
+    is_administrative_service,
+    source_verification_status
+FROM programme_discovery
+WHERE source_verification_status = 'NEEDS_SOURCE_VERIFICATION';
 
 CREATE VIEW IF NOT EXISTS employer_programmes_catalog AS
 SELECT 
@@ -314,7 +348,8 @@ SELECT
     governance_status,
     canonical_scheme_id,
     classification_type,
-    eligibility_status
+    eligibility_status,
+    source_verification_status
 FROM programme_discovery
 WHERE classification_type = 'EMPLOYER_PROGRAMME'
    OR eligibility_status = 'EMPLOYER_ONLY';
@@ -342,7 +377,67 @@ SELECT
     governance_status,
     canonical_scheme_id,
     classification_type,
-    eligibility_status
+    eligibility_status,
+    source_verification_status
 FROM programme_discovery
 WHERE classification_type = 'INSTITUTIONAL_GRANT'
    OR eligibility_status = 'INSTITUTIONAL_ONLY';
+
+CREATE VIEW IF NOT EXISTS administrative_services_catalog AS
+SELECT 
+    programme_id,
+    canonical_name,
+    aliases,
+    authority,
+    ministry,
+    department,
+    jurisdiction,
+    state_or_ut,
+    programme_type,
+    category,
+    beneficiary_type,
+    description,
+    benefit_summary,
+    application_route,
+    official_url,
+    currentness,
+    source_status,
+    eligibility_available,
+    governance_status,
+    canonical_scheme_id,
+    classification_type,
+    eligibility_status,
+    source_verification_status
+FROM programme_discovery
+WHERE classification_type = 'ADMINISTRATIVE_SERVICE'
+   OR is_administrative_service = 1;
+
+CREATE VIEW IF NOT EXISTS commercial_products_catalog AS
+SELECT 
+    programme_id,
+    canonical_name,
+    aliases,
+    authority,
+    ministry,
+    department,
+    jurisdiction,
+    state_or_ut,
+    programme_type,
+    category,
+    beneficiary_type,
+    description,
+    benefit_summary,
+    application_route,
+    official_url,
+    currentness,
+    source_status,
+    eligibility_available,
+    governance_status,
+    canonical_scheme_id,
+    classification_type,
+    eligibility_status,
+    source_verification_status
+FROM programme_discovery
+WHERE classification_type = 'COMMERCIAL_PRODUCT'
+   OR is_commercial = 1;
+

@@ -70,3 +70,44 @@
   * .gsd/phases/12/VERIFICATION.md
   * .gsd/phases/12/CITIZEN_VERIFICATION.md
   * CIVIXAI_LIVE_CITIZEN_STAGING_VERIFICATION_REPORT.md
+
+[2026-11-21 07:45:00] PHASE 12.1: D1 DATASET & SHA-256 CONTENT-HASH VERIFIER COMPLETE (TASKS 6 & 7)
+- Task 6: Purified Cloudflare D1 Migration & Catalog Partitioning
+  * Hardened schema and views in data/civix.db and d1/migrations/0001_initial_schema.sql.
+  * Added `source_verification_status` column to `programme_discovery`:
+    - 5,046 citizen welfare schemes marked 'VERIFIED_GOVERNMENT_SCHEME'.
+    - 315 employer programmes marked 'VERIFIED_EMPLOYER_PROGRAMME'.
+    - 256 institutional grants marked 'VERIFIED_INSTITUTIONAL_GRANT'.
+    - 23 administrative services marked 'VERIFIED_ADMINISTRATIVE_SERVICE'.
+    - 5 commercial products marked 'VERIFIED_COMMERCIAL_PRODUCT'.
+    - 97 non-welfare entries marked 'NON_WELFARE_ENTITY'.
+  * Created/hardened views:
+    - citizen_welfare_catalog: strictly 5,046 rows (is_welfare_scheme = 1 AND classification_type = 'CITIZEN_WELFARE' AND source_verification_status = 'VERIFIED_GOVERNMENT_SCHEME').
+    - schemes_awaiting_verification: exactly 0 rows (source_verification_status = 'NEEDS_SOURCE_VERIFICATION').
+    - employer_programmes_catalog: exactly 315 rows.
+    - institutional_grants_catalog: exactly 256 rows.
+    - administrative_services_catalog: exactly 23 rows.
+    - commercial_products_catalog: exactly 5 rows.
+  * Generated reproducible migration scripts:
+    - d1/migrations/0001_initial_schema.sql (15.79 KB)
+    - d1/migrations/0002_seed_data.sql (11.09 MB, 493 chunked statements <85 KB limit)
+  * Tested Wrangler local migration:
+    - `npx wrangler d1 migrations apply civix-staging-db --local --env staging` (exited code 0, 494 commands applied).
+    - Verified Miniflare local SQLite replica: 0 FK violations, PRAGMA integrity_check = ok.
+- Task 7: Offline & Remote D1 Verification with SHA-256 Content Hashes
+  * Created `scripts/compute_d1_content_hashes.py`.
+  * Deterministic canonical serialization & SHA-256 hashing across all 11 target entities:
+    - canonical_schemes (5,712 rows): 5412fac5dc8c4b29268862fa9eae00733437b2cf8af7df736628d9efbad259c1
+    - citizen_welfare_catalog (5,046 rows): fb5963e7d9f9ea21559ea450f1bf834f29eeeb0eb16313a527ad42654b2764cc
+    - schemes_awaiting_verification (0 rows): e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    - employer_programmes_catalog (315 rows): 5f6a42f9194b0986cc8a84bac687fcee201d621eb34fa6069d72d42052d373e7
+    - institutional_grants_catalog (256 rows): 7a7f3d0558006bc7f1864d1447ba8bbf473897e9f92454519cbbb67784946da0
+    - administrative_services_catalog (23 rows): 5f2f3d9b5e9400d4503cccc1038cb79907534cb696e9b4b4694719db33a5dc81
+    - commercial_products_catalog (5 rows): 546add464d45e00ca5c079eb5f7f8bd70e6398ba912d1eb8309ab402d4b32bfa
+    - schemes (135 rows): b6196df5a05db718f2be690c291a977e843ac7b2752cdfa093bd21d16c6b5dca
+    - eligibility_rules (447 rows): d9c043079873fc2e7c5c6555590057ff20e2b18af8c62b25bb8f717fdcd3cc0d
+    - benefits (161 rows): b81457414f1c0e4571151256bb280e05a47374dcc628a9e32dad5d9e6d830ecf
+    - document_requirements (492 rows): 1644a7414bb9a939897506ab24ef8732da44b37f5ff4c9f8d26514cd480fd265
+  * 100% Bit-for-Bit Parity confirmed across Local D1 (civix_d1.db), Test D1 (test_d1.db), and Master SQLite (civix.db).
+  * Executed `scripts/test_adversarial_d1_purification.py`: 22/22 PASSED on civix_d1.db and civix.db.
+  * Documented remote Cloudflare D1 sync commands with CLOUDFLARE_API_TOKEN.

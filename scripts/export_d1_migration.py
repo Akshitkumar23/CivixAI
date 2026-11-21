@@ -146,7 +146,8 @@ CREATE TABLE IF NOT EXISTS programme_discovery (
     canonical_scheme_id TEXT REFERENCES canonical_schemes(canonical_id),
     description_status TEXT,
     pipeline_status_text TEXT,
-    provisional_summary TEXT
+    provisional_summary TEXT,
+    source_verification_status TEXT DEFAULT 'VERIFIED_GOVERNMENT_SCHEME'
 );
 
 -- 3. Certified Core Schemes Layer (135 schemes)
@@ -342,6 +343,70 @@ CREATE INDEX IF NOT EXISTS ix_rag_chunks_scheme_active ON rag_chunks (scheme_id,
 CREATE INDEX IF NOT EXISTS ix_rag_chunks_doc_section ON rag_chunks (document_id, section_type);
 CREATE INDEX IF NOT EXISTS ix_rag_chunks_hash ON rag_chunks (chunk_hash);
 CREATE INDEX IF NOT EXISTS ix_rag_chunks_policy_active ON rag_chunks (policy_status);
+CREATE INDEX IF NOT EXISTS ix_prog_disc_source_verif ON programme_discovery (source_verification_status);
+
+-- Views
+CREATE VIEW IF NOT EXISTS citizen_welfare_catalog AS
+SELECT 
+    programme_id, canonical_name, aliases, authority, ministry, department, jurisdiction, state_or_ut,
+    programme_type, category, beneficiary_type, description, benefit_summary, application_route, official_url,
+    currentness, source_status, eligibility_available, governance_status, is_certified, canonical_scheme_id,
+    description_status, classification_type, is_welfare_scheme, is_commercial, is_administrative_service,
+    source_verification_status
+FROM programme_discovery
+WHERE is_welfare_scheme = 1
+  AND classification_type = 'CITIZEN_WELFARE'
+  AND source_verification_status = 'VERIFIED_GOVERNMENT_SCHEME';
+
+CREATE VIEW IF NOT EXISTS schemes_awaiting_verification AS
+SELECT 
+    programme_id, canonical_name, aliases, authority, ministry, department, jurisdiction, state_or_ut,
+    programme_type, category, beneficiary_type, description, benefit_summary, application_route, official_url,
+    currentness, source_status, eligibility_available, governance_status, is_certified, canonical_scheme_id,
+    description_status, classification_type, is_welfare_scheme, is_commercial, is_administrative_service,
+    source_verification_status
+FROM programme_discovery
+WHERE source_verification_status = 'NEEDS_SOURCE_VERIFICATION';
+
+CREATE VIEW IF NOT EXISTS employer_programmes_catalog AS
+SELECT 
+    programme_id, canonical_name, aliases, authority, ministry, department, jurisdiction, state_or_ut,
+    programme_type, category, beneficiary_type, description, benefit_summary, application_route, official_url,
+    currentness, source_status, eligibility_available, governance_status, canonical_scheme_id,
+    classification_type, eligibility_status, source_verification_status
+FROM programme_discovery
+WHERE classification_type = 'EMPLOYER_PROGRAMME'
+   OR eligibility_status = 'EMPLOYER_ONLY';
+
+CREATE VIEW IF NOT EXISTS institutional_grants_catalog AS
+SELECT 
+    programme_id, canonical_name, aliases, authority, ministry, department, jurisdiction, state_or_ut,
+    programme_type, category, beneficiary_type, description, benefit_summary, application_route, official_url,
+    currentness, source_status, eligibility_available, governance_status, canonical_scheme_id,
+    classification_type, eligibility_status, source_verification_status
+FROM programme_discovery
+WHERE classification_type = 'INSTITUTIONAL_GRANT'
+   OR eligibility_status = 'INSTITUTIONAL_ONLY';
+
+CREATE VIEW IF NOT EXISTS administrative_services_catalog AS
+SELECT 
+    programme_id, canonical_name, aliases, authority, ministry, department, jurisdiction, state_or_ut,
+    programme_type, category, beneficiary_type, description, benefit_summary, application_route, official_url,
+    currentness, source_status, eligibility_available, governance_status, canonical_scheme_id,
+    classification_type, eligibility_status, source_verification_status
+FROM programme_discovery
+WHERE classification_type = 'ADMINISTRATIVE_SERVICE'
+   OR is_administrative_service = 1;
+
+CREATE VIEW IF NOT EXISTS commercial_products_catalog AS
+SELECT 
+    programme_id, canonical_name, aliases, authority, ministry, department, jurisdiction, state_or_ut,
+    programme_type, category, beneficiary_type, description, benefit_summary, application_route, official_url,
+    currentness, source_status, eligibility_available, governance_status, canonical_scheme_id,
+    classification_type, eligibility_status, source_verification_status
+FROM programme_discovery
+WHERE classification_type = 'COMMERCIAL_PRODUCT'
+   OR is_commercial = 1;
 """
 
 
@@ -521,6 +586,24 @@ def verify_d1_migrations(target_db_path: Path) -> bool:
         counts[table_name] = cnt
         print(f"    - `{table_name}`: {cnt:,} rows")
 
+    # 3b. Verify counts for all hardened views
+    print("[*] Hardened View Row Counts:")
+    views_to_check = [
+        ("citizen_welfare_catalog", 5046),
+        ("schemes_awaiting_verification", 0),
+        ("employer_programmes_catalog", 315),
+        ("institutional_grants_catalog", 256),
+        ("administrative_services_catalog", 23),
+        ("commercial_products_catalog", 5),
+    ]
+    view_counts = {}
+    for vname, expected in views_to_check:
+        test_cur.execute(f"SELECT COUNT(*) FROM {vname}")
+        cnt = test_cur.fetchone()[0]
+        view_counts[vname] = cnt
+        status = "PASS" if cnt == expected else "FAIL"
+        print(f"    - [{status}] `{vname}`: {cnt:,} rows (expected: {expected:,})")
+
     # 4. Verify indexes
     test_cur.execute("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='programme_discovery'")
     prog_indexes = [row[0] for row in test_cur.fetchall()]
@@ -558,6 +641,12 @@ def verify_d1_migrations(target_db_path: Path) -> bool:
         and counts.get("document_requirements", 0) == 492
         and counts.get("canonical_schemes", 0) > 0
         and counts.get("rag_chunks", 0) == 1278
+        and view_counts.get("citizen_welfare_catalog", 0) == 5046
+        and view_counts.get("schemes_awaiting_verification", -1) == 0
+        and view_counts.get("employer_programmes_catalog", 0) == 315
+        and view_counts.get("institutional_grants_catalog", 0) == 256
+        and view_counts.get("administrative_services_catalog", 0) == 23
+        and view_counts.get("commercial_products_catalog", 0) == 5
         and len(fk_violations) == 0
         and integrity == "ok"
     )
