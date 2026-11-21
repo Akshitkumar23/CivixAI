@@ -1,30 +1,35 @@
-# CIVIXAI — PHASE 12 PRD: GOVERNMENT SCHEME DATABASE PURIFICATION
+# CIVIXAI — PHASE 12.1 PRD: FINAL GOVERNMENT DATASET VALIDATION & D1 SYNCHRONIZATION
 
-## Problem Statement
-The current database contains 5,742 raw discovery records and 5,251 canonical records, which include:
-- 5 private commercial products (Bajaj, HDFC Credila, Zerodha/Groww, etc.)
-- 23 administrative citizen services (Driving licence, certificates, registrations)
-- 315 employer-only programs and 256 institutional grants mixed with citizen welfare
-- 237 duplicate clusters with 728 source records
-- 3,860 records with fake pipeline boilerplate descriptions ("Deterministic official eligibility criteria, AST...")
-- 295 state welfare schemes with missing state_or_ut attribution
-
-## Target Outcome
-A purified, authentic Cloudflare D1 database containing:
-1. Citizen welfare catalogue with ONLY genuine government welfare schemes from Central (GoI), 28 States, and 8 UTs.
-2. Complete exclusion of commercial products, administrative citizen services, and scraper artifacts from the citizen catalogue.
-3. Separation of employer programmes and institutional grants.
-4. Resolution and deduplication of all 237 duplicate clusters without losing distinct state implementations.
-5. Accurate State and UT attribution for all schemes.
-6. Authentic, clean human descriptions replacing all pipeline boilerplate text.
-7. 100% reproducible Cloudflare D1 SQL import migration.
-8. Exact SQL proof for all final counts.
+## Problem Statement & Objective
+While Phase 12 successfully isolated non-welfare categories, four critical reconciliation and data-integrity gaps remain:
+1. **Count Reconciliation**: Explain mathematically and with SQL evidence the exact differences between:
+   - 5,742 original discovery records
+   - 5,712 canonical records
+   - 5,046 welfare records
+   - 5,019 distinct canonical welfare IDs
+   - 237 initial duplicate clusters vs 26 true cross-portal clusters
+   - 133 active certified schemes vs 135 total
+2. **Verification of all 5,046 Welfare Records**:
+   - Classify every citizen welfare record into:
+     * `VERIFIED_GOVERNMENT_SCHEME` (genuine government authority, official source URL, genuine citizen benefit)
+     * `NEEDS_SOURCE_VERIFICATION` (lacks official source confirmation or full details)
+     * `INVALID_OR_MISCLASSIFIED` (non-welfare, invalid, or obsolete)
+   - Only `VERIFIED_GOVERNMENT_SCHEME` records enter the final citizen welfare catalog.
+3. **Source Verification of 458 Benefit Summaries**:
+   - Inspect every replaced `AVAILABLE_IN_SOURCE` record against snapshot and official source evidence (`data/snapshots/myscheme_773_raw.json`, etc.).
+   - Discard generic/unsupported claims; do not fabricate monetary figures or benefits.
+4. **Honest Description Status**:
+   - Ensure descriptions without source validation are NOT falsely presented as officially verified (`pipeline_status_text = AUTHENTIC_OFFICIAL_METADATA` must not imply human certification).
+5. **D1 Staging & Content Hash Verification**:
+   - Local D1 verified via Wrangler migrations.
+   - Row-content SHA-256 hashes computed for all tables.
+   - Explicit instructions and validation for remote Cloudflare D1 synchronization.
 
 ## Tasks & Verification Checkpoints
-- [x] Task 1: Checksum & Pre-Purification Backup Creation
-- [x] Task 2: Forensic Audit & Deduplication of 237 Duplicate Clusters
-- [x] Task 3: Exclude Commercial Products, Administrative Services & Scraper Artifacts
-- [x] Task 4: Attribute Unspecified States/UTs across all 28 States and 8 UTs
-- [x] Task 5: Cleanse Pipeline Boilerplate Descriptions & Elevate Scheme Quality
-- [x] Task 6: Cloudflare D1 Schema & Data Migration (Reproducible SQL)
-- [x] Task 7: Final Acceptance Criteria SQL Verification & Evidence Generation
+- [ ] Task 1: Mathematical & SQL Reconciliation of all Corpus Counts
+- [ ] Task 2: Statutory Source Verification & Classification of all 5,046 Welfare Records
+- [ ] Task 3: Official Source Audit of 458 Benefit Summaries
+- [ ] Task 4: Description Verification & Pipeline Status Cleansing
+- [ ] Task 5: Jurisdiction & Duplicate Cluster Traceability Audit
+- [ ] Task 6: Purified Cloudflare D1 Migration & Catalog Partitioning
+- [ ] Task 7: Full Offline & Remote D1 Verification with SHA-256 Content Hashes

@@ -97,18 +97,21 @@ class EligibilityEngine:
 
             parsed_val = raw_val
             if isinstance(raw_val, str):
-                if raw_val.startswith("[") and raw_val.endswith("]"):
-                    try:
-                        parsed_val = json.loads(raw_val.replace("'", '"'))
-                    except Exception:
-                        parsed_val = [x.strip().strip("'").strip('"') for x in raw_val[1:-1].split(",")]
-                elif raw_val.lower() in ("true", "false"):
-                    parsed_val = raw_val.lower() == "true"
-                else:
-                    try:
-                        parsed_val = float(raw_val)
-                    except ValueError:
-                        parsed_val = raw_val
+                try:
+                    parsed_val = json.loads(raw_val)
+                except Exception:
+                    if raw_val.startswith("[") and raw_val.endswith("]"):
+                        try:
+                            parsed_val = json.loads(raw_val.replace("'", '"'))
+                        except Exception:
+                            parsed_val = [x.strip().strip("'").strip('"') for x in raw_val[1:-1].split(",")]
+                    elif raw_val.lower() in ("true", "false"):
+                        parsed_val = raw_val.lower() == "true"
+                    else:
+                        try:
+                            parsed_val = float(raw_val)
+                        except ValueError:
+                            parsed_val = raw_val
 
             cond = ConditionNode(
                 fact=fact_key,

@@ -612,7 +612,7 @@ CANONICAL_FACT_CONTRACT: Dict[str, CanonicalFactDefinition] = {
         fact_key="occupation.type",
         subject_scope=SubjectScope.APPLICANT,
         data_type=DataType.ENUM,
-        allowed_values=["student", "employed", "farmer", "unemployed", "retired", "artisan", "self_employed", "daily_wage", "all"],
+        allowed_values=["student", "employed", "farmer", "unemployed", "retired", "artisan", "self_employed", "daily_wage", "street_vendor", "fisher", "construction_worker", "driver", "domestic_worker", "tailor", "all"],
         aliases=["occupation", "applicant.occupation"],
         collection_method=CollectionMethod.QUESTION,
         question_available=True,
@@ -779,7 +779,7 @@ CANONICAL_FACT_CONTRACT: Dict[str, CanonicalFactDefinition] = {
     "student.class_level": CanonicalFactDefinition(
         fact_key="student.class_level",
         subject_scope=SubjectScope.STUDENT,
-        data_type=DataType.INTEGER,
+        data_type=DataType.STRING,
         collection_method=CollectionMethod.QUESTION,
         question_available=True,
         source_semantics="Current class grade (Class 1 to 12) for school scholarships."
