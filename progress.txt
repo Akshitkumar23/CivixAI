@@ -1,17 +1,58 @@
-2026-11-20T18:01:32+05:30 - Initialized CivixAI Stabilization project. Dispatched parallel full-stack audit subagents.
-2026-11-20T18:21:00+05:30 - Phase 2 Wave 2 Launch: Dispatched 4 parallel subagents (Backend DB Stabilizer, Next.js API Hardener, Frontend UI Stabilizer, Adversarial QA Tester).
+# CIVIXAI PROGRESS LOG — PHASE 12: DATABASE PURIFICATION
 
-2026-11-20T18:34:30+05:30 - Task 4.1 Completed: Created and executed black-box adversarial test suite (`tests/adversarial_e2e_test.py`). Verified 31 hostile test scenarios covering SQL injection, boundary numeric inputs, malformed requests, path traversal, SQLite WAL concurrency, and contract validations. 31/31 passed with exit code 0 in 4.5s.
-2026-11-20T18:45:00+05:30 - Full-stack stabilization complete. TypeScript: 0 errors. Next.js build: 0 errors. Adversarial test suite: 31/31 passed. Git commits landed atomically.
+[2026-11-21 07:08:45] PHASE 12 INITIATED
+- Objective: Purify Government Scheme Database for Cloudflare D1.
+- Strict Scope: No UI changes, no deployments, no AI feature additions. Pure database purification.
+- Initial DB Inventory recorded:
+  * data/civix.db SHA-256: cb95ebffe63d195fa981764f74adfad85ee1849f76cfc306ed2fe37ec64a7f86
+  * d1/civix_d1.db SHA-256: 37b230e8dba0853762aa1e3d74f779e7e791e82b951f303a9d52ae5c663295c1
+  * Total Discovery Records: 5,742
+  * Total Canonical Schemes: 5,251
+  * Total Certified Detailed Schemes: 135
 
-2026-11-20T19:14:00+05:30 - Wave 3 Task Completed: Implemented unified Next.js Edge D1 Client & Direct Query Layer (`src/lib/db/d1-client.ts`, `src/lib/db/index.ts`). Updated API routes (`src/app/api/programmes/route.ts`, `src/app/api/programmes/[id]/route.ts`, `src/app/api/programmes/filters/route.ts`, `src/app/api/programmes/ministry/route.ts`, `src/app/api/programmes/state/route.ts`). Sub-20ms edge database querying across 5,742 schemes with Cloudflare D1 binding, zero-dependency Node.js SQLite fallback, and graceful HTTP fallback. Verified: `npm run typecheck` (0 errors), `npm run build` (0 errors, build completed in 1093ms). Commit: 0661f4e.
-2026-11-20T19:15:00+05:30 - Phase 5 Complete. Cloudflare D1 migrations, edge query client, and benchmarks successfully landed. Average query latency: 0.86ms across 5,742 schemes. All tests passed.
-2026-11-20T19:37:30+05:30 - Phase 6 Wave 6 Task 2 Completed: Built and executed scheme data cleanser & normalizer pipeline (`scripts/clean_and_normalize_schemes.py`). Sanitized HTML entities and tags, unpacked 83 Slate AST rich text summaries, normalized 63 misattributed 'Mukhyamantri'/'Chief minister' schemes to canonical Indian states, standardized 71 'Dadra & Nagar Haveli' state names, normalized ministry and category nomenclatures, converted 315 invalid `['nan']` eligibility rules to `["all"]`, purged 41 synthetic test rows, re-exported Cloudflare D1 migrations (`0001_initial_schema.sql`, `0002_seed_data.sql`), verified 5,742 discovery and 135 core schemes on `d1/civix_d1.db`, synced `src/lib/schemes.json`, and passed 21/21 adversarial data quality tests (`tests/test_scheme_data_quality.py`). Commit: 07d7792.
-2026-11-20T19:39:00+05:30 - Phase 6 Complete. Scheme data audit, cleansing, and normalization pipeline executed. Dual database verified with 16/16 test passes. D1 migration updated with 100% clean data.
-2026-11-20T19:46:00+05:30 - Initiated Phase 7: Primary Serverless D1 Adoption & Development Tooling. Dispatched 3 parallel subagents.
-2026-11-20T19:55:00+05:30 - Phase 7 Complete. Serverless D1 established as the primary database across CivixAI. Wrangler tooling integrated, 44/44 tests passed, 0.02ms query latency.
-2026-11-20T20:36:00+05:30 - Initiated Phase 10: Production Remediation & Cloudflare D1 Completion. Verified baseline backups created.
-14: 2026-11-20T20:53:00+05:30 - Phases 1, 2, and 3 Production Remediation Completed: Built and executed `scripts/remediate_catalogue_and_rules.py`. Added additive classification columns to `programme_discovery`, classified 5 commercial retail products (`is_commercial=1`, `is_welfare_scheme=0`) and 23 administrative services (`is_administrative_service=1`, `is_welfare_scheme=0`) without deleting any rows. Created `canonical_schemes` table and mapped duplicate concept clusters to 5,251 canonical records with state implementations preserved. Segregated 3,860 pipeline status descriptions (`description_status='STATUS_FLAG_ONLY'`) with structured metadata provisional summaries. Fixed PMJJBY published version pointer (`current_version_number=44`) in `schemes`. Normalized 9 bare-string values in `eligibility_rules.expected_value` to valid JSON strings (0/447 failures). Verified via `scripts/verify_remediation.py` and `tests/test_production_remediation_acceptance.py` on master SQLite.
+[2026-11-21 07:28:00] PHASE 12: D1 MIGRATION & ADVERSARIAL QA VERIFICATION COMPLETE
+- Executed scripts/purify_database.py and scripts/export_purified_d1.py.
+- Cloudflare D1 Migration Files generated:
+  * d1/migrations/0001_initial_schema.sql (13.39 KB, with citizen_welfare_catalog, employer_programmes_catalog, institutional_grants_catalog views)
+  * d1/migrations/0002_seed_data.sql (10.38 MB, 418 chunked statements, all <85 KB limit)
+- Both d1/test_d1.db and d1/civix_d1.db migrated and verified with 100% integrity (0 FK violations).
+- Executed scripts/test_adversarial_d1_purification.py:
+  * 18/18 tests PASSED on civix_d1.db
+  * 18/18 tests PASSED on civix.db
+- Executed scripts/print_acceptance_sql_proof.py:
+  * 11/11 criteria passed with exact SQL proof.
+  * Central welfare schemes: 2,694
+  * State welfare schemes: 2,143 (all 28 States represented)
+  * UT welfare schemes: 209 (all 8 UTs represented)
+  * Total citizen welfare catalog: 5,046
+  * Commercial products excluded: 5 isolated, 0 leaked (0.00%)
+  * Administrative services separated: 23 isolated, 0 leaked (0.00%)
+  * Employer programmes separated: 315 isolated, 0 leaked (0.00%)
+  * Institutional grants separated: 256 isolated, 0 leaked (0.00%)
+  * Boilerplate text: 0 occurrences (100% cleansed)
+- Full report written to .gsd/phases/12/VERIFICATION.md.
 
-2026-11-20T20:57:30+05:30 - Phase 10 Full Acceptance Verification Complete: Authored and executed `tests/test_production_remediation_acceptance.py`. Verified all 10 critical acceptance criteria (A through J) with 38/38 passing tests in 2.72s. Verified total suite 82/82 passing tests across full repository. 100% parity verified between `data/civix.db` and `d1/civix_d1.db` across all 7 core tables + `rag_chunks`. 0 foreign key violations, 0 commercial products in welfare queries, 0 unhandled evaluator states. TypeScript typecheck 0 errors, Next.js build 0 errors. Report written to `.gsd/phases/10/VERIFICATION.md`.
-2026-11-20T21:05:00+05:30 - Phase 10 Next.js Client D1 Integration Completed: Updated `src/lib/db/d1-client.ts` with citizen welfare filtering (`is_welfare_scheme = 1` default), dynamic D1 child tables querying (`schemes`, `benefits`, `document_requirements`, `eligibility_rules`), and provisional summary fallback for status flag records. Verified Node.js client execution, Next.js typecheck (0 errors), Next.js build (0 errors in 1354ms). All 10 acceptance criteria and 13 tasks in PRD.md 100% completed. Commit: ac0128e.
+[2026-11-21 07:30:00] PHASE 12: DATA PURIFICATION & CANONICAL DEDUPLICATION SPECIALIST COMPLETE
+- Script: scripts/purify_catalogue_dedup_attribution.py
+- Task 1: Forensic Audit & Canonical Re-clustering of 237 Duplicate Clusters
+  * Root cause diagnosed: aggressive truncation (54 chars) and indiscriminate parenthetical stripping collapsed state implementations into Central and cross-state BOCW boards.
+  * Principled re-clustering by (jurisdiction, state_or_ut, normalized_title) with safe title-acronym stripping.
+  * Zero cross-jurisdiction or cross-state contamination (0.00%).
+  * 26 authentic multi-scraper clusters cleanly merged with source_records JSON metadata documenting all source IDs.
+  * Canonical schemes count elevated to 5,712.
+- Task 2: State / UT Attribution (295 Records)
+  * 295/295 unspecified records resolved: 275 State, 14 UT, 6 Central.
+  * All 28 States and 8 Union Territories represented with genuine welfare schemes.
+  * Unspecified State/UT records in CITIZEN_WELFARE: EXACTLY 0.
+- Task 3: Separation of Non-Welfare Entities
+  * 5 Commercial Products isolated (is_commercial = 1, is_welfare = 0, COMMERCIAL_PRODUCT).
+  * 23 Administrative Services isolated (is_admin = 1, is_welfare = 0, ADMINISTRATIVE_SERVICE).
+  * 6 Scraped Artifacts, 8 OGD, 14 Informational Pages, 21 Departmental Programmes isolated (is_welfare = 0).
+  * 315 Employer Programmes and 256 Institutional Grants isolated into dedicated tables:
+    - employer_programmes_catalog (315 rows)
+    - institutional_grants_catalog (256 rows)
+    - administrative_services_catalog (23 rows)
+    - commercial_products_catalog (5 rows)
+- Task 4: D1 Schema & Seed Synchronization
+  * Synchronized d1/migrations/0001_initial_schema.sql and d1/migrations/0002_seed_data.sql.
+  * Verified test_d1.db and civix_d1.db with 100% integrity (0 FK violations).

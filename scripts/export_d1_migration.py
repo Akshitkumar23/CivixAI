@@ -106,7 +106,9 @@ CREATE TABLE IF NOT EXISTS canonical_schemes (
     source_record_count INTEGER DEFAULT 1,
     primary_source_url TEXT,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    jurisdiction TEXT
+    jurisdiction TEXT,
+    is_welfare_scheme INTEGER DEFAULT 1,
+    classification_type TEXT DEFAULT 'CITIZEN_WELFARE'
 );
 
 -- 2. National Programme Discovery Layer (5,742 statutory schemes)
@@ -478,6 +480,18 @@ def verify_d1_migrations(target_db_path: Path) -> bool:
             target_db_path.unlink()
         except Exception as e:
             print(f"    [WARNING] Could not unlink {target_db_path}: {e}")
+            try:
+                clean_conn = sqlite3.connect(str(target_db_path))
+                clean_cur = clean_conn.cursor()
+                clean_cur.execute("PRAGMA foreign_keys = OFF;")
+                clean_cur.execute("SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view')")
+                for name, t_type in clean_cur.fetchall():
+                    if not name.startswith("sqlite_"):
+                        clean_cur.execute(f"DROP {t_type.upper()} IF EXISTS {name}")
+                clean_conn.commit()
+                clean_conn.close()
+            except Exception as e_clean:
+                print(f"    [WARNING] Could not clean {target_db_path}: {e_clean}")
 
     start_time = time.perf_counter()
     test_conn = sqlite3.connect(str(target_db_path))

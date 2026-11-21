@@ -1,20 +1,35 @@
-# CivixAI State
+# CIVIXAI — PHASE 12: GOVERNMENT SCHEME DATABASE PURIFICATION
 
-## Current Phase
-Phase 10: Production Remediation & Cloudflare D1 Completion (Implementation Mode)
+## 1. Executive Summary
+- **Phase Goal**: Build a clean, accurate, genuine Indian Government Scheme Database on Cloudflare D1 containing only genuine Central, State (28), and UT (8) welfare schemes.
+- **Strict Out-of-Scope**: No frontend redesign, no new AI features, no deployment, no unnecessary architecture expansion.
+- **Target Target DB**: Cloudflare D1 (`d1/civix_d1.db`) backed by local SQLite (`data/civix.db`).
 
-## Active Wave
-Wave 1: Non-Destructive Classification, Description & Eligibility Remediation
-- Worker 1: Catalog & Rule Remediation Engineer (`gsd-executor`)
-  - Target: `scripts/remediate_catalogue_and_rules.py`, `data/civix.db`
-  - Action: Add classification columns, exclude commercial products & administrative services from welfare flags without deleting, map 204 duplicate clusters to `canonical_schemes`, isolate 3,860 boilerplate descriptions, fix PMJJBY v44 pointer, normalize 9 bare strings in `eligibility_rules`.
-- Worker 2: Cloudflare D1 Migration & Complete Seed Exporter (`gsd-executor`)
-  - Target: `scripts/export_d1_migration.py`, `d1/migrations/0001_initial_schema.sql`, `d1/migrations/0002_seed_data.sql`
-  - Action: Update D1 DDL to include `canonical_schemes` and classification columns; update exporter to seed all child tables (`eligibility_rules`, `benefits`, `document_requirements`, `scheme_versions`); respect D1 100KB statement limit.
-- Worker 3: Production Remediation QA & Acceptance Verifier (`gsd-verifier`)
-  - Target: `tests/test_production_remediation_acceptance.py`
-  - Action: Build and run comprehensive acceptance tests asserting criteria A through J.
+## 2. Baseline Inventory (Pre-Purification)
+- Total Discovery Records: 5,742
+- Canonical Records: 5,251
+- Duplicate Clusters (>1 source): 237 clusters (728 raw records)
+- Raw Welfare Classification: 5,046
+- Commercial Products: 5 (Bajaj, HDFC Credila, Term Life, Star Health, Zerodha/Groww)
+- Administrative Services: 23 (Certificates, DL, RC, etc.)
+- Employer Programmes: 315
+- Institutional Grants: 256
+- Implementation Components: 48
+- Scraped Artifacts: 6
+- Open Government Data: 8
+- Informational Pages: 14
+- Departmental Programmes: 21
 
-## Baseline Checksums (Recorded)
-- `data/civix_baseline_phase7.db`: `b3f3c6ff767588a0c365193671e85a0aa2f28998d23378c117e90a5d195501f0`
-- `d1/civix_d1_baseline_phase7.db`: `efd87cfbed40bf648b9037f219cb2c33bcb8c38da49f332abb15e21b3c6c9604`
+## 3. Execution Plan
+- [x] Phase 12 Initiation & Scope Lock
+- [x] Task 1: Checksum & Pre-Purification Backup Creation
+- [x] Task 2: Forensic Audit & Deduplication of 237 Duplicate Clusters
+- [x] Task 3: Exclude Commercial Products, Administrative Services & Scraper Artifacts
+- [x] Task 4: Attribute Unspecified States/UTs across all 28 States and 8 UTs
+- [x] Task 5: Cleanse Pipeline Boilerplate Descriptions & Elevate Scheme Quality
+- [x] Task 6: Cloudflare D1 Schema & Data Migration (Reproducible SQL)
+- [x] Task 7: Final Acceptance Criteria SQL Verification & Evidence Generation
+
+## 4. Current Status
+- Status: COMPLETED
+- Target: Cloudflare D1 Verified (11/11 Criteria, 18/18 Adversarial Tests Passed)

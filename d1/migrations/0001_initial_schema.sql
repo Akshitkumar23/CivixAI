@@ -14,7 +14,9 @@ CREATE TABLE IF NOT EXISTS canonical_schemes (
     source_record_count INTEGER DEFAULT 1,
     primary_source_url TEXT,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    jurisdiction TEXT
+    jurisdiction TEXT,
+    is_welfare_scheme INTEGER DEFAULT 1,
+    classification_type TEXT DEFAULT 'CITIZEN_WELFARE'
 );
 
 -- 2. National Programme Discovery Layer (5,742 statutory schemes)
@@ -248,3 +250,99 @@ CREATE INDEX IF NOT EXISTS ix_rag_chunks_scheme_active ON rag_chunks (scheme_id,
 CREATE INDEX IF NOT EXISTS ix_rag_chunks_doc_section ON rag_chunks (document_id, section_type);
 CREATE INDEX IF NOT EXISTS ix_rag_chunks_hash ON rag_chunks (chunk_hash);
 CREATE INDEX IF NOT EXISTS ix_rag_chunks_policy_active ON rag_chunks (policy_status);
+
+-- =============================================================================
+-- PURIFIED CITIZEN WELFARE & SEGREGATED DOMAIN CATALOGS (VIEWS)
+-- Strict separation of Citizen Welfare from Commercial, Administrative,
+-- Employer Programmes, and Institutional Grants.
+-- =============================================================================
+
+CREATE VIEW IF NOT EXISTS citizen_welfare_catalog AS
+SELECT 
+    programme_id,
+    canonical_name,
+    aliases,
+    authority,
+    ministry,
+    department,
+    jurisdiction,
+    state_or_ut,
+    programme_type,
+    category,
+    beneficiary_type,
+    description,
+    benefit_summary,
+    application_route,
+    official_url,
+    currentness,
+    source_status,
+    eligibility_available,
+    governance_status,
+    is_certified,
+    canonical_scheme_id,
+    description_status,
+    classification_type,
+    is_welfare_scheme,
+    is_commercial,
+    is_administrative_service
+FROM programme_discovery
+WHERE classification_type = 'CITIZEN_WELFARE'
+  AND is_welfare_scheme = 1
+  AND is_commercial = 0
+  AND is_administrative_service = 0;
+
+CREATE VIEW IF NOT EXISTS employer_programmes_catalog AS
+SELECT 
+    programme_id,
+    canonical_name,
+    aliases,
+    authority,
+    ministry,
+    department,
+    jurisdiction,
+    state_or_ut,
+    programme_type,
+    category,
+    beneficiary_type,
+    description,
+    benefit_summary,
+    application_route,
+    official_url,
+    currentness,
+    source_status,
+    eligibility_available,
+    governance_status,
+    canonical_scheme_id,
+    classification_type,
+    eligibility_status
+FROM programme_discovery
+WHERE classification_type = 'EMPLOYER_PROGRAMME'
+   OR eligibility_status = 'EMPLOYER_ONLY';
+
+CREATE VIEW IF NOT EXISTS institutional_grants_catalog AS
+SELECT 
+    programme_id,
+    canonical_name,
+    aliases,
+    authority,
+    ministry,
+    department,
+    jurisdiction,
+    state_or_ut,
+    programme_type,
+    category,
+    beneficiary_type,
+    description,
+    benefit_summary,
+    application_route,
+    official_url,
+    currentness,
+    source_status,
+    eligibility_available,
+    governance_status,
+    canonical_scheme_id,
+    classification_type,
+    eligibility_status
+FROM programme_discovery
+WHERE classification_type = 'INSTITUTIONAL_GRANT'
+   OR eligibility_status = 'INSTITUTIONAL_ONLY';
