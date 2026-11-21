@@ -98,4 +98,5 @@ scratch*
 # Cloudflare Wrangler local state & OpenNext
 .wrangler/
 .open-next/
+dist/
 

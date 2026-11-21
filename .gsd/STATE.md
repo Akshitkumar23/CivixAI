@@ -1,35 +1,30 @@
-# CIVIXAI — PHASE 12: GOVERNMENT SCHEME DATABASE PURIFICATION
+# CIVIXAI — PHASE 12.1: FINAL GOVERNMENT DATASET VALIDATION & D1 SYNCHRONIZATION
 
 ## 1. Executive Summary
-- **Phase Goal**: Build a clean, accurate, genuine Indian Government Scheme Database on Cloudflare D1 containing only genuine Central, State (28), and UT (8) welfare schemes.
+- **Phase Goal**: Finalize genuine Indian Government welfare scheme catalogue, audit benefit & description source provenance, eliminate unsupported statements, and synchronize verified dataset to Cloudflare D1 with SHA-256 content hashes.
 - **Strict Out-of-Scope**: No frontend redesign, no new AI features, no deployment, no unnecessary architecture expansion.
-- **Target Target DB**: Cloudflare D1 (`d1/civix_d1.db`) backed by local SQLite (`data/civix.db`).
+- **Target Databases**: Local SQLite (`data/civix.db`) & Cloudflare D1 (`d1/civix_d1.db`, `d1/migrations/`).
 
-## 2. Baseline Inventory (Pre-Purification)
-- Total Discovery Records: 5,742
-- Canonical Records: 5,251
-- Duplicate Clusters (>1 source): 237 clusters (728 raw records)
-- Raw Welfare Classification: 5,046
-- Commercial Products: 5 (Bajaj, HDFC Credila, Term Life, Star Health, Zerodha/Groww)
-- Administrative Services: 23 (Certificates, DL, RC, etc.)
-- Employer Programmes: 315
-- Institutional Grants: 256
-- Implementation Components: 48
-- Scraped Artifacts: 6
-- Open Government Data: 8
-- Informational Pages: 14
-- Departmental Programmes: 21
+## 2. Phase 12.1 Checkpoints
+- [ ] Task 1: Mathematical & SQL Reconciliation of all Corpus Counts
+- [ ] Task 2: Statutory Source Verification & Classification of all 5,046 Welfare Records
+- [ ] Task 3: Official Source Audit of 458 Benefit Summaries
+- [ ] Task 4: Description Verification & Pipeline Status Cleansing
+- [ ] Task 5: Jurisdiction & Duplicate Cluster Traceability Audit
+- [ ] Task 6: Purified Cloudflare D1 Migration & Catalog Partitioning
+- [ ] Task 7: Full Offline & Remote D1 Verification with SHA-256 Content Hashes
 
-## 3. Execution Plan
-- [x] Phase 12 Initiation & Scope Lock
-- [x] Task 1: Checksum & Pre-Purification Backup Creation
-- [x] Task 2: Forensic Audit & Deduplication of 237 Duplicate Clusters
-- [x] Task 3: Exclude Commercial Products, Administrative Services & Scraper Artifacts
-- [x] Task 4: Attribute Unspecified States/UTs across all 28 States and 8 UTs
-- [x] Task 5: Cleanse Pipeline Boilerplate Descriptions & Elevate Scheme Quality
-- [x] Task 6: Cloudflare D1 Schema & Data Migration (Reproducible SQL)
-- [x] Task 7: Final Acceptance Criteria SQL Verification & Evidence Generation
+## 3. Cloudflare Staging Worker Deployment Status
+- **Worker Target**: `civix-ai-staging`
+- **Subdomain**: `civix-ai.workers.dev`
+- **Deployed Staging URL**: `https://civix-ai-staging.civix-ai.workers.dev`
+- **Deployment ID**: `ccad0b76-e9e2-4be3-bd60-a283fd08fd59`
+- **Version ID**: `ea129155-c886-485e-9062-dca75b4caf1f`
+- **Bound D1 Database**: `civix-staging-db` (`c4cacfb5-bbca-40e6-8262-02aaa6516805`)
+- **Remote D1 Records**: 5,742 total public programmes
+- **Production Isolation**: Complete (`civix-db` untouched)
+- **Live HTTP Verification**: 7/7 automated checks PASSED (100%)
 
 ## 4. Current Status
-- Status: COMPLETED
-- Target: Cloudflare D1 Verified (11/11 Criteria, 18/18 Adversarial Tests Passed)
+- Status: STAGING_WORKER_DEPLOYED_AND_VERIFIED
+- Execution Mode: Mandatory Upfront Subagent Decomposition (Turn 1 Fan-Out)
