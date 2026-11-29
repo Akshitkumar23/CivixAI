@@ -40,13 +40,13 @@ function computeBanner(status, isCert) {
   return { eligibility_banner: 'Programme operates under defined statutory scope.', banner_type: 'SCOPE' };
 }
 
-// ── In-Memory Aggregations Cache (5 min TTL) ──────────────────────────────────
+// ── In-Memory Aggregations Cache (2 sec TTL) ──────────────────────────────────
 let cachedFacets = null;
 let cachedFacetsTime = 0;
 
 async function getOrComputeFacets(db) {
   const now = Date.now();
-  if (cachedFacets && (now - cachedFacetsTime < 5000)) {
+  if (cachedFacets && (now - cachedFacetsTime < 2000)) {
     return cachedFacets;
   }
   const [ptypeRes, jurRes, catRes, eligRes, activeRes, certRes] = await Promise.all([
@@ -261,6 +261,48 @@ export default {
       <div>
         <a href="/programmes" class="btn">Explore Verified Schemes →</a>
         <a href="/api/programmes/filters" class="btn btn-secondary">API Filters & Data</a>
+      </div>
+    </section>
+
+    <section class="wispr-guide" style="max-width: 1200px; margin: 0 auto 3.5rem; padding: 0 1.5rem;">
+      <div style="background: var(--card-bg); border: 1px solid rgba(59,130,246,0.3); border-radius: 0.85rem; padding: 2rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.75rem;">
+          <h2 style="font-size: 1.45rem; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 0.6rem;">
+            🎙️ Wispr Flow Voice Discovery (बोलकर योजना खोजें)
+          </h2>
+          <span style="background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); font-size: 0.8rem; font-weight: 600; padding: 0.25rem 0.75rem; border-radius: 9999px;">
+            Voice-First Citizen Experience
+          </span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">
+          नागरिकों के लिए सरकारी योजनाएं खोजना अब बोलना जितना सरल है। Wispr Flow फ्लोटिंग बबल और वॉयस कंपोज़र के साथ पूरी प्रक्रिया:
+        </p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+          <div style="background: rgba(17,24,39,0.6); border: 1px solid var(--border); border-radius: 0.6rem; padding: 1.25rem;">
+            <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🟢 1. Flow Bubble</div>
+            <h3 style="font-size: 1rem; color: #93c5fd; margin-bottom: 0.35rem;">माइक या बबल टैप करें</h3>
+            <p style="font-size: 0.85rem; color: #d1d5db;">Android (13+) या वेब पर Wispr Flow फ्लोटिंग बबल पर टैप करें। यह स्क्रीन पर हमेशा सुलभ रहता है।</p>
+          </div>
+          <div style="background: rgba(17,24,39,0.6); border: 1px solid var(--border); border-radius: 0.6rem; padding: 1.25rem;">
+            <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🗣️ 2. Natural Speech</div>
+            <h3 style="font-size: 1rem; color: #93c5fd; margin-bottom: 0.35rem;">अपनी भाषा में बोलें</h3>
+            <p style="font-size: 0.85rem; color: #d1d5db;">हिंदी, Hinglish या अंग्रेजी में अपनी आवश्यकता बोलें (उदा: "मैं यूपी का 2 एकड़ ज़मीन वाला छोटा किसान हूँ, खाद और सिंचाई की योजना बताएं").</p>
+          </div>
+          <div style="background: rgba(17,24,39,0.6); border: 1px solid var(--border); border-radius: 0.6rem; padding: 1.25rem;">
+            <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">📝 3. Review & Edit</div>
+            <h3 style="font-size: 1rem; color: #93c5fd; margin-bottom: 0.35rem;">ट्रांसक्रिप्शन समीक्षा</h3>
+            <p style="font-size: 0.85rem; color: #d1d5db;">कंपोज़र में आए ट्रांसक्रिप्शन को सबमिट करने से पहले आसानी से जांचें या संपादित (edit) करें।</p>
+          </div>
+          <div style="background: rgba(17,24,39,0.6); border: 1px solid var(--border); border-radius: 0.6rem; padding: 1.25rem;">
+            <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⚖️ 4. Grounded Results</div>
+            <h3 style="font-size: 1rem; color: #93c5fd; margin-bottom: 0.35rem;">सत्यापित पात्रता नियम</h3>
+            <p style="font-size: 0.85rem; color: #d1d5db;">157 सत्यापित योजनाओं में से कानूनी शर्तें और आवश्यक दस्तावेज (LPC, खतौनी, आदि) तुरंत प्राप्त करें।</p>
+          </div>
+        </div>
+        <div style="border-top: 1px solid var(--border); padding-top: 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; font-size: 0.85rem; color: var(--text-muted);">
+          <span>💡 <strong>कीबोर्ड विकल्प:</strong> यदि आप आवाज़ का उपयोग नहीं करना चाहते, तो खोज बॉक्स में सीधे टाइप भी कर सकते हैं।</span>
+          <a href="/programmes" style="color: #60a5fa; text-decoration: none; font-weight: 600;">योजनाएं देखें →</a>
+        </div>
       </div>
     </section>
 

@@ -1,0 +1,15 @@
+[2026-11-29T18:05:03Z] Phase 16: Live Staging Deployment Reconciliation & Public Edge Verification
+- Root cause diagnosed: Remote Cloudflare D1 was updated to 157 schemes in Phase 15, but Cloudflare Worker script `civix-ai-staging` was stale from Phase 12.
+- Worker code refined in `scripts/deploy_staging_worker.js`:
+  * Citizen-first Hindi copy ("सरकारी मदद ढूंढना अब आसान है")
+  * Wispr Flow Voice Discovery Guide (Floating bubble, natural speech in Hindi/Hinglish/English, transcription review/edit, keyboard fallback)
+  * Clean stats: 157 Active Verified Schemes (133 Central, 24 UP State), 157 Certified Rules Modules
+  * In-memory cache TTL set to 2s, anti-cache headers on all edge responses
+  * 0 technical jargon
+- Uploaded and deployed worker script to Cloudflare Workers via API:
+  * Deployment ID: 00eb8229dc5b443eb8ecfaa80b309ad0
+  * Status: success: true, active on https://civix-ai-staging.civix-ai.workers.dev
+- Verified d1_migrations table on remote D1 and locally in d1/civix_d1.db and data/civix.db.
+- Reconciled statement count discrepancy: 301 expanded UP statements + 3 PMFBY document statements = 304 total statements.
+- Executed `scripts/audit_live_endpoints.mjs` against public URL:
+  * 42 passed, 0 failed across GET /, GET /api/programmes/filters, GET /programmes, GET /api/programmes, and statutory scheme details (PM-KISAN, PMFBY, Kanya Sumangala ₹25k, Samuhik Vivah ₹1.01L, Shadi Anudan ₹20k).
