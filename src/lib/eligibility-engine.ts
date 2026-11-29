@@ -183,19 +183,49 @@ export function evaluateSchemeStatutory(
     }
   }
 
-  // 6. PM-KISAN Statutory Evaluation (Revised 2019 Rules: All landholding sizes eligible, subject to exclusions)
+  // 6. PM-KISAN Statutory Evaluation (Revised 2019 Rules: All landholding sizes eligible, subject to all official exclusions)
   const schemeNameLower = (scheme.name || '').toLowerCase();
   const isPmKisan = schemeNameLower.includes('pm kisan') || schemeNameLower.includes('pm-kisan');
   if (isPmKisan) {
-    // Exclusion 1: Income Tax Payer
-    if (profile.isTaxPayer === true) {
-      unmet.push('संवैधानिक अपवर्जन: अंतिम मूल्यांकन वर्ष में आयकर दाता (Income Tax Payers) PM-किसान हेतु अपात्र हैं');
-    }
-    // Exclusion 2: Institutional landholders
+    // Statutory Exclusion Category 1: Institutional Landholders
     if (profile.isInstitutionalLand === true) {
       unmet.push('संवैधानिक अपवर्जन: संस्थागत भूमि धारक (Institutional Landholders) अपात्र हैं');
     }
 
+    // Statutory Exclusion Category 2: Former / Present Constitutional Posts & Public Representatives
+    if (profile.isConstitutionalPostHolder === true || profile.isPublicRepresentative === true) {
+      unmet.push('संवैधानिक अपवर्जन: पूर्व/वर्तमान संवैधानिक पदधारक, मंत्री, सांसद (MP), विधायक (MLA/MLC), महापौर (Mayor), जिला पंचायत अध्यक्ष अपात्र हैं');
+    }
+
+    // Statutory Exclusion Category 3: Government Employees / Officers (Excluding Class IV / Group D / MTS)
+    if (profile.isGovernmentEmployee === true) {
+      if (profile.isClassIVEmployee === true || profile.isMtsEmployee === true) {
+        matched.push('सरकारी कर्मचारी (Class IV / Group D / MTS - वैधानिक छूट प्राप्त)');
+      } else {
+        unmet.push('संवैधानिक अपवर्जन: केंद्र/राज्य सरकार, मंत्रालयों, सार्वजनिक उपक्रमों (PSEs) के नियमित अधिकारी व कर्मचारी (Class IV/Group D को छोड़कर) अपात्र हैं');
+      }
+    }
+
+    // Statutory Exclusion Category 4: Pensioners receiving ₹10,000/- or more per month (Excluding Class IV / Group D)
+    if (profile.monthlyPension !== undefined && Number(profile.monthlyPension) >= 10000) {
+      if (profile.isClassIVEmployee === true || profile.isMtsEmployee === true) {
+        matched.push('पेंशनभोगी (Class IV / Group D - वैधानिक छूट प्राप्त)');
+      } else {
+        unmet.push(`संवैधानिक अपवर्जन: ₹${Number(profile.monthlyPension).toLocaleString('en-IN')}/माह पेंशन प्राप्त करने वाले पेंशनभोगी अपात्र हैं (सीमा: < ₹10,000/माह, Class IV को छोड़कर)`);
+      }
+    }
+
+    // Statutory Exclusion Category 5: Income Tax Payers in last assessment year
+    if (profile.isTaxPayer === true) {
+      unmet.push('संवैधानिक अपवर्जन: पिछले मूल्यांकन वर्ष में आयकर दाता (Income Tax Payers) PM-किसान हेतु अपात्र हैं');
+    }
+
+    // Statutory Exclusion Category 6: Practising Registered Professionals (Doctors, Engineers, Lawyers, CAs, Architects)
+    if (profile.isRegisteredProfessional === true) {
+      unmet.push('संवैधानिक अपवर्जन: पंजीकृत प्रैक्टिसिंग पेशेवर (डॉक्टर, इंजीनियर, वकील, सीए, आर्किटेक्ट) अपात्र हैं');
+    }
+
+    // Landholding condition: All cultivable landholding farmer families are eligible (irrespective of land size)
     if (userHasLand === false) {
       unmet.push('कृषि योग्य भूमि का स्वामित्व आवश्यक है');
     } else if (userHasLand === true || (userLandSize !== undefined && userLandSize > 0)) {
@@ -207,29 +237,51 @@ export function evaluateSchemeStatutory(
     } else {
       unknown.push('कृषि भूमि स्वामित्व / खतौनी विवरण पुष्टि आवश्यक');
     }
+
+    // If exclusions were not explicitly evaluated by citizen profile, flag mandatory self-declaration
+    if (
+      profile.isTaxPayer === undefined &&
+      profile.isGovernmentEmployee === undefined &&
+      profile.isConstitutionalPostHolder === undefined
+    ) {
+      unknown.push('पीएम-किसान अपवर्जन स्व-घोषणा (Non-Exclusion Self Declaration): सरकारी सेवा (Non-Group D), ₹10k+ पेंशन, संवैधानिक पद या आयकर दायरा न होने का सत्यापन आवश्यक');
+    }
   }
 
   // 7. PMFBY (Pradhan Mantri Fasal Bima Yojana) Statutory Evaluation
-  // Rules: Requires Notified Crop in Notified Area, Insurable Interest, and Active Season Notification
+  // Rules: Separates LPC, Sowing Certificate, Notified Crop, Notified Insurance Unit, and Channel Requirements
   const isPmfby = schemeNameLower.includes('fasal bima') || schemeNameLower.includes('pmfby') || schemeNameLower.includes('crop insurance');
   if (isPmfby) {
+    // 1. Insurable Interest & Land Possession / Tenancy Record
     if (userHasLand === false && profile.isTenantFarmer !== true) {
-      unmet.push('फसल में बीमा योग्य हित (भूमि स्वामी या पंजीकृत पट्टेदार किसान) आवश्यक है');
+      unmet.push('फसल में बीमा योग्य हित (भूमि स्वामी या पंजीकृत काश्तकार/बटाईदार) आवश्यक है');
+    } else if (profile.isTenantFarmer === true) {
+      matched.push('काश्तकार / बटाईदार किसान (Tenancy / Sharecropper Agreement आवश्यक)');
     } else {
-      matched.push('कृषि / काश्तकार हितधारक (Insurable Interest)');
+      matched.push('भूमि स्वामी किसान (भू-स्वामित्व / खतौनी रिकॉर्ड धारक)');
     }
 
-    // Notified crop check: landholding alone does NOT confer PMFBY approval
+    // 2. Notified Crop in Notified Insurance Unit
     const notifiedCrop = profile.crop || profile.notifiedCrop;
     if (notifiedCrop) {
-      matched.push(`फसल: ${notifiedCrop}`);
+      matched.push(`अधिसूचित फसल: ${notifiedCrop}`);
     } else {
-      unknown.push('अधिसूचित फसल (Notified Crop: जैसे गेहूं, धान आदि) की पुष्टि आवश्यक');
+      unknown.push('अधिसूचित फसल (Notified Crop: जैसे गेहूं, धान, सरसों) की पुष्टि आवश्यक');
     }
 
-    // Notified area / season notification check
-    unknown.push('ग्राम पंचायत/ब्लॉक स्तर पर चालू सत्र (Kharif/Rabi) की बीमा इकाई अधिसूचना (Notified Area) सत्यापन आवश्यक');
-    unknown.push('फसल बुवाई प्रमाणपत्र (Crop Sowing Declaration / LPC) आवश्यक');
+    // 3. Notified Insurance Unit & Season Notification (Gram Panchayat / Block Level)
+    unknown.push('बीमा इकाई अधिसूचना (Notified Area: ग्राम पंचायत / ब्लॉक स्तर पर चालू खरीफ/रबी सत्र अधिसूचना) सत्यापन आवश्यक');
+
+    // 4. Distinct Document Separation: Sowing Certificate vs LPC
+    unknown.push('फसल बुवाई प्रमाणपत्र (Sowing Certificate / पटवारी या राजस्व प्राधिकारी द्वारा जारी बुवाई घोषणा पत्र) आवश्यक');
+    unknown.push('भूमि कब्जा प्रमाणपत्र (Land Possession Certificate - LPC / खतौनी नकल) आवश्यक');
+
+    // 5. Enrolment Channel Classification (Loanee vs Non-Loanee)
+    if (profile.hasKcc === true || profile.isLoaneeFarmer === true) {
+      matched.push('पंजीकरण माध्यम: ऋणी किसान (Loanee Farmer - संबंधित बैंक शाखा / KCC खाते से स्वचालित नामांकन)');
+    } else {
+      unknown.push('पंजीकरण माध्यम: गैर-ऋणी किसान (Non-Loanee Farmer - CSC केंद्र या राष्ट्रीय फसल बीमा पोर्टल ncip.gov.in पर स्वैच्छिक नामांकन)');
+    }
   }
 
   // 8. Disability Check

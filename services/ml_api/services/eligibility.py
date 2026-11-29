@@ -192,7 +192,11 @@ class EligibilityService:
     # ──────────────────────────────────────────────────────────────────────────
     @staticmethod
     def _g(user: Any, field: str, default=None):
-        return getattr(user, field, default) if getattr(user, field, default) is not None else default
+        if isinstance(user, dict):
+            val = user.get(field, default)
+            return val if val is not None else default
+        val = getattr(user, field, default)
+        return val if val is not None else default
 
     @staticmethod
     def _nan(v) -> bool:
@@ -348,6 +352,23 @@ class EligibilityService:
         # ─── 15. TAX PAYER EXCLUSION ──────────────────────────────────────────
         if u_tax and any(kw in txt for kw in POVERTY_WELFARE_KEYWORDS):
             return False, "Scheme targets BPL households. Income-tax payers are excluded."
+
+        # ─── 15b. PM-KISAN STATUTORY EXCLUSIONS ──────────────────────────────
+        if any(kw in s_name for kw in ["pm kisan", "pm-kisan", "pmkisan", "kisan samman nidhi"]):
+            if u_tax:
+                return False, "PM-KISAN exclusion: Income-tax payers in last assessment year are ineligible."
+            if g(user, "isInstitutionalLand", False) or g(user, "is_institutional_land", False):
+                return False, "PM-KISAN exclusion: Institutional landholders are ineligible."
+            if g(user, "isConstitutionalPostHolder", False) or g(user, "is_constitutional_post_holder", False) or g(user, "isPublicRepresentative", False):
+                return False, "PM-KISAN exclusion: Constitutional post holders and elected representatives are ineligible."
+            if g(user, "isGovernmentEmployee", False) or g(user, "is_government_employee", False):
+                if not (g(user, "isClassIVEmployee", False) or g(user, "is_class_iv", False) or g(user, "isMtsEmployee", False)):
+                    return False, "PM-KISAN exclusion: Regular government employees (excluding Class IV / Group D) are ineligible."
+            if g(user, "monthlyPension", 0) >= 10000:
+                if not (g(user, "isClassIVEmployee", False) or g(user, "is_class_iv", False) or g(user, "isMtsEmployee", False)):
+                    return False, "PM-KISAN exclusion: Pensioners receiving >= ₹10,000/month (excluding Class IV) are ineligible."
+            if g(user, "isRegisteredProfessional", False) or g(user, "is_registered_professional", False):
+                return False, "PM-KISAN exclusion: Practicing registered professionals (Doctors, Engineers, Lawyers, CAs, Architects) are ineligible."
 
         # ─── 16. BPL-ONLY FROM special_conditions ─────────────────────────────
         special_cond = str(scheme.get("special_conditions_required", "") or "").lower()

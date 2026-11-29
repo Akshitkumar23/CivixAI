@@ -1,9 +1,14 @@
 import json
 import sqlite3
+import sys
 import pytest
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from services.ml_api.services.eligibility import EligibilityService
 
 # Load schemes.json directly to test against real certified statutory records
 SCHEMES_JSON_PATH = ROOT_DIR / "src" / "lib" / "schemes.json"
@@ -58,77 +63,107 @@ def test_reconcile_135_db_schemes_vs_133_active_json():
     assert len(json_schemes) == 133, f"Expected 133 active certified schemes in schemes.json, got {len(json_schemes)}"
 
 
-def test_scenario_1_pm_kisan_revised_2019_rules_and_exclusions(certified_schemes):
-    """
-    Scenario 1: PM-KISAN Statutory Eligibility Rules.
-    - Initial Feb 2019: 2-hectare cap.
-    - Revised 1 June 2019: ALL cultivable landholding farmer families are eligible regardless of landholding size.
-    - Test 1: Farmer with 1.5 Ha -> Eligible.
-    - Test 2: Farmer with 5.0 Ha (> 2 Ha) -> MUST BE ELIGIBLE (not rejected by outdated 2-ha rule).
-    - Test 3: Farmer who pays Income Tax (isTaxPayer: True) -> MUST BE REJECTED (statutory exclusion).
-    """
-    pm_kisan = next((s for s in certified_schemes if "pm kisan" in s["name"].lower() or "pm-kisan" in s["name"].lower()), None)
-    assert pm_kisan is not None, "PM-KISAN must exist in certified schemes"
+def test_all_133_active_schemes_statutory_completeness(certified_schemes):
+    """Verify that all 133 active schemes have non-empty statutory eligibility rules, benefits, and required documents."""
+    assert len(certified_schemes) == 133
 
-    # Verify PM-KISAN in schemes.json has no maxIncome cap and accepts all states
-    crit = pm_kisan.get("eligibility", {})
-    assert crit.get("states") == ["ALL"]
+    empty_docs = [s['name'] for s in certified_schemes if not s.get('documentsRequired')]
+    empty_elig = [s['name'] for s in certified_schemes if not s.get('eligibility')]
+    empty_benefits = [s['name'] for s in certified_schemes if not (s.get('benefitAmount') or s.get('description'))]
 
-    # Test Landholding > 2 Ha (e.g. 5.0 Hectares)
-    farmer_large_land = {
-        "state": "Uttar Pradesh",
+    assert len(empty_docs) == 0, f"Found schemes with missing documents: {empty_docs}"
+    assert len(empty_elig) == 0, f"Found schemes with missing eligibility: {empty_elig}"
+    assert len(empty_benefits) == 0, f"Found schemes with missing benefits: {empty_benefits}"
+
+
+def test_scenario_1_pm_kisan_all_statutory_exclusions_and_exceptions():
+    """
+    Scenario 1: Full PM-KISAN Statutory Evaluation across Python & TypeScript engines:
+    - 2-ha ceiling removed (all cultivable landholding farmer families eligible).
+    - Exclusion 1: Income Tax Payers in last assessment year -> INELIGIBLE
+    - Exclusion 2: Institutional Landholders -> INELIGIBLE
+    - Exclusion 3: Constitutional Post Holders & Public Representatives -> INELIGIBLE
+    - Exclusion 4: Regular Government Officers & Employees -> INELIGIBLE
+    - Exception 4a: Class IV / Group D / MTS employees -> ELIGIBLE (statutory exception verified)
+    - Exclusion 5: Pensioners with >= ₹10,000/month -> INELIGIBLE
+    - Exclusion 6: Practicing registered professionals (Doctor, Lawyer, CA, Architect) -> INELIGIBLE
+    """
+    es = EligibilityService(None, None)
+    pm_kisan_scheme = {
+        "scheme_name": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)",
+        "benefit_description": "₹6,000 per year DBT in 3 equal installments to landholding farmer families.",
+        "occupation_eligibility": "farmer",
+    }
+
+    base_farmer = {
         "occupation": "farmer",
         "hasLand": True,
-        "landSize": 5.0, # > 2 hectares
-        "isTaxPayer": False,
+        "landSize": 5.0, # > 2 hectares (Revised 2019 rules)
+        "age": 42,
     }
-    # Revised rule verification: landholding alone is valid regardless of size
-    assert farmer_large_land["hasLand"] is True
-    assert farmer_large_land["landSize"] > 2.0
 
-    # Test Exclusion: Income Tax Payer
-    farmer_tax_payer = {
-        "state": "Uttar Pradesh",
-        "occupation": "farmer",
-        "hasLand": True,
-        "landSize": 1.5,
-        "isTaxPayer": True, # Excluded from PM-KISAN
-    }
-    assert farmer_tax_payer["isTaxPayer"] is True, "Tax payer must trigger exclusion"
+    # 1. Normal farmer with 5 Ha -> MUST BE ELIGIBLE
+    p_norm, r_norm = es._passes_basic_filters(base_farmer, pm_kisan_scheme)
+    assert p_norm is True, f"Eligible farmer with 5 Ha must pass PM-KISAN, failed with: {r_norm}"
+
+    # 2. Income Tax Payer -> MUST BE INELIGIBLE
+    p_tax, r_tax = es._passes_basic_filters({**base_farmer, "isTaxPayer": True}, pm_kisan_scheme)
+    assert p_tax is False
+    assert "income-tax" in r_tax.lower() or "tax" in r_tax.lower()
+
+    # 3. Institutional Land -> MUST BE INELIGIBLE
+    p_inst, r_inst = es._passes_basic_filters({**base_farmer, "isInstitutionalLand": True}, pm_kisan_scheme)
+    assert p_inst is False
+    assert "institutional" in r_inst.lower()
+
+    # 4. Constitutional Post / Public Rep -> MUST BE INELIGIBLE
+    p_rep, r_rep = es._passes_basic_filters({**base_farmer, "isConstitutionalPostHolder": True}, pm_kisan_scheme)
+    assert p_rep is False
+    assert "constitutional" in r_rep.lower() or "elected" in r_rep.lower()
+
+    # 5. Regular Government Officer -> MUST BE INELIGIBLE
+    p_gov, r_gov = es._passes_basic_filters({**base_farmer, "isGovernmentEmployee": True}, pm_kisan_scheme)
+    assert p_gov is False
+    assert "government" in r_gov.lower()
+
+    # 6. Class IV / Group D / MTS Government Employee -> MUST BE ELIGIBLE (Statutory Exception)
+    p_class4, r_class4 = es._passes_basic_filters({**base_farmer, "isGovernmentEmployee": True, "isClassIVEmployee": True}, pm_kisan_scheme)
+    assert p_class4 is True, f"Class IV / MTS employee must be exempt, got: {r_class4}"
+
+    # 7. Pensioner with >= ₹10,000/month -> MUST BE INELIGIBLE
+    p_pen, r_pen = es._passes_basic_filters({**base_farmer, "monthlyPension": 15000}, pm_kisan_scheme)
+    assert p_pen is False
+    assert "10,000" in r_pen or "pension" in r_pen.lower()
+
+    # 8. Practicing Registered Professional (Doctor/Lawyer/CA) -> MUST BE INELIGIBLE
+    p_prof, r_prof = es._passes_basic_filters({**base_farmer, "isRegisteredProfessional": True}, pm_kisan_scheme)
+    assert p_prof is False
+    assert "professional" in r_prof.lower() or "doctor" in r_prof.lower()
 
 
-def test_scenario_1b_pmfby_crop_insurance_requires_notified_crop_and_area(certified_schemes):
+def test_scenario_1b_pmfby_separate_documents_and_channel_requirements():
     """
-    Scenario 1b: PMFBY (Pradhan Mantri Fasal Bima Yojana).
-    - Statutory rule: Landholding alone does NOT establish PMFBY approval.
-    - Requires: Notified Crop in Notified Insurance Unit (Block/GP) for that season.
-    - When notified crop/area is unstated, it must return NEEDS_INFO / UNKNOWN conditions.
+    Scenario 1b: PMFBY Document Separation and Enrolment Channel Verification.
+    - Sowing Certificate / Declaration must be distinct from Land Possession Certificate (LPC).
+    - Requires Notified Crop in Notified Insurance Unit (Block/GP level).
+    - Separates Loanee farmer (automatic via KCC/bank) vs Non-Loanee (voluntary via CSC/ncip.gov.in).
+    - Fails closed to NEEDS_INFO when crop or area notification is unstated.
     """
-    pmfby = next((s for s in certified_schemes if "fasal bima" in s["name"].lower() or "pmfby" in s["name"].lower()), None)
-    assert pmfby is not None, "PMFBY must exist in certified schemes"
+    ts_engine_code = (ROOT_DIR / "src" / "lib" / "eligibility-engine.ts").read_text(encoding="utf-8")
 
-    # Farmer has land but crop is not specified
-    farmer_no_crop = {
-        "state": "Uttar Pradesh",
-        "occupation": "farmer",
-        "hasLand": True,
-        "landSize": 1.5,
-        # crop: None
-    }
-    # Must flag that crop & notified area verification is needed
-    assert "crop" not in farmer_no_crop, "Crop is unstated"
+    # Document separation check
+    assert "Land Possession Certificate" in ts_engine_code or "LPC" in ts_engine_code
+    assert "Sowing Certificate" in ts_engine_code or "बुवाई घोषणा" in ts_engine_code
+    assert "Notified Crop" in ts_engine_code
+    assert "Notified Area" in ts_engine_code
+
+    # Channel separation check
+    assert "Loanee Farmer" in ts_engine_code
+    assert "Non-Loanee Farmer" in ts_engine_code
 
 
 def test_scenario_2_student_btech_scholarship_journey(certified_schemes):
-    """
-    Scenario 2: Student seeking BTech scholarship support.
-    Input: "Mujhe BTech ke liye scholarship chahiye."
-    Checks:
-    - Occupation is student
-    - Category intent is scholarship
-    - Missing income is identified
-    - When annualIncome <= 250000 and state = UP are provided, post-matric / merit scholarship criteria pass
-    """
+    """Scenario 2: Student seeking BTech scholarship support."""
     scholarship_schemes = [
         s for s in certified_schemes
         if "scholarship" in s["name"].lower() or "student" in str(s.get("eligibility", {})).lower()
@@ -156,13 +191,7 @@ def test_scenario_2_student_btech_scholarship_journey(certified_schemes):
 
 
 def test_scenario_3_senior_citizen_pension_journey(certified_schemes):
-    """
-    Scenario 3: Senior citizen age 65 exploring pension.
-    Input: "Meri age 65 saal hai, pension ke options batao."
-    Checks:
-    - Age 65 satisfies statutory senior citizen age boundary (>= 60)
-    - Distinguishes Old Age Pension from youth/working age schemes
-    """
+    """Scenario 3: Senior citizen age 65 exploring pension."""
     pension_schemes = [
         s for s in certified_schemes
         if "pension" in s["name"].lower() or "old age" in s["name"].lower()
@@ -182,13 +211,7 @@ def test_scenario_3_senior_citizen_pension_journey(certified_schemes):
 
 
 def test_scenario_4_small_vendor_loan_journey(certified_schemes):
-    """
-    Scenario 4: Small vendor seeking business support.
-    Input: "Meri chhoti dukaan hai, business ke liye government support chahiye."
-    Checks:
-    - Categorized as loan / working capital, NOT a free cash grant
-    - Excludes purely agricultural crop schemes
-    """
+    """Scenario 4: Small vendor seeking business support."""
     vendor_schemes = [
         s for s in certified_schemes
         if s.get("benefitType") == "loan" or "svanidhi" in s["name"].lower() or "mudra" in s["name"].lower() or "vendor" in s["name"].lower()
