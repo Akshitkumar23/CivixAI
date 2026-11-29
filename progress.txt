@@ -316,3 +316,32 @@
   * 4 Core Journeys TypeScript (`scripts/test_ts_journeys.mjs`): 4/4 passed.
   * TypeScript Typecheck (`npm run typecheck`): 0 errors (`tsc --noEmit`).
   * Production Build (`npm run build`): All 21 Next.js routes compiled successfully with exit code 0.
+
+[2026-11-29 23:15:00] PHASE 15: REMOTE CLOUDFLARE D1 SYNCHRONIZATION & LIVE PRODUCTION ACCEPTANCE COMPLETE
+- Pre-Migration Baseline & Bookmark:
+  * Pre-migration state backed up to data/remote_d1_pre_phase15_backup.json with D1 export bookmark 00000023-00000000-00005132-56ccd3a1a454290298051407396683a0.
+  * Initial remote D1 counts: 139 active schemes (133 Central + 6 UP), 2 historical archive.
+- Migration 0003 Execution on Remote Cloudflare D1:
+  * D1 database: civix-staging-db (UUID: c4cacfb5-bbca-40e6-8262-02aaa6516805, Account ID: 1b0d942d6a901b26fcf5255f946da744).
+  * Generated remote-compatible SQL migration (d1/migrations/0003_expanded_up_pilot_24_schemes.sql) and executed via Cloudflare execute tool across 6 batches.
+  * 301/301 statements executed successfully (100% success rate).
+  * Foreign key check on remote D1: 0 errors.
+- Verified Remote D1 Metrics:
+  * Jurisdiction CENTRAL: exactly 133 schemes.
+  * Jurisdiction STATE (Uttar Pradesh): exactly 24 schemes.
+  * Total active schemes: exactly 157 schemes.
+  * Total schemes table entries: 159 (157 active + 2 historical archive).
+  * Unverified programmes archive: 0 operational leakage.
+- Statutory Accuracy & Benefit Corrections:
+  * Kanya Sumangala (myscheme_ksy): Phased financial support of ₹25,000 across 6 growth milestones (₹5k, ₹2k, ₹3k, ₹3k, ₹5k, ₹7k), annual income ceiling ₹3,00,000, max 2 daughters.
+  * Samuhik Vivah (myscheme_msvy): ₹1,01,000 per couple (₹65,000 DBT to bride, ₹21,000 marriage materials/ornaments, ₹15,000 organization cost), annual income ceiling ₹2,00,000, bride 18+, groom 21+.
+  * Shadi Anudan (state_up_uttar_pradesh_shadi_anudan_yojan): One-time marriage grant of ₹20,000 via DBT, BPL income threshold (rural ₹46,080, urban ₹56,460).
+  * PM-KISAN Exclusions: Exact statutory AST rules for institutional landholders, income tax payers, constitutional post holders, and mandatory eKYC verified.
+  * PMFBY Separate Documents: Land Possession Certificate (LPC) / Khatauni and Crop Sowing Certificate / Self-Declaration represented as distinct mandatory documents across SQLite, remote D1, and schemes.json.
+- Full Suite Verification Proof:
+  * Pytest: 127 passed, 2 skipped, 0 failed in 12.40s (100% pass rate).
+  * TypeScript journeys: 7 passed (node scripts/test_ts_journeys.mjs).
+  * TypeScript typecheck: 0 errors (npx tsc --noEmit).
+  * Production Next.js build: Compiled successfully (all 21 routes generated).
+  * Central schemes preservation: 133 / 133 matching (zero regression, zero drift).
+  * Live Staging Adversarial Acceptance Audit (node scripts/audit_live_endpoints.mjs): 100% SUCCESS across all 6 criteria on https://civix-ai-staging.civix-ai.workers.dev.

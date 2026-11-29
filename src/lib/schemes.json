@@ -1470,7 +1470,10 @@
       "documentsRequired": [
         "Aadhaar Card",
         "Identity Proof",
-        "Residence Proof"
+        "Residence Proof",
+        "Land Possession Certificate (LPC) / Land Record (RoR / Khatauni)",
+        "Crop Sowing Certificate / Sowing Self-Declaration",
+        "Bank Account Passbook / Details"
       ],
       "eligibility": {
         "minAge": null,

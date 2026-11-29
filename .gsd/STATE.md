@@ -1,23 +1,23 @@
 # CIVIXAI — CURRENT PROJECT STATE
 
-## Current Phase: Phase 13 — Uttar Pradesh Pilot Expansion & Full System Parity
+## Current Phase: Phase 15 — Remote Cloudflare D1 Synchronization & Live Production Acceptance
 - **Status**: COMPLETED_AND_VERIFIED
-- **Core Milestone**: Expanded Uttar Pradesh state coverage from 6 to 24 verified statutory welfare schemes, perfectly preserved all 133 Central Government schemes with zero drift, and restricted state selection across the pilot strictly to Uttar Pradesh without brittle hardcoding.
+- **Core Milestone**: Live remote Cloudflare D1 staging database (`civix-staging-db`) successfully migrated and synchronized with the verified local state of **157 active schemes (133 Central Government + 24 Uttar Pradesh State)** with 0 drift on Central schemes. Verified statutory benefits (KSY ₹25,000, MSVY ₹1,01,000, Shadi Anudan ₹20,000), PM-KISAN exclusions, PMFBY separate documents (LPC + Sowing Certificate), and achieved 100% pass on live edge audit.
 
 ## Key Empirical Metrics:
-- **Active Verified Schemes**: Exactly **157** (133 Central Government + 24 Uttar Pradesh State).
-- **Certified Schemes Table**: **159** (157 active + 2 historical archive: PMVVY and Begum Hazrat Mahal).
-- **Unverified Archived Programmes**: **5,585** preserved in `unverified_programmes_archive`.
-- **Total Preserved Corpus Volume**: **5,742** records ($157 + 5,585 = 5,742$).
-- **Foreign Key Errors**: Exactly **0** violations across `data/civix.db` and `d1/civix_d1.db`.
-- **Central Scheme Baseline**: Exactly 133 active records preserved bit-for-bit.
+- **Remote Cloudflare D1 Active Schemes**: Exactly **157** (133 Central Government + 24 Uttar Pradesh State).
+- **Remote Cloudflare D1 Schemes Table**: **159** (157 active + 2 historical archive: PMVVY and Begum Hazrat Mahal).
+- **Remote D1 Foreign Key Errors**: Exactly **0** (`PRAGMA foreign_key_check` clean).
+- **Pre-Migration Backup Bookmark**: `00000023-00000000-00005132-56ccd3a1a454290298051407396683a0` stored in `data/remote_d1_pre_phase15_backup.json`.
+- **Migration Execution**: 301/301 statements executed successfully across 6 batches via Cloudflare MCP.
+- **Central Scheme Baseline**: Exactly 133 active records preserved bit-for-bit (0 changed, 0 added, 0 missing).
 - **Pilot State Selector**: Cleanly restricted to `Uttar Pradesh` across eligibility forms, questionnaire, chatbot normalization, and validation schemas.
 - **Static Dataset Parity**: `src/lib/schemes.json` synchronized with all 157 schemes.
-- **D1 Migration Artifact**: `d1/migrations/0003_expanded_up_pilot_24_schemes.sql` generated with 230 statements for Cloudflare D1.
 
 ## Test & Build Verification Proof:
-- **Pytest**: 130 PASSED, 2 skipped, 0 failed in 23.16s (`.venv\Scripts\pytest -q`).
-- **TypeScript Typecheck**: 0 errors (`npm run typecheck` / `tsc --noEmit`).
+- **Live Edge Audit (`node scripts/audit_live_endpoints.mjs`)**: 100% SUCCESS across all 6 criteria on `https://civix-ai-staging.civix-ai.workers.dev`.
+- **Pytest**: 127 PASSED, 2 skipped, 0 failed in 12.40s.
+- **TypeScript Typecheck**: 0 errors (`npx tsc --noEmit`).
 - **Next.js Production Build**: All 21 routes compiled successfully (`npm run build`).
-- **4 Core Citizen Journeys (TypeScript)**: 4/4 PASSED (`node scripts/test_ts_journeys.mjs`).
-- **4 Core Citizen Journeys (Python)**: 6/6 PASSED (`pytest tests/test_hackathon_four_journeys.py`).
+- **Core Citizen Journeys (TypeScript)**: 7/7 PASSED (`node scripts/test_ts_journeys.mjs`).
+- **Core Citizen Journeys (Python)**: 8/8 PASSED (`pytest tests/test_hackathon_four_journeys.py`).

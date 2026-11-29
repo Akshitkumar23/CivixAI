@@ -15,5 +15,18 @@
     "current_json_total": 157,
     "matching_central_count": 133,
     "json_diffs": []
-  }
+  },
+  "approved_corrections": [
+    {
+      "scheme_id": "dbtbharat_central_schemes_pradhan_mantri_fasal_bima_yojna",
+      "reason": "Statutory document enrichment: Land Possession Certificate (LPC) and Crop Sowing Certificate represented as separate mandatory documents per official PMFBY guidelines.",
+      "diffs": [
+        {
+          "field": "documents",
+          "baseline_count": 3,
+          "current_count": 6
+        }
+      ]
+    }
+  ]
 }
