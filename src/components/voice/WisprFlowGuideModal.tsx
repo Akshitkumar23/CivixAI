@@ -113,10 +113,10 @@ export function WisprFlowGuideModal({ trigger }: WisprFlowGuideModalProps) {
             <div className="rounded-lg bg-white/5 border border-white/10 p-2.5 space-y-1">
               <div className="flex items-center gap-1.5 font-medium text-slate-200">
                 <Languages className="w-3.5 h-3.5 text-purple-400" />
-                भाषा का चयन
+                स्वाभाविक बहुभाषी पहचान (Auto-Detect)
               </div>
               <p className="text-slate-400 leading-snug">
-                Wispr Flow में <strong>Hindi</strong> या <strong>Hinglish</strong> अलग से चुनें। एक डिक्टेशन में एक भाषा सर्वोत्तम परिणाम देती है।
+                Wispr Flow अपने आप भाषा डिटेक्ट करता है और वाक्य के बीच में <strong>Hindi, Hinglish और English (Mid-Sentence Switching)</strong> को स्वाभाविक रूप से सपोर्ट करता है।
               </p>
             </div>
 

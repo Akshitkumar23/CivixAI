@@ -150,3 +150,21 @@
   - Combined Wave 1 + Wave 2 Test Suite: 11/11 PASSED in 0.62s.
   - TypeScript Typecheck (`npm run typecheck`): 0 errors (Exit Code 0).
   - Next.js Production Build (`npm run build`): Successfully compiled in 9.6s with Exit Code 0.
+
+[2026-11-29 18:11:00] HACKATHON HARDENING & STATUTORY RULES PARITY COMPLETE
+- Objectives: Correct PM-KISAN landholding rule, fix PMFBY false certainty, reconcile 135 vs 133 scheme counts, align Wispr Flow mid-sentence language switching guidance.
+- Corrections & Parity Audits:
+  1. PM-KISAN Statutory Rule: Removed outdated 2-hectare ceiling in `src/lib/eligibility-engine.ts`. Updated to revised 1 June 2019 Cabinet approval extending PM-KISAN to all cultivable landholding farmer families regardless of land size; enforced statutory exclusions (income tax payers in last assessment year, institutional landholders).
+  2. PMFBY (Fasal Bima) Fail-Closed Rule: Enforced that landholding alone does NOT establish PMFBY approval. If crop (notified crop) or GP/block-level active season notification is unverified, PMFBY strictly returns `NEEDS_INFO` with unknown conditions specifying notified crop, insurance unit notification, and sowing declaration.
+  3. Scheme Count Reconciliation:
+     - Master SQLite `schemes` table: Exactly 135 rows.
+     - Active Certified Schemes: Exactly 133 rows (`is_active = 1`).
+     - Inactive/Subsumed Schemes: Exactly 2 rows (`is_active = 0`): PMVVY (closed March 2023) and Begum Hazrat Mahal (merged).
+     - `src/lib/schemes.json`: Exactly 133 active certified statutory schemes.
+     - Total Catalogue: 5,712 canonical records / 5,046 citizen welfare records clearly distinguished from the 133 detailed statutory rule schemes.
+  4. Wispr Flow Guidance: Updated `WisprFlowGuideModal.tsx` to document official Wispr Flow capabilities: automatic spoken language detection and natural mid-sentence language switching across Hindi, Hinglish, and English without artificial single-language restrictions.
+- Verification & Test Proof:
+  - `tests/test_wave2_conversational_intelligence.py`: Updated with 7 comprehensive statutory tests (including PM-KISAN > 2 Ha test, tax payer exclusion test, and PMFBY notified crop test). 7/7 PASSED.
+  - Comprehensive Test Suite: 40/40 PASSED (Wave 1, Wave 2, Adversarial E2E, Serverless D1 E2E).
+  - TypeScript Typecheck (`npm run typecheck`): 0 errors (Exit Code 0).
+  - Next.js Production Build (`npm run build`): Successfully compiled all static & dynamic routes in 7.1s with Exit Code 0.

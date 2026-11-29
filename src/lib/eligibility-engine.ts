@@ -183,24 +183,56 @@ export function evaluateSchemeStatutory(
     }
   }
 
-  // 6. Landholding Check for Farmer Schemes
+  // 6. PM-KISAN Statutory Evaluation (Revised 2019 Rules: All landholding sizes eligible, subject to exclusions)
   const schemeNameLower = (scheme.name || '').toLowerCase();
-  const isLandSpecific = schemeNameLower.includes('pm kisan') || schemeNameLower.includes('pm-kisan') || schemeNameLower.includes('fasal');
-  if (isLandSpecific) {
+  const isPmKisan = schemeNameLower.includes('pm kisan') || schemeNameLower.includes('pm-kisan');
+  if (isPmKisan) {
+    // Exclusion 1: Income Tax Payer
+    if (profile.isTaxPayer === true) {
+      unmet.push('संवैधानिक अपवर्जन: अंतिम मूल्यांकन वर्ष में आयकर दाता (Income Tax Payers) PM-किसान हेतु अपात्र हैं');
+    }
+    // Exclusion 2: Institutional landholders
+    if (profile.isInstitutionalLand === true) {
+      unmet.push('संवैधानिक अपवर्जन: संस्थागत भूमि धारक (Institutional Landholders) अपात्र हैं');
+    }
+
     if (userHasLand === false) {
-      unmet.push('कृषि भूमि का स्वामित्व आवश्यक है');
-    } else if (userHasLand === true) {
-      if (userLandSize !== undefined && userLandSize > 2 && schemeNameLower.includes('pm kisan')) {
-        unmet.push(`कृषि भूमि ${userLandSize} हेक्टेयर है (PM-किसान लघु व सीमांत किसानों <= 2 हेक्टेयर हेतु है)`);
-      } else {
-        matched.push(userLandSize ? `कृषि भूमि: ${userLandSize} हेक्टेयर (पात्र)` : 'कृषि भूमि उपलब्ध');
-      }
+      unmet.push('कृषि योग्य भूमि का स्वामित्व आवश्यक है');
+    } else if (userHasLand === true || (userLandSize !== undefined && userLandSize > 0)) {
+      matched.push(
+        userLandSize
+          ? `कृषि भूमि धारक: ${userLandSize} हेक्टेयर (संशोधित 2019 नियमों अनुसार सभी जोत सीमाएं पात्र)`
+          : 'कृषि योग्य भूमि का स्वामित्व उपलब्ध (संशोधित 2019 नियमों अनुसार भूमि सीमा मुक्त)'
+      );
     } else {
-      unknown.push('कृषि भूमि का विवरण (रकबा/हेक्टेयर) आवश्यक है');
+      unknown.push('कृषि भूमि स्वामित्व / खतौनी विवरण पुष्टि आवश्यक');
     }
   }
 
-  // 7. Disability Check
+  // 7. PMFBY (Pradhan Mantri Fasal Bima Yojana) Statutory Evaluation
+  // Rules: Requires Notified Crop in Notified Area, Insurable Interest, and Active Season Notification
+  const isPmfby = schemeNameLower.includes('fasal bima') || schemeNameLower.includes('pmfby') || schemeNameLower.includes('crop insurance');
+  if (isPmfby) {
+    if (userHasLand === false && profile.isTenantFarmer !== true) {
+      unmet.push('फसल में बीमा योग्य हित (भूमि स्वामी या पंजीकृत पट्टेदार किसान) आवश्यक है');
+    } else {
+      matched.push('कृषि / काश्तकार हितधारक (Insurable Interest)');
+    }
+
+    // Notified crop check: landholding alone does NOT confer PMFBY approval
+    const notifiedCrop = profile.crop || profile.notifiedCrop;
+    if (notifiedCrop) {
+      matched.push(`फसल: ${notifiedCrop}`);
+    } else {
+      unknown.push('अधिसूचित फसल (Notified Crop: जैसे गेहूं, धान आदि) की पुष्टि आवश्यक');
+    }
+
+    // Notified area / season notification check
+    unknown.push('ग्राम पंचायत/ब्लॉक स्तर पर चालू सत्र (Kharif/Rabi) की बीमा इकाई अधिसूचना (Notified Area) सत्यापन आवश्यक');
+    unknown.push('फसल बुवाई प्रमाणपत्र (Crop Sowing Declaration / LPC) आवश्यक');
+  }
+
+  // 8. Disability Check
   if (crit.disabilityRequired === true) {
     if (userDisability === undefined) {
       unknown.push('दिव्यांगता प्रमाणपत्र (Disability Certificate) पुष्टि आवश्यक');
