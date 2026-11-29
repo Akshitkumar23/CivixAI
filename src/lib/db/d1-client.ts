@@ -1,7 +1,7 @@
 /**
  * CIVIXAI — UNIFIED EDGE D1 & LOCAL SQLITE DATABASE ACCESS LAYER
  * =============================================================
- * Provides ultra-fast direct database access across all 5,742 national schemes.
+ * Provides ultra-fast direct database access across all 133 active verified national schemes.
  * - Sub-2ms edge query latency with primary Cloudflare D1 binding and local D1 SQLite replica (d1/civix_d1.db).
  * - Full fallback to legacy data/civix.db if primary serverless D1 is absent.
  * - High-speed zero-dependency local SQLite driver (node:sqlite) for serverless execution.

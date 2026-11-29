@@ -289,9 +289,64 @@ SELECT
     is_administrative_service,
     source_verification_status
 FROM programme_discovery
-WHERE is_welfare_scheme = 1
-  AND classification_type = 'CITIZEN_WELFARE'
-  AND source_verification_status = 'VERIFIED_GOVERNMENT_SCHEME';
+WHERE is_certified = 1;
+
+CREATE TABLE IF NOT EXISTS historical_schemes_archive (
+    id VARCHAR(128) PRIMARY KEY,
+    canonical_name VARCHAR(255) NOT NULL,
+    authority_id VARCHAR(64),
+    category_id VARCHAR(64),
+    scheme_level VARCHAR(32),
+    programme_kind VARCHAR(32),
+    status VARCHAR(32),
+    is_active BOOLEAN,
+    current_version_number INTEGER,
+    popularity_score FLOAT,
+    created_at DATETIME,
+    updated_at DATETIME,
+    applicant_type VARCHAR(64),
+    beneficiary_type VARCHAR(64),
+    audience_type VARCHAR(64),
+    lifecycle_status VARCHAR(32)
+);
+
+CREATE TABLE IF NOT EXISTS unverified_programmes_archive (
+    programme_id VARCHAR(128) PRIMARY KEY,
+    canonical_name VARCHAR(255) NOT NULL,
+    aliases TEXT,
+    authority VARCHAR(255),
+    ministry VARCHAR(255),
+    department VARCHAR(255),
+    jurisdiction VARCHAR(32),
+    state_or_ut VARCHAR(64),
+    programme_type VARCHAR(64),
+    category VARCHAR(128),
+    beneficiary_type VARCHAR(64),
+    description TEXT,
+    benefit_summary TEXT,
+    application_route VARCHAR(255),
+    official_url VARCHAR(1024),
+    currentness VARCHAR(32),
+    source_status VARCHAR(64),
+    eligibility_available BOOLEAN,
+    governance_status VARCHAR(64),
+    is_certified BOOLEAN,
+    source_records TEXT,
+    lineage TEXT,
+    created_at DATETIME,
+    updated_at DATETIME,
+    eligibility_status TEXT,
+    applicability TEXT,
+    classification_type VARCHAR(64),
+    is_welfare_scheme INTEGER,
+    is_commercial INTEGER,
+    is_administrative_service INTEGER,
+    canonical_scheme_id VARCHAR(128),
+    description_status VARCHAR(32),
+    pipeline_status_text TEXT,
+    provisional_summary TEXT,
+    source_verification_status TEXT
+);
 
 CREATE VIEW IF NOT EXISTS schemes_awaiting_verification AS
 SELECT 

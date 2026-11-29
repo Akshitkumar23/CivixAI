@@ -411,7 +411,7 @@ function ProgrammesContent() {
             Government Schemes & Programmes
           </h1>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto">
-            Find and explore {total !== null ? total.toLocaleString() : '5,742'} verified Central and State welfare initiatives.
+            Find and explore {total !== null ? total.toLocaleString() : '133'} active verified Central and State welfare initiatives.
           </p>
         </div>
 

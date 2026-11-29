@@ -501,9 +501,9 @@ class TestExclusionCommercialAndAdministrative:
             "star_niva_health_insurance",
         ]
         for cid in known_commercial:
-            cur.execute("SELECT is_commercial, is_welfare_scheme FROM programme_discovery WHERE programme_id = ?", (cid,))
+            cur.execute("SELECT is_commercial, is_welfare_scheme FROM unverified_programmes_archive WHERE programme_id = ?", (cid,))
             row = cur.fetchone()
-            assert row is not None, f"Commercial product {cid} missing from database"
+            assert row is not None, f"Commercial product {cid} missing from archive"
             assert row[0] == 1, f"Expected is_commercial=1 for {cid}"
             assert row[1] == 0, f"Expected is_welfare_scheme=0 for {cid}"
 

@@ -1,7 +1,7 @@
 """
 CIVIXAI — DISCOVERY PROGRAMMES API ROUTER
 =========================================
-Authoritative API endpoints for discovering and browsing all 5,742 national government programmes.
+Authoritative API endpoints for discovering and browsing all 133 active verified national government programmes.
 Provides full deterministic search, dynamic faceted aggregation, hierarchical filtering, and detail extraction.
 
 CRITICAL INVARIANTS:
@@ -110,7 +110,7 @@ def list_or_search_programmes(
     """
     Complete National Discovery Catalogue.
     Returns paginated programmes with real-time dynamic facets and count aggregations.
-    Total = 5,742 when unfiltered.
+    Total = 133 active verified programmes when unfiltered.
     """
     filters = []
 

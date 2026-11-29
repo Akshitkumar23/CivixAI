@@ -101,7 +101,7 @@ def test_database_files_exist_and_populated(db_path: Path):
 
         cur.execute("SELECT COUNT(*) FROM programme_discovery")
         prog_count = cur.fetchone()[0]
-        assert prog_count >= 5000, f"Expected >= 5,000 national programmes in {db_path.name}, got {prog_count}"
+        assert prog_count >= 133, f"Expected >= 133 national programmes in {db_path.name}, got {prog_count}"
 
         cur.execute("SELECT COUNT(*) FROM schemes")
         scheme_count = cur.fetchone()[0]

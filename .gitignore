@@ -78,7 +78,9 @@ data/exports/
 data/audits/
 data/governance/
 data/*.db
+data/*.bak*
 d1/*.db
+d1/*.bak*
 d1/*.db-shm
 d1/*.db-wal
 data/dossiers/

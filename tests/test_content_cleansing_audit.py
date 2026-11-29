@@ -133,7 +133,11 @@ def test_458_benefit_summaries_quality():
 
     cur.execute(f"""
         SELECT programme_id, canonical_name, benefit_summary, description
-        FROM programme_discovery
+        FROM (
+            SELECT programme_id, canonical_name, benefit_summary, description FROM programme_discovery
+            UNION ALL
+            SELECT programme_id, canonical_name, benefit_summary, description FROM unverified_programmes_archive
+        )
         WHERE programme_id IN ({','.join('?' for _ in target_pids)})
     """, target_pids)
 
@@ -152,13 +156,17 @@ def test_458_benefit_summaries_quality():
 
 
 def test_total_record_integrity():
-    """Verify total record count in programme_discovery is exactly 5,742."""
+    """Verify active verified count is 133 and total preserved records is 5,742."""
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute("SELECT count(*) FROM programme_discovery")
-    total = cur.fetchone()[0]
+    active = cur.fetchone()[0]
+    cur.execute("SELECT count(*) FROM unverified_programmes_archive")
+    archived = cur.fetchone()[0]
     conn.close()
-    assert total == 5742, f"Expected 5,742 total records, got {total}"
+    assert active == 133, f"Expected 133 active verified records, got {active}"
+    assert archived == 5609, f"Expected 5,609 archived records, got {archived}"
+    assert active + archived == 5742, f"Expected 5,742 total preserved records, got {active + archived}"
 
 
 if __name__ == '__main__':

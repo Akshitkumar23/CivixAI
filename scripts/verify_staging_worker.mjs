@@ -53,13 +53,13 @@ async function runTests() {
     const passed = status === 200 &&
       typeof body === 'string' &&
       body.includes('CivixAI') &&
-      body.includes('5,742') &&
+      body.includes('133') &&
       body.includes('Cloudflare D1');
     return {
       passed,
       details: {
         containsCivixAI: body.includes('CivixAI'),
-        containsTotal5742: body.includes('5,742'),
+        containsTotal133: body.includes('133'),
         containsD1Telemetry: body.includes('civix-staging-db (c4cacfb5)')
       }
     };
@@ -84,7 +84,7 @@ async function runTests() {
   // 3. Programmes JSON API
   await testEndpoint('3. Programmes API Listing', '/api/programmes?pageSize=5', (status, headers, body) => {
     const passed = status === 200 &&
-      body.total === 5742 &&
+      body.total === 133 &&
       Array.isArray(body.items) &&
       body.items.length === 5 &&
       body.items[0].programme_id &&
@@ -104,7 +104,7 @@ async function runTests() {
   // 4. Filters API
   await testEndpoint('4. Programmes Filters API', '/api/programmes/filters', (status, headers, body) => {
     const passed = status === 200 &&
-      body.total_programmes === 5742 &&
+      body.total_programmes === 133 &&
       body.jurisdictions?.CENTRAL > 0 &&
       body.states_and_uts &&
       body._engine.type.includes('Cloudflare D1');

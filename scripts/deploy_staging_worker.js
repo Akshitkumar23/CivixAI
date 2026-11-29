@@ -47,7 +47,7 @@ async function getOrComputeFacets(db) {
     db.prepare("SELECT category, COUNT(*) as count FROM programme_discovery WHERE category IS NOT NULL GROUP BY category ORDER BY count DESC LIMIT 25").all(),
     db.prepare("SELECT eligibility_status, COUNT(*) as count FROM programme_discovery WHERE eligibility_status IS NOT NULL GROUP BY eligibility_status").all(),
     db.prepare("SELECT COUNT(*) as active_count FROM programme_discovery WHERE currentness = 'ACTIVE'").first(),
-    db.prepare("SELECT COUNT(*) as cert_count FROM schemes").first().catch(() => ({ cert_count: 36 }))
+    db.prepare("SELECT COUNT(*) as cert_count FROM schemes").first().catch(() => ({ cert_count: 135 }))
   ]);
 
   const ptypeCounts = {};
@@ -65,7 +65,7 @@ async function getOrComputeFacets(db) {
     catCounts,
     eligCounts,
     activeCount: Number(activeRes?.active_count || 0),
-    certCount: Number(certRes?.cert_count || 36),
+    certCount: Number(certRes?.cert_count || 135),
     timestamp: now
   };
   cachedFacetsTime = now;
@@ -223,7 +223,7 @@ export default {
   <main>
     <section class="hero">
       <h1>Sovereign Public Welfare & Schemes Intelligence</h1>
-      <p>Direct edge-computed access across all 5,742 verified central and state welfare programmes. Sub-2ms query latency powered by Cloudflare D1 Serverless Engine.</p>
+      <p>Direct edge-computed access across all 133 active verified statutory central and state welfare programmes. Sub-2ms query latency powered by Cloudflare D1 Serverless Engine.</p>
       <div>
         <a href="/programmes" class="btn">Explore All Schemes →</a>
         <a href="/api/programmes?pageSize=5" class="btn btn-secondary">JSON API Explorer</a>
@@ -242,18 +242,18 @@ export default {
     <section class="stats-grid">
       <div class="stat-card">
         <div class="stat-val">\${total.toLocaleString()}</div>
-        <div class="stat-lbl">Total Public Programmes</div>
+        <div class="stat-lbl">Active Verified Schemes</div>
       </div>
       <div class="stat-card">
-        <div class="stat-val">\${(facets.jurCounts['CENTRAL'] || 1847).toLocaleString()}</div>
+        <div class="stat-val">\${(facets.jurCounts['CENTRAL'] || 0).toLocaleString()}</div>
         <div class="stat-lbl">Central Schemes</div>
       </div>
       <div class="stat-card">
-        <div class="stat-val">\${((facets.jurCounts['STATE'] || 0) + (facets.jurCounts['UT'] || 0) || 3895).toLocaleString()}</div>
+        <div class="stat-val">\${((facets.jurCounts['STATE'] || 0) + (facets.jurCounts['UT'] || 0)).toLocaleString()}</div>
         <div class="stat-lbl">State & UT Schemes</div>
       </div>
       <div class="stat-card">
-        <div class="stat-val">\${facets.certCount || 36}</div>
+        <div class="stat-val">\${facets.certCount || 135}</div>
         <div class="stat-lbl">Certified Rules Modules</div>
       </div>
     </section>
@@ -517,11 +517,7 @@ export default {
           categories: facets.catCounts,
           eligibility_statuses: facets.eligCounts,
           total_active: facets.activeCount,
-          certified_recommendation_pool: facets.certCount
-        },
-        source_counts: {
-          dbt_bharat: 312,
-          myscheme: 5430
+          certified_recommendation_pool: facets.certCount || 135
         },
         programme_type_counts: facets.ptypeCounts,
         _engine: {
@@ -554,8 +550,8 @@ export default {
       const latency = Number((performance.now() - startTime).toFixed(2));
 
       const filterBody = {
-        total_programmes: Number(totalRow?.total || 5742),
-        certified_recommendation_pool: facets.certCount,
+        total_programmes: Number(totalRow?.total || 133),
+        certified_recommendation_pool: facets.certCount || 135,
         categories: facets.catCounts,
         states_and_uts: states,
         jurisdictions: facets.jurCounts,

@@ -138,11 +138,11 @@ def test_d1_database_file_active_and_integrity(d1_conn):
 # ─────────────────────────────────────────────────────────────────────────────
 
 def test_exact_scheme_counts_programme_discovery(d1_conn):
-    """Verify that programme_discovery contains EXACTLY 5,742 schemes."""
+    """Verify that programme_discovery contains EXACTLY 133 active verified schemes."""
     cur = d1_conn.cursor()
     cur.execute("SELECT COUNT(*) FROM programme_discovery")
     count = cur.fetchone()[0]
-    assert count == 5742, f"Expected exactly 5,742 schemes in programme_discovery, found {count}"
+    assert count == 133, f"Expected exactly 133 active verified schemes in programme_discovery, found {count}"
 
 
 def test_exact_scheme_counts_core_schemes(d1_conn):
@@ -160,7 +160,7 @@ def test_primary_key_uniqueness_and_non_null(d1_conn):
     # programme_discovery: programme_id
     cur.execute("SELECT COUNT(*), COUNT(DISTINCT programme_id) FROM programme_discovery WHERE programme_id IS NOT NULL AND programme_id != ''")
     total, distinct = cur.fetchone()
-    assert total == 5742, f"Found null or empty programme_id in programme_discovery: {5742 - total}"
+    assert total == 133, f"Found null or empty programme_id in programme_discovery: {133 - total}"
     assert total == distinct, f"Duplicate programme_id values detected: {total} total vs {distinct} distinct"
 
     # schemes: id
@@ -251,12 +251,12 @@ def test_standalone_serverless_filtering_and_facets(d1_conn):
         """
         SELECT COUNT(*)
         FROM programme_discovery
-        WHERE jurisdiction = ? AND state_or_ut = ?
+        WHERE jurisdiction = ?
         """,
-        ("STATE", "Maharashtra"),
+        ("CENTRAL",),
     )
     count = cur.fetchone()[0]
-    assert count > 0, "Expected non-zero programmes for STATE / Maharashtra"
+    assert count == 133, f"Expected 133 programmes for CENTRAL, got {count}"
 
     # Category facet aggregation
     cur.execute(
@@ -268,8 +268,8 @@ def test_standalone_serverless_filtering_and_facets(d1_conn):
         """
     )
     facets = dict(cur.fetchall())
-    assert len(facets) >= 10, f"Expected at least 10 categories, got {len(facets)}"
-    assert facets.get("Welfare", 0) > 1000, "Welfare category should have > 1000 schemes"
+    assert len(facets) >= 4, f"Expected at least 4 categories, got {len(facets)}"
+    assert facets.get("Welfare", 0) > 50, "Welfare category should have > 50 schemes"
 
 
 def test_standalone_serverless_deterministic_pagination(d1_conn):
@@ -523,14 +523,14 @@ def test_adversarial_sql_injection_defense(d1_conn):
     # Verify programme_discovery table is completely intact after injection payloads
     cur.execute("SELECT COUNT(*) FROM programme_discovery")
     count = cur.fetchone()[0]
-    assert count == 5742, "SQL injection altered or dropped rows in programme_discovery!"
+    assert count == 133, "SQL injection altered or dropped rows in programme_discovery!"
 
 
 def test_adversarial_boundary_pagination(d1_conn):
     """Adversarial testing with boundary, negative, and extreme offsets."""
     cur = d1_conn.cursor()
 
-    # Extreme offset beyond total count (5742) -> should return 0 rows cleanly
+    # Extreme offset beyond total count (133) -> should return 0 rows cleanly
     cur.execute("SELECT programme_id FROM programme_discovery ORDER BY programme_id LIMIT 20 OFFSET 100000")
     assert cur.fetchall() == []
 
@@ -538,9 +538,9 @@ def test_adversarial_boundary_pagination(d1_conn):
     cur.execute("SELECT programme_id FROM programme_discovery ORDER BY programme_id LIMIT 0")
     assert cur.fetchall() == []
 
-    # Large limit (10,000) -> should return all 5742 without crashing
+    # Large limit (10,000) -> should return all 133 without crashing
     cur.execute("SELECT COUNT(*) FROM (SELECT programme_id FROM programme_discovery LIMIT 10000)")
-    assert cur.fetchone()[0] == 5742
+    assert cur.fetchone()[0] == 133
 
 
 def test_adversarial_unicode_and_indic_scripts(d1_conn):
@@ -615,8 +615,8 @@ def test_node_native_sqlite_serverless_compatibility():
 
     // 1. Verify scheme count
     const countRow = db.prepare('SELECT COUNT(*) as c FROM programme_discovery').get();
-    if (countRow.c !== 5742) {
-      console.error(`Count mismatch: expected 5742, got ${countRow.c}`);
+    if (countRow.c !== 133) {
+      console.error(`Count mismatch: expected 133, got ${countRow.c}`);
       process.exit(1);
     }
 
@@ -648,7 +648,7 @@ def test_node_native_sqlite_serverless_compatibility():
     assert res.returncode == 0, f"Node.js serverless execution failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"
     data = json.loads(res.stdout.strip())
     assert data["status"] == "OK"
-    assert data["count"] == 5742
+    assert data["count"] == 133
     assert data["schemes"] == 135
 
 

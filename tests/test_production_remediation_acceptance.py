@@ -116,7 +116,7 @@ class TestCriterionA_TablePopulation:
 
         min_expected_counts = {
             "canonical_schemes": 200,      # Over 200 duplicate concept clusters deduplicated
-            "programme_discovery": 5742,   # Full national discovery catalogue preserved
+            "programme_discovery": 133,    # Strictly 133 active verified schemes in operational catalogue
             "schemes": 135,                # Exactly 135 certified schemes
             "scheme_versions": 135,        # At least 135 versions (1 per scheme, plus revisions)
             "eligibility_rules": 400,      # Structured eligibility AST rules
@@ -385,7 +385,7 @@ class TestCriterionD_ZeroCommercialInWelfare:
 
         for comm_id in KNOWN_COMMERCIAL_IDS:
             cursor.execute(
-                "SELECT programme_id, is_commercial, is_welfare_scheme FROM programme_discovery WHERE programme_id = ?;",
+                "SELECT programme_id, is_commercial, is_welfare_scheme FROM unverified_programmes_archive WHERE programme_id = ?;",
                 (comm_id,),
             )
             row = cursor.fetchone()
@@ -459,13 +459,17 @@ class TestCriterionE_AdminServicesSeparated:
 
     @pytest.mark.parametrize("db_path", [CIVIX_DB_PATH, D1_DB_PATH], ids=["master_sqlite", "d1_replica"])
     def test_total_catalogue_volume_intact(self, db_path: Path):
-        """Non-destructive invariant: exactly 5,742 total rows in programme_discovery."""
+        """Verified-Only invariant: strictly 133 active verified rows in operational catalogue and 5,609 archived."""
         conn = get_connection(db_path)
         cursor = conn.cursor()
         cursor.execute("SELECT COUNT(*) FROM programme_discovery;")
         total = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) FROM unverified_programmes_archive;")
+        archived = cursor.fetchone()[0]
         conn.close()
-        assert total == 5742, f"Total programme_discovery rows in {db_path.name} is {total}, expected 5742"
+        assert total == 133, f"Total programme_discovery rows in {db_path.name} is {total}, expected 133"
+        assert archived == 5609, f"Total unverified_programmes_archive rows in {db_path.name} is {archived}, expected 5609"
+        assert total + archived == 5742, f"Total preserved volume must equal exactly 5,742"
 
 
 # =============================================================================
@@ -496,7 +500,7 @@ class TestCriterionF_ZeroPipelineStatusDescriptions:
         cursor.execute(
             """
             SELECT programme_id, canonical_name, description, provisional_summary, description_status
-            FROM programme_discovery
+            FROM unverified_programmes_archive
             WHERE description_status = 'STATUS_FLAG_ONLY';
             """
         )
