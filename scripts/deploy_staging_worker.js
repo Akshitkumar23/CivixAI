@@ -253,14 +253,14 @@ export default {
   <main>
     <section class="hero">
       <div style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.35rem 0.85rem;border-radius:9999px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.25);color:#93c5fd;font-size:0.8rem;font-weight:600;margin-bottom:1rem;">
-        🏛️ Voice-First Civic Benefits Discovery • Central & Uttar Pradesh
+        🇮🇳 केंद्र और उत्तर प्रदेश की सरकारी योजनाएं
       </div>
-      <h1>सरकारी मदद ढूंढना अब आसान है</h1>
-      <p style="font-size:1.15rem;color:#e2e8f0;margin-bottom:0.5rem;">अपनी ज़रूरत बताइए। CivixAI आपको प्रासंगिक योजना, पात्रता (eligibility) और अगला कदम समझने में मदद करेगा।</p>
-      <p style="font-size:0.95rem;color:var(--text-muted);margin-bottom:2rem;">Direct access across verified statutory welfare programmes: Central Government and Uttar Pradesh State schemes with grounded official rules.</p>
-      <div>
-        <a href="/programmes" class="btn">Explore Verified Schemes →</a>
-        <a href="/api/programmes/filters" class="btn btn-secondary">API Filters & Data</a>
+      <h1>सरकारी योजनाएं और लाभ आसानी से खोजें</h1>
+      <p style="font-size:1.15rem;color:#e2e8f0;margin-bottom:0.5rem;">अपनी ज़रूरत बोलकर या लिखकर बताइए — सही सरकारी योजना, पात्रता और आवेदन प्रक्रिया तुरंत जानें।</p>
+      <p style="font-size:0.95rem;color:var(--text-muted);margin-bottom:2rem;">Direct access across verified statutory welfare programmes: 133 Central Government and 24 Uttar Pradesh State schemes with deterministic eligibility rules.</p>
+      <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;">
+        <a href="/programmes" class="btn">📂 सभी 157 योजनाएं देखें →</a>
+        <a href="/api/programmes/filters" class="btn btn-secondary">🔍 फ़िल्टर और डेटा API</a>
       </div>
     </section>
 

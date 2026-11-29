@@ -19,26 +19,26 @@ interface WisprFlowComposerProps {
 
 const SAMPLE_PROMPTS = [
   {
-    label: '🌾 किसान (Agriculture)',
-    query: 'मुझे खेती के लिए सरकारी मदद चाहिए।',
+    label: '🌾 किसान सहायता (Kisan)',
+    query: 'मुझे खेती और फसल के लिए सरकारी योजना बताएं।',
   },
   {
     label: '🎓 छात्रवृत्ति (Scholarship)',
-    query: 'मुझे अपनी पढ़ाई के लिए छात्रवृत्ति (scholarship) चाहिए।',
+    query: 'मुझे उच्च शिक्षा के लिए सरकारी छात्रवृत्ति चाहिए।',
   },
   {
-    label: '👵 माता-पिता पेंशन (Pension)',
-    query: 'मेरे माता-पिता (parents) के लिए पेंशन योजना बताओ।',
+    label: '👵 पेंशन (Pension)',
+    query: 'बुजुर्गों और माता-पिता के लिए पेंशन योजना क्या है?',
   },
   {
-    label: '🏪 छोटा व्यापार लोन (Loan)',
-    query: 'मुझे अपने छोटे बिजनेस के लिए सरकारी लोन चाहिए।',
+    label: '🏪 व्यापार लोन (Business Loan)',
+    query: 'छोटे व्यापार के लिए कम ब्याज वाला सरकारी लोन चाहिए।',
   },
 ];
 
 export function WisprFlowComposer({
   id = 'civix-voice-composer',
-  placeholder = 'Wispr Flow बबल पर टैप करके बोलें या टाइप करें... (उदा: "मैं बिजनौर का छोटा किसान हूं, फसल सहायता बताएं")',
+  placeholder = 'बोलकर या लिखकर बताएं... (जैसे: "मैं छोटा किसान हूँ, मुझे खाद और सिंचाई की योजना बताएं")',
   onSubmit,
   className = '',
   autoFocus = false,
@@ -59,7 +59,6 @@ export function WisprFlowComposer({
       onSubmit(trimmed);
       setText('');
     } else {
-      // Dispatch custom event to trigger CivixAI Voice Assistant
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
           new CustomEvent('civix:open-voice-chat', {
@@ -104,30 +103,10 @@ export function WisprFlowComposer({
           : 'hover:border-white/25'
       } ${className}`}
     >
-      {/* Header with Badges & Wispr Flow Instructions */}
-      {!compact && (
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-xs sm:text-sm font-semibold text-white tracking-wide">
-              Voice-First Civic Discovery
-            </span>
-            <Badge
-              variant="outline"
-              className="text-[10px] sm:text-xs text-blue-300 border-blue-500/30 bg-blue-500/10 font-normal"
-            >
-              Wispr Flow Ready
-            </Badge>
-          </div>
-
-          <WisprFlowGuideModal />
-        </div>
-      )}
-
       {/* Main Standard HTML Textarea for Flow & Keyboard */}
       <form onSubmit={handleSubmit} className="relative flex flex-col gap-2">
         <label htmlFor={id} className="sr-only">
-          बोलकर या लिखकर अपनी जरूरत बताएं (Civic Benefit Query)
+          अपनी ज़रूरत बताएं
         </label>
 
         <textarea
@@ -144,13 +123,13 @@ export function WisprFlowComposer({
           className="w-full resize-none bg-transparent text-sm sm:text-base text-slate-100 placeholder:text-slate-400 focus:outline-none leading-relaxed selection:bg-blue-600/40"
         />
 
-        {/* Action Controls & Editable Transcription Review */}
+        {/* Action Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/5">
           <div className="flex items-center gap-2 text-xs text-slate-400">
             {text.length > 0 ? (
               <>
                 <span className="text-emerald-400 font-medium">
-                  {text.trim().split(/\s+/).length} शब्द (Review & Edit before sending)
+                  {text.trim().split(/\s+/).length} शब्द
                 </span>
                 <Button
                   type="button"
@@ -160,13 +139,27 @@ export function WisprFlowComposer({
                   className="h-6 px-1.5 text-xs text-slate-400 hover:text-red-400"
                 >
                   <X className="w-3 h-3 mr-1" />
-                  साफ करें
+                  हटाएं
                 </Button>
               </>
             ) : (
-              <span className="hidden sm:inline text-slate-400">
-                💡 <span className="text-slate-300">Tip:</span> Textarea पर टैप करके Wispr Bubble से बोलें
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="flex items-center gap-1.5 text-blue-400 text-xs font-medium">
+                  <Mic className="w-3.5 h-3.5" />
+                  बोलें या टाइप करें
+                </span>
+                <span className="text-slate-500">•</span>
+                <WisprFlowGuideModal
+                  trigger={
+                    <button
+                      type="button"
+                      className="text-xs text-slate-400 hover:text-blue-300 transition-colors"
+                    >
+                      आवाज़ से कैसे खोजें?
+                    </button>
+                  }
+                />
+              </div>
             )}
           </div>
 
@@ -185,9 +178,9 @@ export function WisprFlowComposer({
 
       {/* Suggested Prompt Chips */}
       {showChips && !compact && (
-        <div className="mt-3.5 pt-3 border-t border-white/5">
-          <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wider mb-2">
-            अक्सर पूछे जाने वाले सवाल (Tap to test):
+        <div className="mt-3 pt-3 border-t border-white/5">
+          <p className="text-[11px] font-medium text-slate-400 mb-2">
+            उदाहरण के लिए चुनें:
           </p>
           <div className="flex flex-wrap gap-1.5 sm:gap-2">
             {SAMPLE_PROMPTS.map((prompt, idx) => (

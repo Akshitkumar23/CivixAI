@@ -24,51 +24,48 @@ export function HeroSection() {
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div className="text-center lg:text-left space-y-6">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-semibold">
-              <span>🏛️</span> Voice-First Civic Benefits Discovery • Central & Uttar Pradesh
+              <span>🇮🇳</span> केंद्र और उत्तर प्रदेश की सरकारी योजनाएं
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight">
-              सरकारी मदद ढूंढना{' '}
+              सरकारी योजनाएं और लाभ{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400">
-                अब आसान है।
+                आसानी से खोजें
               </span>
             </h1>
 
             <p className="max-w-xl mx-auto lg:mx-0 text-base sm:text-lg text-slate-300 leading-relaxed">
-              अपनी ज़रूरत बताइए। CivixAI आपको प्रासंगिक योजना, पात्रता (eligibility) और अगला कदम समझने में मदद करेगा।
+              अपनी ज़रूरत बोलकर या लिखकर बताइए — सही सरकारी योजना, पात्रता और अगला कदम तुरंत जानें।
             </p>
 
-            {/* Voice-First Wispr Flow Discovery Composer */}
+            {/* Voice & Text Discovery Composer */}
             <div className="pt-1">
               <WisprFlowComposer />
             </div>
 
-            <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start items-center">
-              <span className="text-xs text-slate-400 font-medium">या चरण-दर-चरण फॉर्म भरें:</span>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-9 px-4 text-xs bg-white/5 border-white/10 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg font-medium"
-                  asChild
-                >
-                  <Link href="/check-eligibility">
-                    Eligibility Questionnaire
-                    <ArrowRight className="ml-1.5 w-3.5 h-3.5" />
-                  </Link>
-                </Button>
+            <div className="pt-2 flex flex-wrap gap-3 justify-center lg:justify-start items-center">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-10 px-4 text-xs sm:text-sm bg-white/5 border-white/10 text-slate-200 hover:text-white hover:bg-white/10 rounded-xl font-medium"
+                asChild
+              >
+                <Link href="/check-eligibility">
+                  📋 पात्रता जांचें (Check Eligibility)
+                  <ArrowRight className="ml-1.5 w-3.5 h-3.5" />
+                </Link>
+              </Button>
 
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-9 px-3 text-xs text-slate-400 hover:text-blue-400 rounded-lg"
-                  asChild
-                >
-                  <Link href="/programmes">
-                    Browse Verified Schemes
-                  </Link>
-                </Button>
-              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-10 px-4 text-xs sm:text-sm text-slate-300 hover:text-blue-400 rounded-xl hover:bg-white/5"
+                asChild
+              >
+                <Link href="/programmes">
+                  📂 सभी 157 योजनाएं देखें (Catalogue)
+                </Link>
+              </Button>
             </div>
           </div>
 
