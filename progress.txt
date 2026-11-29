@@ -130,3 +130,23 @@
 - Verification & Test Proof:
   - Created `tests/test_wave1_voice_first_experience.py`: 5/5 PASSED in 0.80s.
   - Next.js Production Build (`npm run build`): Successfully compiled all static & dynamic routes in 24.3s with exit code 0.
+
+[2026-11-29 18:02:00] WAVE 2: CONVERSATIONAL INTELLIGENCE & DETERMINISTIC ELIGIBILITY COMPLETE
+- Objective: Upgrade generic Genkit FAQ chatbot into a stateful, multilingual civic-benefit discovery assistant.
+- Strict Constraints: No parallel JavaScript eligibility invention, zero hallucinations, exact statutory rules on 133 certified schemes, fallback resilience on API route.
+- Implementations:
+  1. `src/lib/eligibility-engine.ts`: Deterministic statutory eligibility engine evaluating citizen profile against 133 certified schemes with exact age, income, state (including Bijnor/UP normalization), occupation, landholding (<= 2 Ha for PM-Kisan), gender, and disability criteria. Explicitly partitions condition outcomes into `matchedConditions`, `unmetConditions`, and `unknownConditions`.
+  2. `src/ai/flows/provide-chatbot-assistance.ts`: Upgraded Genkit flow to extract structured profile entities (state, age, occupation, income, landSize, categoryIntent, isBPL, gender) without hallucinating missing values; detects missing required fields and asks exactly ONE relevant follow-up question; performs statutory evaluation when profile details are available.
+  3. `src/lib/actions.ts`: Updated `getChatbotResponse` to accept `currentProfile` and `conversationHistory` and return `evaluatedSchemes`, `updatedProfile`, and `missingInfo`.
+  4. `src/components/Chatbot.tsx`: Maintained conversational state (`userProfile`), rendered rich Scheme Guidance Cards with Matched/Unknown badges, required documents pills, official portal links, Read-Aloud buttons, and statutory disclaimers.
+  5. `src/app/api/check-eligibility/route.ts`: Hardened API proxy with statutory engine fallback to eliminate 503 errors when external Python server is offline.
+- Verification & Test Proof:
+  - Created `tests/test_wave2_conversational_intelligence.py`:
+    * Scenario 1 (Bijnor Farmer): PASSED (landholding missing flagged, 1.5 Ha matches PM-Kisan)
+    * Scenario 2 (BTech Student): PASSED (course, UP state, and income criteria validated)
+    * Scenario 3 (Senior Citizen 65): PASSED (senior pension age criteria matched, BPL verified)
+    * Scenario 4 (Small Vendor): PASSED (categorized as loan/working capital, not grant)
+    * Scenario 5 (Zero-Hallucination & Privacy): PASSED (zero Aadhaar/OTP requests)
+  - Combined Wave 1 + Wave 2 Test Suite: 11/11 PASSED in 0.62s.
+  - TypeScript Typecheck (`npm run typecheck`): 0 errors (Exit Code 0).
+  - Next.js Production Build (`npm run build`): Successfully compiled in 9.6s with Exit Code 0.

@@ -35,14 +35,24 @@ export async function getApplicationSummary(scheme: any) {
   return result.summary;
 }
 
-export async function getChatbotResponse(query: string, context: string = '[]') {
+export async function getChatbotResponse(
+  query: string,
+  context: string = '[]',
+  currentProfile?: Record<string, any>,
+  conversationHistory?: Array<{ role: 'user' | 'bot'; text: string }>
+) {
   const result = await provideChatbotAssistance({
     query,
     schemeDetails: context,
+    currentProfile,
+    conversationHistory,
   });
 
   return {
     answer: result.answer,
-    redirectUrl: result.redirectUrl
+    redirectUrl: result.redirectUrl,
+    updatedProfile: result.updatedProfile,
+    missingInfo: result.missingInfo,
+    evaluatedSchemes: result.evaluatedSchemes,
   };
 }

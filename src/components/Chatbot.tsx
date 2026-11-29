@@ -1,13 +1,27 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Bot, MessageCircle, Send, User, Loader2, Sparkles, X } from 'lucide-react';
+import {
+  Bot,
+  MessageCircle,
+  Send,
+  User,
+  Loader2,
+  Sparkles,
+  X,
+  CheckCircle2,
+  AlertCircle,
+  ExternalLink,
+  FileText,
+  Building2,
+  ArrowRight,
+} from 'lucide-react';
 import { getChatbotResponse } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ReadAloudButton } from '@/components/voice/ReadAloudButton';
 import { WisprFlowGuideModal } from '@/components/voice/WisprFlowGuideModal';
+import type { SchemeEvaluationResult } from '@/lib/eligibility-engine';
 import {
   Sheet,
   SheetContent,
@@ -15,7 +29,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { motion, AnimatePresence } from 'framer-motion';
 import Magnetic from './Magnetic';
@@ -26,6 +40,8 @@ type Message = {
   role: 'user' | 'bot';
   text: string;
   redirectUrl?: string;
+  evaluatedSchemes?: SchemeEvaluationResult[];
+  missingInfo?: string[];
 };
 
 export default function Chatbot({ context }: { context?: any[] }) {
@@ -33,6 +49,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [userProfile, setUserProfile] = useState<Record<string, any>>({});
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -55,12 +72,26 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
     try {
       const contextStr = context ? JSON.stringify(context) : '[]';
-      const botResponse = await getChatbotResponse(queryText, contextStr);
+      const history = messages.map((m) => ({ role: m.role, text: m.text }));
+      const botResponse = await getChatbotResponse(queryText, contextStr, userProfile, history);
 
       let text = typeof botResponse === 'string' ? (botResponse as any) : botResponse.answer;
       let redirectUrl = typeof botResponse === 'object' && botResponse !== null ? botResponse.redirectUrl : undefined;
+      let evaluatedSchemes = typeof botResponse === 'object' && botResponse !== null ? (botResponse.evaluatedSchemes as SchemeEvaluationResult[]) : undefined;
+      let missingInfo = typeof botResponse === 'object' && botResponse !== null ? botResponse.missingInfo : undefined;
 
-      const botMessage: Message = { id: Date.now() + 1, role: 'bot', text: text, redirectUrl: redirectUrl };
+      if (botResponse && typeof botResponse === 'object' && botResponse.updatedProfile) {
+        setUserProfile((prev) => ({ ...prev, ...botResponse.updatedProfile }));
+      }
+
+      const botMessage: Message = {
+        id: Date.now() + 1,
+        role: 'bot',
+        text,
+        redirectUrl,
+        evaluatedSchemes,
+        missingInfo,
+      };
       setMessages((prev) => [...prev, botMessage]);
     } catch (error) {
       const errorMessage: Message = { id: Date.now() + 1, role: 'bot', text: "Maaf kijiye, abhi server se judne mein takleef ho rahi hai. Kripya thodi der baad koshish karein." };
@@ -177,10 +208,132 @@ export default function Chatbot({ context }: { context?: any[] }) {
                         </div>
                       )}
 
+                      {/* Evaluated Scheme Cards */}
+                      {message.evaluatedSchemes && message.evaluatedSchemes.length > 0 && (
+                        <div className="mt-3 space-y-2.5 pt-2 border-t border-white/10">
+                          <p className="text-xs font-semibold text-white flex items-center gap-1.5">
+                            <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+                            प्रमाणित सरकारी योजनाएं ({message.evaluatedSchemes.length}):
+                          </p>
+
+                          {message.evaluatedSchemes.map((scheme) => (
+                            <div
+                              key={scheme.id}
+                              className="rounded-xl bg-black/40 border border-white/10 p-2.5 space-y-2 text-xs transition-all hover:border-blue-500/30"
+                            >
+                              <div className="flex items-start justify-between gap-1.5">
+                                <div>
+                                  <h4 className="font-bold text-white text-xs sm:text-sm">{scheme.name}</h4>
+                                  <p className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
+                                    <Building2 className="w-2.5 h-2.5 text-slate-500" />
+                                    {scheme.ministry}
+                                  </p>
+                                </div>
+                                <Badge
+                                  className={
+                                    scheme.status === 'ELIGIBLE'
+                                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30 shrink-0 text-[10px] px-1.5 py-0'
+                                      : scheme.status === 'NEEDS_INFO'
+                                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/30 shrink-0 text-[10px] px-1.5 py-0'
+                                      : 'bg-red-500/20 text-red-300 border-red-500/30 shrink-0 text-[10px] px-1.5 py-0'
+                                  }
+                                >
+                                  {scheme.status === 'ELIGIBLE' ? '✅ संभावित पात्र' : scheme.status === 'NEEDS_INFO' ? '⚠️ पुष्टि आवश्यक' : '❌ अपात्र'}
+                                </Badge>
+                              </div>
+
+                              <div className="rounded bg-blue-950/30 border border-blue-900/30 px-2 py-1 text-[11px] text-blue-200">
+                                <strong>लाभ:</strong> {scheme.benefitAmount}
+                              </div>
+
+                              {/* Matched Conditions */}
+                              {scheme.matchedConditions.length > 0 && (
+                                <div className="space-y-0.5">
+                                  <span className="text-[10px] font-semibold text-emerald-400 uppercase tracking-wider">
+                                    संतुष्ट शर्तें (Matched):
+                                  </span>
+                                  <ul className="space-y-0.5 text-[11px] text-slate-300">
+                                    {scheme.matchedConditions.slice(0, 3).map((cond, i) => (
+                                      <li key={i} className="flex items-start gap-1">
+                                        <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0 mt-0.5" />
+                                        <span>{cond}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+
+                              {/* Unknown Conditions */}
+                              {scheme.unknownConditions.length > 0 && (
+                                <div className="space-y-0.5">
+                                  <span className="text-[10px] font-semibold text-amber-400 uppercase tracking-wider">
+                                    पुष्टि आवश्यक (Unknown):
+                                  </span>
+                                  <ul className="space-y-0.5 text-[11px] text-slate-400">
+                                    {scheme.unknownConditions.slice(0, 2).map((cond, i) => (
+                                      <li key={i} className="flex items-start gap-1">
+                                        <AlertCircle className="w-3 h-3 text-amber-400 shrink-0 mt-0.5" />
+                                        <span>{cond}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+
+                              {/* Documents Required */}
+                              {scheme.documentsRequired.length > 0 && (
+                                <div className="pt-1 border-t border-white/5">
+                                  <span className="text-[10px] text-slate-400 font-medium block mb-1">
+                                    ज़रूरी दस्तावेज़:
+                                  </span>
+                                  <div className="flex flex-wrap gap-1">
+                                    {scheme.documentsRequired.slice(0, 3).map((doc, i) => (
+                                      <span
+                                        key={i}
+                                        className="inline-flex items-center gap-1 text-[10px] bg-white/5 border border-white/10 px-1.5 py-0.5 rounded text-slate-300"
+                                      >
+                                        <FileText className="w-2.5 h-2.5 text-blue-400" />
+                                        {doc}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Card Actions */}
+                              <div className="flex items-center justify-between pt-1 border-t border-white/5">
+                                <ReadAloudButton
+                                  text={`${scheme.name}. लाभ: ${scheme.benefitAmount}. आवश्यक दस्तावेज: ${scheme.documentsRequired.join(', ')}`}
+                                  size="sm"
+                                  showLabel={false}
+                                />
+                                {scheme.applicationUrl && (
+                                  <Button
+                                    asChild
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-6 px-2 text-[10px] gap-1 bg-white/5 border-white/10 hover:bg-blue-600 hover:text-white"
+                                  >
+                                    <a href={scheme.applicationUrl} target="_blank" rel="noopener noreferrer">
+                                      <span>आधिकारिक पोर्टल</span>
+                                      <ExternalLink className="w-2.5 h-2.5" />
+                                    </a>
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+
+                          <p className="text-[10px] text-slate-400 italic pt-1">
+                            *नोट: यह मार्गदर्शन सरकारी नियमों पर आधारित संभावित पात्रता है। अंतिम स्वीकृति संबंधित विभाग द्वारा की जाएगी।
+                          </p>
+                        </div>
+                      )}
+
                       {message.redirectUrl && (
-                        <Button asChild size="sm" className="mt-2.5 w-full bg-blue-600 hover:bg-blue-500 text-white shadow-md font-medium">
+                        <Button asChild size="sm" className="mt-2.5 w-full bg-blue-600 hover:bg-blue-500 text-white shadow-md font-medium text-xs">
                           <Link href={message.redirectUrl} onClick={() => setIsOpen(false)}>
-                            पात्र योजनाओं की सूची देखें
+                            पात्र योजनाओं की विस्तृत रिपोर्ट देखें
                           </Link>
                         </Button>
                       )}

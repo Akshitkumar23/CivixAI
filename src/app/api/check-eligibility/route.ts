@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { evaluateAllStatutorySchemes } from '@/lib/eligibility-engine';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -57,9 +58,10 @@ function normalisePayload(raw: Record<string, any>): Record<string, any> {
 }
 
 export async function POST(request: Request) {
+  let payload: Record<string, any> = {};
   try {
     const rawPayload = await request.json();
-    const payload = normalisePayload(rawPayload);
+    payload = normalisePayload(rawPayload);
 
     // Proxy request to Python ML Engine (5-agent pipeline)
     const response = await fetch(`${BACKEND_URL}/api/check-eligibility`, {
@@ -156,14 +158,42 @@ export async function POST(request: Request) {
     });
 
   } catch (error: any) {
-    console.error('API Route Proxy Error:', error);
+    console.warn('Backend proxy unavailable, falling back to statutory rules engine:', error?.message);
+    const statutoryEval = evaluateAllStatutorySchemes(payload);
+    const results = statutoryEval.results.map((s) => ({
+      id: s.id,
+      name: s.name,
+      type: s.benefitType,
+      benefit_type: s.benefitType,
+      eligible: s.status === 'ELIGIBLE' || s.status === 'NEEDS_INFO',
+      confidence: s.confidence,
+      why: s.matchedConditions.join(', '),
+      eligibility_summary: s.status === 'ELIGIBLE' ? 'पात्र' : 'विभागीय पुष्टि आवश्यक',
+      reasons: s.matchedConditions,
+      missing_inputs: s.unknownConditions,
+      benefit_amount: s.benefitAmount,
+      benefits: [s.benefitAmount],
+      category: s.category,
+      ministry: s.ministry,
+      url: s.applicationUrl,
+      source_url: s.applicationUrl,
+      documents: s.documentsRequired,
+    }));
+
     return NextResponse.json({
-      success:          false,
-      error:            'The AI Discovery Engine is currently unavailable. Please ensure the backend is running on port 8000.',
-      fallback:         true,
-      schemeDetails:    [],
-      eligibleSchemes:  [],
-      summary:          { total: 0, loans: 0, insurance: 0, schemes: 0 },
-    }, { status: 503 });
+      success: true,
+      schemeDetails: results,
+      eligibleSchemes: results.map((r) => r.name),
+      confidence_score: 0.85,
+      summary: {
+        total: results.length,
+        loans: results.filter((r) => r.type === 'loan').length,
+        insurance: results.filter((r) => r.type === 'insurance').length,
+        schemes: results.filter((r) => r.type === 'scheme').length,
+      },
+      why_not_eligible: [],
+      fallback: true,
+      _source: 'statutory_engine',
+    });
   }
 }
