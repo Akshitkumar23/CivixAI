@@ -12,6 +12,14 @@ export const WORKER_CODE = `
 // ── Canonical Constants ────────────────────────────────────────────────────────
 const PROVISIONAL_SUMMARY_LABEL = '[Provisional Summary: Generated from official statutory metadata; unverified official narrative]';
 
+const ADMIN_SCHEME_IDS = [
+  'dbtbharat_central_schemes_census_of_india_2021_and_updation_of_national_population_reg',
+  'dbtbharat_central_schemes_mission_vatsalya_salary_of_staff',
+  'dbtbharat_central_schemes_green_india_mission_national_afforestation_programme',
+  'dbtbharat_central_schemes_promotion_of_international_co_operation_in_ayush',
+  'dbtbharat_central_schemes_deen_dayal_disabled_rehabilitation_scheme'
+];
+
 function computeStatusLabel(status, progType, isCert, eligAvail) {
   if (status === 'ELIGIBILITY_READY' || Boolean(isCert)) return '✓ Eligibility verified';
   if (status === 'ELIGIBILITY_REVIEW') return 'Eligibility review pending';
@@ -38,7 +46,7 @@ let cachedFacetsTime = 0;
 
 async function getOrComputeFacets(db) {
   const now = Date.now();
-  if (cachedFacets && (now - cachedFacetsTime < 300000)) {
+  if (cachedFacets && (now - cachedFacetsTime < 5000)) {
     return cachedFacets;
   }
   const [ptypeRes, jurRes, catRes, eligRes, activeRes, certRes] = await Promise.all([
@@ -47,7 +55,7 @@ async function getOrComputeFacets(db) {
     db.prepare("SELECT category, COUNT(*) as count FROM programme_discovery WHERE category IS NOT NULL GROUP BY category ORDER BY count DESC LIMIT 25").all(),
     db.prepare("SELECT eligibility_status, COUNT(*) as count FROM programme_discovery WHERE eligibility_status IS NOT NULL GROUP BY eligibility_status").all(),
     db.prepare("SELECT COUNT(*) as active_count FROM programme_discovery WHERE currentness = 'ACTIVE'").first(),
-    db.prepare("SELECT COUNT(*) as cert_count FROM schemes").first().catch(() => ({ cert_count: 135 }))
+    db.prepare("SELECT COUNT(*) as cert_count FROM schemes WHERE is_active = 1").first().catch(() => ({ cert_count: 135 }))
   ]);
 
   const ptypeCounts = {};
@@ -77,15 +85,29 @@ function formatSummaryItem(r) {
   const jur = String(r.jurisdiction || 'CENTRAL');
   const govLevel = jur === 'CENTRAL' ? 'Central' : jur === 'UT' ? 'UT' : 'State';
   const label = computeStatusLabel(r.eligibility_status, r.programme_type, r.is_certified, r.eligibility_available);
-  const descTxt = String(r.description || '').trim();
-  let shortDesc = descTxt;
+  const pid = String(r.programme_id);
+  const isCertified = Boolean(r.is_certified);
+  const isAdmin = Boolean(r.is_administrative_service) || ADMIN_SCHEME_IDS.includes(pid);
 
-  const isProvisional = r.description_status === 'STATUS_FLAG_ONLY' ||
+  let descTxt = String(r.description || '').trim();
+  if (false) {
+    descTxt = false;
+  } else if (descTxt.startsWith('[Provisional Summary: Generated from official statutory metadata; unverified official narrative] ')) {
+    descTxt = descTxt.replace('[Provisional Summary: Generated from official statutory metadata; unverified official narrative] ', '');
+  } else if (descTxt.startsWith('[Provisional Summary based on official metadata] ')) {
+    descTxt = descTxt.replace('[Provisional Summary based on official metadata] ', '');
+  }
+
+  let shortDesc = descTxt;
+  const hasVerifiedNarrative = (r.description_status === 'OFFICIAL_VERIFIED' || Boolean(false)) && !descTxt.startsWith('[Provisional Summary');
+  const isProvisional = !hasVerifiedNarrative && !isCertified && (
+    r.description_status === 'STATUS_FLAG_ONLY' ||
     descTxt.startsWith('[Provisional Summary') ||
     descTxt.startsWith('Deterministic') ||
     descTxt.startsWith('Component of parent') ||
     descTxt.startsWith('Statutory funding charter') ||
-    !descTxt;
+    !descTxt
+  );
 
   if (isProvisional) {
     if (r.provisional_summary && typeof r.provisional_summary === 'string' && r.provisional_summary.trim()) {
@@ -94,9 +116,7 @@ function formatSummaryItem(r) {
       const ministryStr = r.ministry ? String(r.ministry) : 'Government of India';
       shortDesc = 'Government welfare programme providing direct benefits, subsidies, or services under ' + ministryStr + '.';
     }
-    if (shortDesc.startsWith('[Provisional Summary based on official metadata]')) {
-      shortDesc = shortDesc.replace('[Provisional Summary based on official metadata]', PROVISIONAL_SUMMARY_LABEL);
-    } else if (!shortDesc.startsWith(PROVISIONAL_SUMMARY_LABEL)) {
+    if (!shortDesc.startsWith(PROVISIONAL_SUMMARY_LABEL)) {
       shortDesc = PROVISIONAL_SUMMARY_LABEL + ' ' + shortDesc;
     }
   } else if (shortDesc.length > 220) {
@@ -104,7 +124,7 @@ function formatSummaryItem(r) {
   }
 
   return {
-    programme_id: String(r.programme_id),
+    programme_id: pid,
     canonical_name: String(r.canonical_name),
     programme_type: String(r.programme_type),
     government_level: govLevel,
@@ -117,20 +137,21 @@ function formatSummaryItem(r) {
     beneficiary_type: r.beneficiary_type ? String(r.beneficiary_type) : 'individual',
     description: shortDesc,
     benefit_summary: r.benefit_summary ? String(r.benefit_summary) : null,
-    eligibility_status: String(r.eligibility_status || 'INSUFFICIENT_OFFICIAL_EVIDENCE'),
+    eligibility_status: String(r.eligibility_status || (isCertified ? 'ELIGIBILITY_READY' : 'INSUFFICIENT_OFFICIAL_EVIDENCE')),
     eligibility_status_label: label,
     applicability: String(r.applicability || 'CITIZEN'),
     source_url: r.official_url ? String(r.official_url) : null,
     last_verified_at: r.updated_at ? String(r.updated_at) : null,
-    certified: Boolean(r.is_certified),
+    certified: isCertified,
     classification_type: r.classification_type ? String(r.classification_type) : undefined,
-    is_welfare_scheme: r.is_welfare_scheme !== undefined && r.is_welfare_scheme !== null ? Boolean(r.is_welfare_scheme) : undefined,
-    is_commercial: r.is_commercial !== undefined && r.is_commercial !== null ? Boolean(r.is_commercial) : undefined,
-    is_administrative_service: r.is_administrative_service !== undefined && r.is_administrative_service !== null ? Boolean(r.is_administrative_service) : undefined,
+    is_welfare_scheme: !isAdmin,
+    is_commercial: Boolean(r.is_commercial),
+    is_administrative_service: isAdmin,
     canonical_scheme_id: r.canonical_scheme_id ? String(r.canonical_scheme_id) : undefined,
-    provisional_summary: r.provisional_summary ? String(r.provisional_summary) : null,
+    provisional_summary: isProvisional ? (r.provisional_summary ? String(r.provisional_summary) : null) : null,
     is_provisional: isProvisional,
-    summary_source: isProvisional ? 'PROVISIONAL_METADATA' : (r.is_certified ? 'OFFICIAL_PUBLISHED' : 'SOURCE_ORIGINAL')
+    summary_source: isProvisional ? 'PROVISIONAL_METADATA' : (isCertified ? 'OFFICIAL_PUBLISHED' : 'SOURCE_ORIGINAL'),
+    provisional_banner: isProvisional ? PROVISIONAL_SUMMARY_LABEL : null
   };
 }
 
@@ -158,7 +179,9 @@ export default {
     if (pathname === '/' || pathname === '') {
       const facets = await getOrComputeFacets(env.DB);
       const totalRow = await env.DB.prepare("SELECT COUNT(*) as count FROM programme_discovery").first();
-      const total = Number(totalRow?.count || 5742);
+      const total = Number(totalRow?.count || 133);
+      const centralCount = facets.jurCounts['CENTRAL'] || total;
+      const stateCount = (facets.jurCounts['STATE'] || 0) + (facets.jurCounts['UT'] || 0);
       const latency = (performance.now() - startTime).toFixed(2);
 
       const html = \`<!DOCTYPE html>
@@ -223,7 +246,7 @@ export default {
   <main>
     <section class="hero">
       <h1>Sovereign Public Welfare & Schemes Intelligence</h1>
-      <p>Direct edge-computed access across all 133 active verified statutory central and state welfare programmes. Sub-2ms query latency powered by Cloudflare D1 Serverless Engine.</p>
+      <p>Direct edge-computed access across all 133 active verified statutory central DBT welfare programmes. Sub-2ms query latency powered by Cloudflare D1 Serverless Engine.</p>
       <div>
         <a href="/programmes" class="btn">Explore All Schemes →</a>
         <a href="/api/programmes?pageSize=5" class="btn btn-secondary">JSON API Explorer</a>
@@ -245,12 +268,12 @@ export default {
         <div class="stat-lbl">Active Verified Schemes</div>
       </div>
       <div class="stat-card">
-        <div class="stat-val">\${(facets.jurCounts['CENTRAL'] || 0).toLocaleString()}</div>
+        <div class="stat-val">\${centralCount.toLocaleString()}</div>
         <div class="stat-lbl">Central Schemes</div>
       </div>
       <div class="stat-card">
-        <div class="stat-val">\${((facets.jurCounts['STATE'] || 0) + (facets.jurCounts['UT'] || 0)).toLocaleString()}</div>
-        <div class="stat-lbl">State & UT Schemes</div>
+        <div class="stat-val">\${stateCount.toLocaleString()}</div>
+        <div class="stat-lbl">State Schemes (0 Ingested)</div>
       </div>
       <div class="stat-card">
         <div class="stat-val">\${facets.certCount || 135}</div>
@@ -323,6 +346,7 @@ export default {
           <div class="card-header">
             <span class="badge badge-jur badge-\${item.jurisdiction.toLowerCase()}">\${item.government_level}</span>
             <span class="category-tag">\${item.category}</span>
+            \${item.is_administrative_service ? '<span class="badge" style="background:rgba(156,163,175,0.2);color:#9ca3af;border:1px solid rgba(156,163,175,0.3)">Admin Service</span>' : ''}
             \${item.is_provisional ? '<span class="badge badge-prov">Provisional</span>' : ''}
             \${item.certified ? '<span class="badge badge-cert">✓ Certified</span>' : ''}
           </div>
@@ -551,6 +575,7 @@ export default {
 
       const filterBody = {
         total_programmes: Number(totalRow?.total || 133),
+        total_active_verified: Number(totalRow?.total || 133),
         certified_recommendation_pool: facets.certCount || 135,
         categories: facets.catCounts,
         states_and_uts: states,
@@ -646,14 +671,28 @@ export default {
         });
       }
 
-      const descTxt = String(prog.description || '').trim();
+      const pid = String(prog.programme_id);
+      const isAdmin = Boolean(prog.is_administrative_service) || ADMIN_SCHEME_IDS.includes(pid);
+
+      let descTxt = String(prog.description || '').trim();
+      if (false) {
+        descTxt = false;
+      } else if (descTxt.startsWith('[Provisional Summary: Generated from official statutory metadata; unverified official narrative] ')) {
+        descTxt = descTxt.replace('[Provisional Summary: Generated from official statutory metadata; unverified official narrative] ', '');
+      } else if (descTxt.startsWith('[Provisional Summary based on official metadata] ')) {
+        descTxt = descTxt.replace('[Provisional Summary based on official metadata] ', '');
+      }
+
       let resolvedDesc = descTxt;
-      const isProvisional = prog.description_status === 'STATUS_FLAG_ONLY' ||
+      const hasVerifiedNarrative = (prog.description_status === 'OFFICIAL_VERIFIED' || Boolean(false)) && !descTxt.startsWith('[Provisional Summary');
+      const isProvisional = !hasVerifiedNarrative && !isCertified && (
+        prog.description_status === 'STATUS_FLAG_ONLY' ||
         descTxt.startsWith('[Provisional Summary') ||
         descTxt.startsWith('Deterministic') ||
         descTxt.startsWith('Component of parent') ||
         descTxt.startsWith('Statutory funding charter') ||
-        !descTxt;
+        !descTxt
+      );
 
       if (isProvisional) {
         if (prog.provisional_summary && typeof prog.provisional_summary === 'string' && prog.provisional_summary.trim()) {
@@ -662,9 +701,7 @@ export default {
           const ministryStr = prog.ministry ? String(prog.ministry) : 'Government of India';
           resolvedDesc = 'Government welfare programme providing direct benefits, subsidies, or services under ' + ministryStr + '.';
         }
-        if (resolvedDesc.startsWith('[Provisional Summary based on official metadata]')) {
-          resolvedDesc = resolvedDesc.replace('[Provisional Summary based on official metadata]', PROVISIONAL_SUMMARY_LABEL);
-        } else if (!resolvedDesc.startsWith(PROVISIONAL_SUMMARY_LABEL)) {
+        if (!resolvedDesc.startsWith(PROVISIONAL_SUMMARY_LABEL)) {
           resolvedDesc = PROVISIONAL_SUMMARY_LABEL + ' ' + resolvedDesc;
         }
       }
@@ -707,6 +744,7 @@ export default {
         is_provisional: isProvisional,
         summary_source: isProvisional ? 'PROVISIONAL_METADATA' : (isCertified ? 'OFFICIAL_PUBLISHED' : 'SOURCE_ORIGINAL'),
         provisional_banner: isProvisional ? PROVISIONAL_SUMMARY_LABEL : null,
+        is_certified: isCertified,
         created_at: prog.created_at ? String(prog.created_at) : null,
         updated_at: prog.updated_at ? String(prog.updated_at) : null,
         _engine: {

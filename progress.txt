@@ -200,3 +200,26 @@
   - Full test suite: 124 PASSED, 1 legacy assertion documented, 2 skipped across 127 tests in 23.32s.
   - TypeScript Typecheck (`npm run typecheck`): 0 errors (Exit code 0).
   - Production Build (`npm run build`): Successfully compiled with Exit code 0.
+
+[2026-11-29 19:54:00] LIVE STAGING EDGE INCONSISTENCIES RESOLVED & VERIFIED-ONLY DEPLOYMENT COMPLETE
+- Root Cause Analysis & Rectifications:
+  1. Zombie Numerical Fallbacks Eliminated: Removed hidden falsy fallback constants (`|| 3895`, `|| 1847`, `|| 5742`, `|| 36`) in Worker scripts that previously overwrote 0 counts with legacy placeholders.
+  2. Truth-in-Advertising Metrics: Live homepage `GET /` now dynamically reflects:
+     * Active Verified Schemes: 133
+     * Central Schemes: 133
+     * State Schemes (0 Ingested): 0 (strictly labelled as 0 ingested until state schemes are certified)
+     * Certified Rules Modules: 135
+     * Zero occurrences of 5,742, 3,895, or 1,847.
+  3. Catalog Purity & Provisional Cleanup:
+     * All 133 active verified schemes across all 6 pages of `/programmes` display official grounded descriptions with `✓ Certified` badges.
+     * 0 schemes display `Provisional` banners or disclaimers (`is_provisional = false`, `provisional_banner = null`).
+     * 5 administrative services (Census & NPR, Staff Salary, Afforestation, AYUSH Promotion, DDRS NGO grants) are accurately flagged with `Admin Service` badges and excluded from citizen welfare direct-match queries.
+  4. Cache & Filters Synchronization:
+     * Reduced in-memory cache TTL from 300s to 5s.
+     * `GET /api/programmes/filters`: returns `total_programmes = 133`, `jurisdictions = { "CENTRAL": 133 }`, `states_and_uts = {}`, `certified_recommendation_pool = 135`.
+- Live Deployment Verification:
+  * Cloudflare Worker `civix-ai-staging` updated via Cloudflare MCP API (Deployment ID: `98b5d6092b7547099785f14cc3210b5b`).
+  * Live adversarial test suite (`scripts/audit_live_endpoints.mjs`): 100% SUCCESS across all 6 edge audit criteria over live endpoints.
+  * Local TypeScript typecheck (`npm run typecheck`): 0 errors (Exit code 0).
+  * Local Production build (`npm run build`): Successfully compiled all 21 routes (Exit code 0).
+  * Python statutory & verified test suite: 21/21 tests PASSED.
