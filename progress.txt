@@ -111,3 +111,22 @@
   * 100% Bit-for-Bit Parity confirmed across Local D1 (civix_d1.db), Test D1 (test_d1.db), and Master SQLite (civix.db).
   * Executed `scripts/test_adversarial_d1_purification.py`: 22/22 PASSED on civix_d1.db and civix.db.
   * Documented remote Cloudflare D1 sync commands with CLOUDFLARE_API_TOKEN.
+
+[2026-11-29 17:50:00] WAVE 1: VOICE-FIRST WISPR FLOW DISCOVERY EXPERIENCE IMPLEMENTED & VERIFIED
+- Objective: Transform CivixAI into a voice-first discovery platform adhering to Wispr Flow operating model.
+- Strict Constraints: No rebuild, no competing STT engine, no fake mic activation, preserve existing DB & routes.
+- Pre-Implementation Audit Resolutions:
+  1. 5,046 Schemes vs 135 Detailed Schemes: Explicitly distinguished discovery catalog (5,046 citizen welfare records) from certified statutory-rule schemes (135 schemes with detailed rules, benefits, and required documents).
+  2. Legacy Test Assertion Diagnosis: Investigated `tests/test_content_cleansing_audit.py` line 114; confirmed Phase 12.1 correctly renamed internal status from 'PURIFIED' to 'STATUS_FLAG_ONLY' for 3,860 discovery metadata records to maintain honest source attribution.
+  3. TypeScript Clean Run: Executed `npm run typecheck` (`tsc --noEmit`), exiting with code 0 (0 errors).
+  4. D1 Hash Parity Clarification: Documented that SHA-256 bit-for-bit parity applies across local SQLite master and local D1 replicas; remote Cloudflare D1 environment syncs via Wrangler migrations.
+- Components Built & Integrated:
+  1. `src/components/voice/WisprFlowComposer.tsx`: Standard HTML textarea, focus-ready for Wispr Flow Android 13+ floating bubble, review/edit before submit, sample prompt chips for UP farmers, students, pensioners, and vendors.
+  2. `src/components/voice/WisprFlowGuideModal.tsx`: Step-by-step setup guide detailing Android 13+, permissions (Mic, Overlay, Accessibility), language selection (Hindi/Hinglish/English), and strict privacy guarantee (zero Aadhaar/OTP requests).
+  3. `src/components/voice/ReadAloudButton.tsx`: Browser SpeechSynthesis read-aloud component supporting hi-IN and en-IN, with play, pause, and stop controls, graceful fallback, and zero automatic playing of sensitive profile data.
+  4. `src/components/landing/HeroSection.tsx`: Integrated WisprFlowComposer prominently on the home hero while preserving questionnaire and catalog navigation.
+  5. `src/components/Chatbot.tsx`: Replaced single-line input with WisprFlow-ready textarea, added ReadAloudButton on bot responses, and wired `civix:open-voice-chat` event handler.
+  6. `src/components/RecommendationCard.tsx`: Integrated ReadAloudButton for each recommended scheme card.
+- Verification & Test Proof:
+  - Created `tests/test_wave1_voice_first_experience.py`: 5/5 PASSED in 0.80s.
+  - Next.js Production Build (`npm run build`): Successfully compiled all static & dynamic routes in 24.3s with exit code 0.

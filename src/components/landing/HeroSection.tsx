@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, PlayCircle } from 'lucide-react';
+import { ArrowRight, PlayCircle, ShieldCheck } from 'lucide-react';
 import Magnetic from '../Magnetic';
+import { WisprFlowComposer } from '@/components/voice/WisprFlowComposer';
 
 export function HeroSection() {
   const heroImage = {
@@ -30,34 +31,40 @@ export function HeroSection() {
             </h1>
 
             <p className="max-w-xl mx-auto lg:mx-0 text-base sm:text-lg text-slate-300 leading-relaxed">
-              Answer a few simple questions. CivixAI checks your information against verified official government rules to find your eligible benefits, subsidies, and loans.
+              बोलकर खोजें या फॉर्म भरें। CivixAI आपके विवरण को प्रमाणित सरकारी नियमों से मिलाकर पात्र योजनाओं, आवश्यक दस्तावेजों और आधिकारिक प्रक्रियाओं की पारदर्शी जानकारी देता है।
             </p>
 
-            <div className="pt-2 flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-              <Magnetic>
+            {/* Voice-First Wispr Flow Discovery Composer */}
+            <div className="pt-1">
+              <WisprFlowComposer />
+            </div>
+
+            <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start items-center">
+              <span className="text-xs text-slate-400 font-medium">या चरण-दर-चरण फॉर्म भरें:</span>
+              <div className="flex gap-2">
                 <Button
-                  className="h-13 px-8 text-base bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/30 transition-all font-semibold rounded-xl"
+                  size="sm"
+                  variant="outline"
+                  className="h-9 px-4 text-xs bg-white/5 border-white/10 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg font-medium"
                   asChild
                 >
                   <Link href="/check-eligibility">
-                    Check Eligibility
-                    <ArrowRight className="ml-2 w-5 h-5" />
+                    Eligibility Questionnaire
+                    <ArrowRight className="ml-1.5 w-3.5 h-3.5" />
                   </Link>
                 </Button>
-              </Magnetic>
 
-              <Magnetic>
                 <Button
-                  className="h-13 px-8 text-base bg-white/5 border-white/10 text-white hover:bg-white/10 hover:text-white backdrop-blur-md rounded-xl font-semibold"
-                  variant="outline"
+                  size="sm"
+                  variant="ghost"
+                  className="h-9 px-3 text-xs text-slate-400 hover:text-blue-400 rounded-lg"
                   asChild
                 >
                   <Link href="/programmes">
-                    <PlayCircle className="mr-2 w-5 h-5 text-blue-400" />
-                    Browse All Schemes
+                    Browse All 5,000+ Schemes
                   </Link>
                 </Button>
-              </Magnetic>
+              </div>
             </div>
           </div>
 

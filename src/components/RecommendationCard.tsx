@@ -1,6 +1,7 @@
 import { Award, CheckCircle, FileText, Landmark, HelpingHand } from 'lucide-react';
 import type { RecommendedScheme } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
+import { ReadAloudButton } from '@/components/voice/ReadAloudButton';
 import {
   Card,
   CardContent,
@@ -59,6 +60,12 @@ export function RecommendationCard({ scheme, priorityIndex }: RecommendationCard
                       {scheme.name}
                   </CardTitle>
                   <CardDescription className="mt-1">{scheme.description}</CardDescription>
+                  <div className="mt-2">
+                    <ReadAloudButton
+                      text={`${scheme.name}. ${scheme.description}. Estimated Benefit: ${scheme.estimatedBenefit}`}
+                      size="sm"
+                    />
+                  </div>
               </div>
               <Badge variant={priority.badgeVariant}>{priority.label}</Badge>
           </div>
