@@ -121,7 +121,11 @@ class RecommendationResponse(BaseModel):
 
 
 from contextlib import asynccontextmanager
-from prometheus_fastapi_instrumentator import Instrumentator
+try:
+    from prometheus_fastapi_instrumentator import Instrumentator
+    HAS_INSTRUMENTATOR = True
+except ImportError:
+    HAS_INSTRUMENTATOR = False
 
 # ── Lifespan Context Manager (replaces deprecated on_event) ───────────────────
 @asynccontextmanager
@@ -146,7 +150,8 @@ app.add_middleware(
 )
 
 # Initialize Prometheus instrumentation
-Instrumentator().instrument(app).expose(app)
+if HAS_INSTRUMENTATOR:
+    Instrumentator().instrument(app).expose(app)
 
 # ── Mount Core v1 Standardized & Admin Routers ─────────────────────────────────
 from services.ml_api.routes import v1_router, admin_router, rag_router, programmes_router

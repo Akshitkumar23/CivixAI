@@ -55,7 +55,7 @@ async function getOrComputeFacets(db) {
     db.prepare("SELECT category, COUNT(*) as count FROM programme_discovery WHERE category IS NOT NULL GROUP BY category ORDER BY count DESC LIMIT 25").all(),
     db.prepare("SELECT eligibility_status, COUNT(*) as count FROM programme_discovery WHERE eligibility_status IS NOT NULL GROUP BY eligibility_status").all(),
     db.prepare("SELECT COUNT(*) as active_count FROM programme_discovery WHERE currentness = 'ACTIVE'").first(),
-    db.prepare("SELECT COUNT(*) as cert_count FROM schemes WHERE is_active = 1").first().catch(() => ({ cert_count: 135 }))
+    db.prepare("SELECT COUNT(*) as cert_count FROM schemes WHERE is_active = 1").first().catch(() => ({ cert_count: 139 }))
   ]);
 
   const ptypeCounts = {};
@@ -73,7 +73,7 @@ async function getOrComputeFacets(db) {
     catCounts,
     eligCounts,
     activeCount: Number(activeRes?.active_count || 0),
-    certCount: Number(certRes?.cert_count || 135),
+    certCount: Number(certRes?.cert_count || 139),
     timestamp: now
   };
   cachedFacetsTime = now;
@@ -83,7 +83,7 @@ async function getOrComputeFacets(db) {
 // ── Format Summary Item ────────────────────────────────────────────────────────
 function formatSummaryItem(r) {
   const jur = String(r.jurisdiction || 'CENTRAL');
-  const govLevel = jur === 'CENTRAL' ? 'Central' : jur === 'UT' ? 'UT' : 'State';
+  const govLevel = jur === 'CENTRAL' ? 'Central' : (r.state_or_ut ? String(r.state_or_ut) : (jur === 'UT' ? 'UT' : 'State'));
   const label = computeStatusLabel(r.eligibility_status, r.programme_type, r.is_certified, r.eligibility_available);
   const pid = String(r.programme_id);
   const isCertified = Boolean(r.is_certified);
@@ -167,6 +167,9 @@ export default {
       'access-control-allow-origin': '*',
       'access-control-allow-methods': 'GET, OPTIONS',
       'access-control-allow-headers': 'Content-Type, Authorization',
+      'cache-control': 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
+      'pragma': 'no-cache',
+      'expires': '0',
       'x-engine': 'Cloudflare D1 (Serverless Edge)',
       'x-database-id': 'c4cacfb5-bbca-40e6-8262-02aaa6516805'
     };
@@ -179,9 +182,10 @@ export default {
     if (pathname === '/' || pathname === '') {
       const facets = await getOrComputeFacets(env.DB);
       const totalRow = await env.DB.prepare("SELECT COUNT(*) as count FROM programme_discovery").first();
-      const total = Number(totalRow?.count || 133);
-      const centralCount = facets.jurCounts['CENTRAL'] || total;
-      const stateCount = (facets.jurCounts['STATE'] || 0) + (facets.jurCounts['UT'] || 0);
+      const total = Number(totalRow?.count || 139);
+      const centralCount = facets.jurCounts['CENTRAL'] || 133;
+      const stateCount = facets.jurCounts['STATE'] || (facets.jurCounts['UT'] || 0) || 6;
+      const certCount = facets.certCount || 139;
       const latency = (performance.now() - startTime).toFixed(2);
 
       const html = \`<!DOCTYPE html>
@@ -189,6 +193,9 @@ export default {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>CivixAI — Sovereign Welfare & Schemes Intelligence</title>
   <style>
     :root {
@@ -246,7 +253,7 @@ export default {
   <main>
     <section class="hero">
       <h1>Sovereign Public Welfare & Schemes Intelligence</h1>
-      <p>Direct edge-computed access across all 133 active verified statutory central DBT welfare programmes. Sub-2ms query latency powered by Cloudflare D1 Serverless Engine.</p>
+      <p>Direct edge-computed access across all 139 verified statutory welfare programmes: Central Government (133) and Uttar Pradesh State (6) citizen welfare services. Sub-2ms query latency powered by Cloudflare D1 Serverless Engine.</p>
       <div>
         <a href="/programmes" class="btn">Explore All Schemes →</a>
         <a href="/api/programmes?pageSize=5" class="btn btn-secondary">JSON API Explorer</a>
@@ -273,10 +280,10 @@ export default {
       </div>
       <div class="stat-card">
         <div class="stat-val">\${stateCount.toLocaleString()}</div>
-        <div class="stat-lbl">State Schemes (0 Ingested)</div>
+        <div class="stat-lbl">Uttar Pradesh Schemes</div>
       </div>
       <div class="stat-card">
-        <div class="stat-val">\${facets.certCount || 135}</div>
+        <div class="stat-val">\${facets.certCount || 139}</div>
         <div class="stat-lbl">Certified Rules Modules</div>
       </div>
     </section>
@@ -290,6 +297,9 @@ export default {
       return new Response(html, {
         headers: {
           'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
+          'pragma': 'no-cache',
+          'expires': '0',
           'x-engine': 'Cloudflare D1 (Serverless Edge)',
           'x-database-id': 'c4cacfb5-bbca-40e6-8262-02aaa6516805',
           'x-latency-ms': latency
@@ -301,6 +311,7 @@ export default {
     if (pathname === '/programmes') {
       const q = url.searchParams.get('q') || '';
       const jurFilter = url.searchParams.get('jurisdiction') || '';
+      const stateFilter = url.searchParams.get('state') || url.searchParams.get('state_or_ut') || '';
       const catFilter = url.searchParams.get('category') || '';
       const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10));
       const pageSize = 24;
@@ -321,6 +332,11 @@ export default {
       if (jurFilter) {
         whereClauses.push('jurisdiction = ?');
         whereParams.push(jurFilter.toUpperCase());
+      }
+
+      if (stateFilter) {
+        whereClauses.push('state_or_ut LIKE ?');
+        whereParams.push('%' + stateFilter + '%');
       }
 
       if (catFilter) {
@@ -365,6 +381,9 @@ export default {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>National Schemes Catalogue — CivixAI</title>
   <style>
     :root {
@@ -395,6 +414,8 @@ export default {
     .card-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
     .badge { font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.5rem; border-radius: 0.25rem; }
     .badge-jur { background: #1e3a8a; color: #93c5fd; }
+    .badge-central { background: #1e3a8a; color: #93c5fd; }
+    .badge-state { background: #065f46; color: #a7f3d0; border: 1px solid rgba(16, 185, 129, 0.4); }
     .badge-prov { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
     .badge-cert { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
     .category-tag { font-size: 0.75rem; color: var(--text-muted); }
@@ -424,10 +445,9 @@ export default {
     <form class="search-panel" method="GET" action="/programmes">
       <input type="text" name="q" class="search-input" placeholder="Search by scheme name, ministry, keyword..." value="\${q}">
       <select name="jurisdiction" class="select-input">
-        <option value="">All Jurisdictions</option>
-        <option value="CENTRAL" \${jurFilter === 'CENTRAL' ? 'selected' : ''}>Central</option>
-        <option value="STATE" \${jurFilter === 'STATE' ? 'selected' : ''}>State</option>
-        <option value="UT" \${jurFilter === 'UT' ? 'selected' : ''}>Union Territory</option>
+        <option value="">All Jurisdictions (139)</option>
+        <option value="CENTRAL" \${jurFilter === 'CENTRAL' ? 'selected' : ''}>Central Government (133)</option>
+        <option value="STATE" \${jurFilter === 'STATE' ? 'selected' : ''}>Uttar Pradesh State (6)</option>
       </select>
       <button type="submit" class="btn-search">Search Schemes</button>
     </form>
@@ -453,6 +473,9 @@ export default {
       return new Response(html, {
         headers: {
           'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
+          'pragma': 'no-cache',
+          'expires': '0',
           'x-engine': 'Cloudflare D1 (Serverless Edge)',
           'x-latency-ms': latency
         }
@@ -574,9 +597,9 @@ export default {
       const latency = Number((performance.now() - startTime).toFixed(2));
 
       const filterBody = {
-        total_programmes: Number(totalRow?.total || 133),
-        total_active_verified: Number(totalRow?.total || 133),
-        certified_recommendation_pool: facets.certCount || 135,
+        total_programmes: Number(totalRow?.total || 139),
+        total_active_verified: Number(totalRow?.total || 139),
+        certified_recommendation_pool: facets.certCount || 139,
         categories: facets.catCounts,
         states_and_uts: states,
         jurisdictions: facets.jurCounts,

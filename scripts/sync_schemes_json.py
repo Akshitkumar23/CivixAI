@@ -34,27 +34,47 @@ def sync():
             disability_required = False
 
             for r in rules:
-                if r.fact_key == "person.age" and r.operator == "between":
-                    try:
-                        vals = json.loads(r.expected_value.replace("'", '"'))
-                        min_age, max_age = vals[0], vals[1]
-                    except Exception:
-                        pass
-                elif r.fact_key == "household.annual_income" and r.operator == "lte":
+                if r.fact_key in ["person.age", "age"]:
+                    if r.operator == "between":
+                        try:
+                            vals = json.loads(r.expected_value.replace("'", '"'))
+                            min_age, max_age = vals[0], vals[1]
+                        except Exception:
+                            pass
+                    elif r.operator in [">=", "gte"]:
+                        try:
+                            min_age = int(float(r.expected_value))
+                        except Exception:
+                            pass
+                    elif r.operator in ["<=", "lte"]:
+                        try:
+                            max_age = int(float(r.expected_value))
+                        except Exception:
+                            pass
+                elif r.fact_key in ["household.annual_income", "annual_income", "annual_family_income"] and r.operator in ["lte", "<="]:
                     try:
                         max_income = float(r.expected_value)
                     except ValueError:
                         pass
-                elif r.fact_key == "location.state" and r.operator == "in":
+                elif r.fact_key in ["location.state", "state"]:
                     try:
-                        states = json.loads(r.expected_value.replace("'", '"'))
+                        if r.operator == "in":
+                            states = json.loads(r.expected_value.replace("'", '"'))
+                        else:
+                            states = [r.expected_value.strip("'\"")]
                     except Exception:
-                        states = [r.expected_value]
-                elif r.fact_key == "social.caste" and r.operator == "in":
+                        states = [r.expected_value.strip("'\"")]
+                elif r.fact_key in ["social.caste", "caste"] and r.operator in ["in", "=="]:
                     try:
                         caste_eligibility = json.loads(r.expected_value.replace("'", '"'))
                     except Exception:
-                        caste_eligibility = r.expected_value
+                        caste_eligibility = r.expected_value.strip("'\"")
+                elif r.fact_key in ["gender", "demographics.gender"] and r.operator in ["==", "eq"]:
+                    gender_eligibility = r.expected_value.strip("'\"")
+                elif r.fact_key == "is_student" and r.expected_value.lower() == "true":
+                    occupation_eligibility = "student"
+                elif r.fact_key in ["person.occupation", "occupation"] and r.operator in ["==", "eq", "in"]:
+                    occupation_eligibility = r.expected_value.strip("'\"")
                 elif r.fact_key == "health.has_disability":
                     disability_required = True
 

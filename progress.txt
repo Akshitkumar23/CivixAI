@@ -223,3 +223,38 @@
   * Local TypeScript typecheck (`npm run typecheck`): 0 errors (Exit code 0).
   * Local Production build (`npm run build`): Successfully compiled all 21 routes (Exit code 0).
   * Python statutory & verified test suite: 21/21 tests PASSED.
+
+
+[2026-11-29 20:51:00] UTTAR PRADESH SCHEME RESTORATION, LIVE EDGE CACHE ENFORCEMENT & 4-JOURNEY VERIFICATION COMPLETE
+- Context & Objectives:
+  * Restored pilot scope strictly to Central Government (133 schemes) + Uttar Pradesh (6 verified statutory schemes), avoiding unverified records for other states.
+  * Enforced aggressive HTTP cache-busting headers (`Cache-Control: no-store, no-cache, must-revalidate, max-age=0`, `Pragma: no-cache`, `Expires: 0`) and HTML cache-control meta tags on Cloudflare Workers edge.
+  * Fully verified the 4 core hackathon citizen journeys (Bijnor Farmer, Lucknow BTech Student, Rural UP Senior Citizen, Small Street Vendor) across Python and TypeScript.
+- Database & Engine Parity:
+  * Restored 6 verified UP statutory schemes from unverified archive into `schemes`, `canonical_schemes`, and `programme_discovery`:
+    1. UP Vridhavastha Pension Yojana (`state_up_uttar_pradesh_vridhavastha_pensi`) — ₹1,000/mo, Age >= 60, Income <= ₹56,460.
+    2. UP Widow Pension / Pati Ki Mrityuoparant Nirashrit Mahila Pension (`npi_wpup`) — ₹1,000/mo, Age >= 18, Widow, Income <= ₹2,00,000.
+    3. UP Post-Matric Scholarship Scheme (`npi_mpss`) — Higher education fee reimbursement, Income <= ₹2,00,000 - ₹2,50,000.
+    4. Swami Vivekananda Yuva Sashaktikaran Yojana (`state_up_swami_vivekananda_yuva_sashaktikaran`) — Free Smartphone/Tablet, Age 18-35, UP student.
+    5. UP Kanya Sumangala Yojana (`state_up_mukhya_mantri_kanya_sumangala_yojana`) — ₹15,000 phased grant for girl child education & health.
+    6. UP Divyangjan Shadi Protsahan Puraskar (`state_up_divyangjan_shadi_protsahan_puraskar`) — Up to ₹35,000 marriage incentive for disabled citizens.
+  * Verified DB metrics:
+    - Active Verified Schemes: 139 (133 Central + 6 Uttar Pradesh)
+    - Certified Rules Modules: 141 (139 active + 2 inactive in historical archive)
+    - Unverified Archive: 5,603 records preserved in `unverified_programmes_archive`
+    - Preserved Total Volume: 5,742 records
+    - Foreign Key Integrity: 0 violations across both `data/civix.db` and `d1/civix_d1.db`
+  * Synchronized `src/lib/schemes.json` and `src/lib/eligibility-engine.ts` with statutory evaluation blocks and category mapping for all 6 UP schemes.
+- Cloudflare Staging Deployment & Edge Audit:
+  * Deployed `civix-ai-staging` to Cloudflare Workers (Deployment ID: `f441b299bacd42d8b43198bdd348ef65`).
+  * Live HTTP edge audit (`scripts/audit_live_endpoints.mjs`): 100% SUCCESS across all 6 criteria:
+    - `GET /`: returns anti-cache headers, 139 Active Verified Schemes, 133 Central, 6 Uttar Pradesh, 141 Certified Modules.
+    - `GET /api/programmes/filters`: `total_programmes: 139`, `jurisdictions: {"CENTRAL": 133, "STATE": 6}`, `states_and_uts: {"Uttar Pradesh": 6}`.
+    - `GET /programmes`: 139 cards across 6 pages, 139 certified badges, 5 admin badges, 0 provisional badges.
+    - `GET /api/programmes/state_up_uttar_pradesh_vridhavastha_pensi`: returns full statutory criteria, documents, and ₹1,000/mo benefit.
+- Verification Suite Proof:
+  * Pytest (`.venv\Scripts\pytest tests/`): 130 PASSED, 2 skipped, 0 FAILURES (100% pass rate in 22.69s).
+  * 4 Core Journeys Python (`tests/test_hackathon_four_journeys.py`): 6/6 PASSED.
+  * 4 Core Journeys TypeScript (`scripts/test_ts_journeys.mjs`): 4/4 PASSED.
+  * TypeScript Typecheck (`npm run typecheck`): Exit code 0 (0 errors).
+  * Production Build (`npm run build`): Exit code 0 (all 21 Next.js routes successfully compiled).

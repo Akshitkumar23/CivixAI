@@ -284,7 +284,128 @@ export function evaluateSchemeStatutory(
     }
   }
 
-  // 8. Disability Check
+  // 8. Uttar Pradesh Flagship Schemes Statutory Evaluation
+  // A. UP Vridhavastha Pension Yojana
+  const isUpOldAgePension = scheme.id === 'state_up_uttar_pradesh_vridhavastha_pensi' || schemeNameLower.includes('vridhavastha pension');
+  if (isUpOldAgePension) {
+    if (userState !== 'Uttar Pradesh') {
+      unmet.push('यह योजना केवल उत्तर प्रदेश के स्थायी निवासियों के लिए है');
+    } else {
+      matched.push('उत्तर प्रदेश स्थायी निवासी (पात्र)');
+    }
+
+    if (userAge !== undefined) {
+      if (userAge >= 60) {
+        matched.push(`आयु: ${userAge} वर्ष (60 वर्ष या अधिक - पात्र)`);
+      } else {
+        unmet.push(`आयु ${userAge} वर्ष है (न्यूनतम 60 वर्ष आवश्यक)`);
+      }
+    }
+
+    if (userIncome !== undefined) {
+      const upPovertyLine = profile.isUrban ? 56460 : 46080;
+      if (userIncome <= upPovertyLine) {
+        matched.push(`आय: ₹${userIncome.toLocaleString('en-IN')} (गरीबी रेखा सीमा ₹${upPovertyLine.toLocaleString('en-IN')} के अंतर्गत)`);
+      } else {
+        unmet.push(`आय ₹${userIncome.toLocaleString('en-IN')} है (अधिकतम गरीबी रेखा सीमा ₹${upPovertyLine.toLocaleString('en-IN')} से अधिक)`);
+      }
+    }
+
+    if (profile.hasOtherPension === true) {
+      unmet.push('संवैधानिक नियम: आवेदक किसी अन्य सरकारी पेंशन का लाभार्थी नहीं होना चाहिए');
+    } else if (profile.hasOtherPension === false) {
+      matched.push('अन्य सरकारी पेंशन प्राप्त नहीं कर रहे हैं (पात्र)');
+    } else {
+      unknown.push('अन्य सरकारी पेंशन न प्राप्त करने की स्व-घोषणा आवश्यक');
+    }
+  }
+
+  // B. UP Post-Matric Scholarship Scheme
+  const isUpScholarship = scheme.id === 'npi_mpss' || schemeNameLower.includes('post-matric scholarship scheme - uttar pradesh');
+  if (isUpScholarship) {
+    if (userState !== 'Uttar Pradesh') {
+      unmet.push('यह छात्रवृत्ति केवल उत्तर प्रदेश में अध्ययनरत छात्रों के लिए है');
+    } else {
+      matched.push('उत्तर प्रदेश निवासी छात्र (पात्र)');
+    }
+
+    const isStudent = userOccupation.includes('student') || userOccupation.includes('padhai') || profile.isStudent === true;
+    if (isStudent) {
+      matched.push('पोस्ट-मैट्रिक / उच्च शिक्षा (कक्षा 11, 12, स्नातक, बीटेक, डिप्लोमा) में नामांकित छात्र');
+    } else if (userOccupation) {
+      unmet.push('यह योजना केवल उत्तर प्रदेश के पोस्ट-मैट्रिक छात्रों के लिए है');
+    } else {
+      unknown.push('पोस्ट-मैट्रिक पाठ्यक्रम में नियमित नामांकन की पुष्टि आवश्यक');
+    }
+
+    if (userIncome !== undefined) {
+      const maxSchIncome = (userCaste.includes('sc') || userCaste.includes('st')) ? 250000 : 200000;
+      if (userIncome <= maxSchIncome) {
+        matched.push(`पारिवारिक आय: ₹${userIncome.toLocaleString('en-IN')} (सीमा ₹${maxSchIncome.toLocaleString('en-IN')} के अंतर्गत)`);
+      } else {
+        unmet.push(`पारिवारिक आय ₹${userIncome.toLocaleString('en-IN')} है (अधिकतम सीमा ₹${maxSchIncome.toLocaleString('en-IN')})`);
+      }
+    }
+  }
+
+  // C. Swami Vivekananda Yuva Sashaktikaran Yojana (DigiShakti Free Smartphone/Tablet)
+  const isDigiShakti = scheme.id === 'state_up_swami_vivekananda_yuva_sashaktikaran' || schemeNameLower.includes('swami vivekananda') || schemeNameLower.includes('digishakti');
+  if (isDigiShakti) {
+    if (userState !== 'Uttar Pradesh') {
+      unmet.push('यह योजना उत्तर प्रदेश के तकनीकी एवं उच्च शिक्षण संस्थानों के छात्रों हेतु है');
+    } else {
+      matched.push('उत्तर प्रदेश उच्च/तकनीकी शिक्षण संस्थान छात्र');
+    }
+
+    if (userAge !== undefined) {
+      if (userAge >= 18 && userAge <= 35) {
+        matched.push(`आयु: ${userAge} वर्ष (स्वीकृत युवा आयु सीमा 18-35 वर्ष)`);
+      } else {
+        unmet.push(`आयु ${userAge} वर्ष है (स्वीकृत सीमा 18-35 वर्ष)`);
+      }
+    }
+
+    const isStudent = userOccupation.includes('student') || userOccupation.includes('padhai') || profile.isStudent === true;
+    if (isStudent) {
+      matched.push('डिग्री/डिप्लोमा/तकनीकी पाठ्यक्रम (जैसे बीटेक, आईटीआई, पॉलिटेक्निक, स्नातक) में नामांकित');
+    } else {
+      unknown.push('उत्तर प्रदेश के मान्यता प्राप्त विश्वविद्यालय/संस्थान में नियमित अध्ययन का विवरण आवश्यक');
+    }
+  }
+
+  // D. UP Widow Pension (Pati Ki Mrityuoparant Nirashrit Mahila Pension)
+  const isUpWidowPension = scheme.id === 'npi_wpup' || schemeNameLower.includes('widow pension - uttar pradesh');
+  if (isUpWidowPension) {
+    if (userState !== 'Uttar Pradesh') {
+      unmet.push('यह योजना केवल उत्तर प्रदेश की स्थायी निवासी महिलाओं के लिए है');
+    } else {
+      matched.push('उत्तर प्रदेश स्थायी निवासी');
+    }
+
+    if (userGender && userGender !== 'female' && userGender !== 'mahila' && userGender !== 'woman') {
+      unmet.push('यह योजना केवल निराश्रित महिलाओं के लिए है');
+    } else if (userGender) {
+      matched.push('महिला आवेदक (पात्र)');
+    }
+
+    if (profile.maritalStatus === 'widow' || profile.isWidow === true) {
+      matched.push('पति की मृत्यु उपरांत निराश्रित महिला (पात्र)');
+    } else if (profile.maritalStatus) {
+      unmet.push('यह योजना केवल पति की मृत्यु के उपरांत निराश्रित विधवा महिलाओं हेतु है');
+    } else {
+      unknown.push('पति का मृत्यु प्रमाण पत्र एवं निराश्रित स्थिति की पुष्टि आवश्यक');
+    }
+
+    if (userIncome !== undefined) {
+      if (userIncome <= 200000) {
+        matched.push(`पारिवारिक आय: ₹${userIncome.toLocaleString('en-IN')} (सीमा ₹2,00,000 के अंतर्गत)`);
+      } else {
+        unmet.push(`वार्षिक आय ₹${userIncome.toLocaleString('en-IN')} है (अधिकतम सीमा ₹2,00,000)`);
+      }
+    }
+  }
+
+  // 9. Disability Check
   if (crit.disabilityRequired === true) {
     if (userDisability === undefined) {
       unknown.push('दिव्यांगता प्रमाणपत्र (Disability Certificate) पुष्टि आवश्यक');
@@ -349,16 +470,16 @@ export function evaluateAllStatutorySchemes(
       const occ = ((s.eligibility || {}).occupationEligibility || '').toLowerCase();
 
       if (filterLower.includes('agri') || filterLower.includes('farm') || filterLower.includes('kisan')) {
-        return cat.includes('agri') || name.includes('kisan') || name.includes('fasal') || occ.includes('farmer');
+        return cat.includes('agri') || name.includes('kisan') || name.includes('fasal') || occ.includes('farmer') || name.includes('kcc') || name.includes('credit');
       }
       if (filterLower.includes('student') || filterLower.includes('scholarship') || filterLower.includes('education')) {
-        return cat.includes('edu') || name.includes('scholarship') || occ.includes('student');
+        return cat.includes('edu') || name.includes('scholarship') || occ.includes('student') || name.includes('vivekananda') || name.includes('digishakti') || name.includes('yuva') || name.includes('tablet');
       }
       if (filterLower.includes('pension') || filterLower.includes('senior') || filterLower.includes('vridha')) {
-        return name.includes('pension') || desc.includes('pension') || desc.includes('senior');
+        return name.includes('pension') || desc.includes('pension') || desc.includes('senior') || name.includes('vridhavastha') || name.includes('widow');
       }
       if (filterLower.includes('vendor') || filterLower.includes('loan') || filterLower.includes('business')) {
-        return s.benefitType === 'loan' || name.includes('svanidhi') || name.includes('mudra') || desc.includes('vendor') || desc.includes('loan');
+        return s.benefitType === 'loan' || name.includes('svanidhi') || name.includes('mudra') || desc.includes('vendor') || desc.includes('loan') || name.includes('vishwakarma') || desc.includes('street');
       }
       return true;
     });

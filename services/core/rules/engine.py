@@ -89,6 +89,8 @@ class EligibilityEngine:
             # Flat condition fallback
             fact_key = getattr(r, "fact_key", None) or (r.get("fact_key", "") if isinstance(r, dict) else "")
             operator = getattr(r, "operator", None) or (r.get("operator", "eq") if isinstance(r, dict) else "eq")
+            op_map = {">=": "gte", "<=": "lte", "==": "eq", "=": "eq", "!=": "neq", ">": "gt", "<": "lt"}
+            operator = op_map.get(operator, operator)
             raw_val = getattr(r, "expected_value", None) or (r.get("expected_value", "") if isinstance(r, dict) else "")
             mandatory = getattr(r, "mandatory", True) if hasattr(r, "mandatory") else (r.get("mandatory", True) if isinstance(r, dict) else True)
             reason_code = getattr(r, "reason_code", None) or (r.get("reason_code", "STATUTORY_RULE") if isinstance(r, dict) else "STATUTORY_RULE")

@@ -49,8 +49,8 @@ def test_reconcile_135_db_schemes_vs_133_active_json():
     inactive_rows = cur.fetchall()
     conn.close()
 
-    assert total_db_schemes == 135, f"Expected 135 total schemes in DB, got {total_db_schemes}"
-    assert active_db_schemes == 133, f"Expected 133 active schemes in DB, got {active_db_schemes}"
+    assert total_db_schemes == 141, f"Expected 141 total schemes in DB (139 active + 2 inactive), got {total_db_schemes}"
+    assert active_db_schemes == 139, f"Expected 139 active schemes in DB (133 Central + 6 UP), got {active_db_schemes}"
     assert inactive_db_schemes == 2, f"Expected 2 inactive schemes in DB, got {inactive_db_schemes}"
 
     inactive_names = [r[1] for r in inactive_rows]
@@ -60,12 +60,12 @@ def test_reconcile_135_db_schemes_vs_133_active_json():
     with open(SCHEMES_JSON_PATH, "r", encoding="utf-8") as f:
         json_data = json.load(f)
     json_schemes = json_data.get("schemes", [])
-    assert len(json_schemes) == 133, f"Expected 133 active certified schemes in schemes.json, got {len(json_schemes)}"
+    assert len(json_schemes) == 139, f"Expected 139 active certified schemes in schemes.json, got {len(json_schemes)}"
 
 
 def test_all_133_active_schemes_statutory_completeness(certified_schemes):
-    """Verify that all 133 active schemes have non-empty statutory eligibility rules, benefits, and required documents."""
-    assert len(certified_schemes) == 133
+    """Verify that all 139 active schemes have non-empty statutory eligibility rules, benefits, and required documents."""
+    assert len(certified_schemes) == 139
 
     empty_docs = [s['name'] for s in certified_schemes if not s.get('documentsRequired')]
     empty_elig = [s['name'] for s in certified_schemes if not s.get('eligibility')]

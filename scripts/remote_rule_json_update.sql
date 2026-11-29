@@ -1,0 +1,11 @@
+UPDATE eligibility_rules SET expected_value = "\"Uttar Pradesh\"" WHERE id = 'rule_state_up_uttar_pradesh_vridhavastha_pensi_2';
+UPDATE eligibility_rules SET expected_value = "\"FEMALE\"" WHERE id = 'rule_npi_wpup_1';
+UPDATE eligibility_rules SET expected_value = "\"WIDOW\"" WHERE id = 'rule_npi_wpup_2';
+UPDATE eligibility_rules SET expected_value = "\"Uttar Pradesh\"" WHERE id = 'rule_npi_wpup_4';
+UPDATE eligibility_rules SET expected_value = "\"POST_MATRIC\"" WHERE id = 'rule_npi_mpss_2';
+UPDATE eligibility_rules SET expected_value = "\"Uttar Pradesh\"" WHERE id = 'rule_npi_mpss_3';
+UPDATE eligibility_rules SET expected_value = "\"Uttar Pradesh\"" WHERE id = 'rule_state_up_swami_vivekananda_yuva_sashaktikaran_2';
+UPDATE eligibility_rules SET expected_value = "\"FEMALE\"" WHERE id = 'rule_state_up_bc_sakhi_yojana_1';
+UPDATE eligibility_rules SET expected_value = "\"Uttar Pradesh\"" WHERE id = 'rule_state_up_bc_sakhi_yojana_2';
+UPDATE eligibility_rules SET expected_value = "\"10th\"" WHERE id = 'rule_state_up_bc_sakhi_yojana_4';
+UPDATE eligibility_rules SET expected_value = "\"Uttar Pradesh\"" WHERE id = 'rule_state_up_uttar_pradesh_shadi_anudan_yojan_1';

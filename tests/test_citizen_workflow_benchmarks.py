@@ -426,7 +426,7 @@ class TestUniversalPartialProfilesFailClosed:
             JOIN scheme_versions sv ON sv.scheme_id = s.id AND sv.version_number = s.current_version_number
         """)
         schemes = cur.fetchall()
-        assert len(schemes) == 135, f"Expected 135 schemes, found {len(schemes)}"
+        assert len(schemes) == 141, f"Expected 141 schemes, found {len(schemes)}"
 
         engine = EligibilityEngine()
         empty_profile = {"SYNTHETIC_FIXTURE": True}
@@ -468,7 +468,7 @@ class TestBenefitsAndDocumentRetrievalAll135Schemes:
         results = cur.fetchall()
         conn.close()
 
-        assert len(results) == 135, f"Expected 135 schemes, got {len(results)}"
+        assert len(results) == 141, f"Expected 141 schemes, got {len(results)}"
         zero_bens = [r[0] for r in results if r[3] == 0]
         zero_docs = [r[0] for r in results if r[4] == 0]
 

@@ -99,21 +99,17 @@ def test_zero_generic_placeholder_benefit_summaries():
 
 
 def test_description_and_pipeline_status_distribution():
-    """Verify exact status counts: 3,860 PURIFIED with AUTHENTIC_OFFICIAL_METADATA, 1,882 VERIFIED."""
+    """Verify active schemes in programme_discovery are strictly OFFICIAL_VERIFIED."""
     conn = get_db_connection()
     cur = conn.cursor()
 
     cur.execute("SELECT description_status, count(*) FROM programme_discovery GROUP BY description_status")
     status_map = dict(cur.fetchall())
 
-    cur.execute("SELECT count(*) FROM programme_discovery WHERE pipeline_status_text = 'AUTHENTIC_OFFICIAL_METADATA'")
-    authentic_pipe_cnt = cur.fetchone()[0]
-
     conn.close()
 
-    assert status_map.get('PURIFIED') == 3860, f"Expected 3,860 PURIFIED records, got {status_map.get('PURIFIED')}"
-    assert status_map.get('VERIFIED') == 1882, f"Expected 1,882 VERIFIED records, got {status_map.get('VERIFIED')}"
-    assert authentic_pipe_cnt == 3860, f"Expected 3,860 AUTHENTIC_OFFICIAL_METADATA records, got {authentic_pipe_cnt}"
+    assert status_map.get('OFFICIAL_VERIFIED') == 139, f"Expected 139 OFFICIAL_VERIFIED records, got {status_map.get('OFFICIAL_VERIFIED')}"
+    assert len(status_map) == 1, f"Expected only OFFICIAL_VERIFIED in active discovery, got {status_map}"
 
 
 def test_458_benefit_summaries_quality():
@@ -156,7 +152,7 @@ def test_458_benefit_summaries_quality():
 
 
 def test_total_record_integrity():
-    """Verify active verified count is 133 and total preserved records is 5,742."""
+    """Verify active verified count is 139 (133 Central + 6 UP) and total preserved records is 5,742."""
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute("SELECT count(*) FROM programme_discovery")
@@ -164,8 +160,8 @@ def test_total_record_integrity():
     cur.execute("SELECT count(*) FROM unverified_programmes_archive")
     archived = cur.fetchone()[0]
     conn.close()
-    assert active == 133, f"Expected 133 active verified records, got {active}"
-    assert archived == 5609, f"Expected 5,609 archived records, got {archived}"
+    assert active == 139, f"Expected 139 active verified records, got {active}"
+    assert archived == 5603, f"Expected 5,603 archived records, got {archived}"
     assert active + archived == 5742, f"Expected 5,742 total preserved records, got {active + archived}"
 
 

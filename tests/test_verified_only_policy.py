@@ -37,15 +37,15 @@ class TestVerifiedOnlyPolicyIntegrity:
     """Rigorous mathematical and relational verification of the Verified-Only Policy."""
 
     def test_total_135_certified_records_preserved(self, civix_conn, d1_conn):
-        """Verify that exactly 135 detailed statutory scheme records exist in schemes table."""
+        """Verify that exactly 141 detailed statutory scheme records exist in schemes table (139 active + 2 archived)."""
         for name, conn in [("civix.db", civix_conn), ("civix_d1.db", d1_conn)]:
             cur = conn.cursor()
             cur.execute("SELECT count(*) FROM schemes")
             total = cur.fetchone()[0]
-            assert total == 135, f"Expected 135 schemes in {name}, found {total}"
+            assert total == 141, f"Expected 141 schemes in {name}, found {total}"
 
     def test_exact_133_active_and_2_inactive_split(self, civix_conn, d1_conn):
-        """Verify that exactly 133 are active (is_active=1) and 2 are inactive (is_active=0)."""
+        """Verify that exactly 139 are active (133 Central + 6 UP) and 2 are inactive."""
         for name, conn in [("civix.db", civix_conn), ("civix_d1.db", d1_conn)]:
             cur = conn.cursor()
             cur.execute("SELECT count(*) FROM schemes WHERE is_active = 1")
@@ -53,7 +53,7 @@ class TestVerifiedOnlyPolicyIntegrity:
             cur.execute("SELECT count(*) FROM schemes WHERE is_active = 0")
             inactive = cur.fetchone()[0]
 
-            assert active == 133, f"Expected 133 active schemes in {name}, found {active}"
+            assert active == 139, f"Expected 139 active schemes in {name}, found {active}"
             assert inactive == 2, f"Expected 2 inactive schemes in {name}, found {inactive}"
 
     def test_historical_schemes_archive_isolation(self, civix_conn, d1_conn):
@@ -72,12 +72,12 @@ class TestVerifiedOnlyPolicyIntegrity:
             assert archived_ids == expected_inactive_ids, f"Mismatch in archived IDs in {name}: {archived_ids}"
 
     def test_operational_discovery_contains_only_133_active_schemes(self, civix_conn, d1_conn):
-        """Verify that programme_discovery contains strictly the 133 active verified schemes."""
+        """Verify that programme_discovery contains strictly the 139 active verified schemes."""
         for name, conn in [("civix.db", civix_conn), ("civix_d1.db", d1_conn)]:
             cur = conn.cursor()
             cur.execute("SELECT count(*) FROM programme_discovery")
             total = cur.fetchone()[0]
-            assert total == 133, f"Expected exactly 133 rows in programme_discovery in {name}, found {total}"
+            assert total == 139, f"Expected exactly 139 rows in programme_discovery in {name}, found {total}"
 
             # Verify every row in programme_discovery is active in schemes
             cur.execute("""
@@ -86,7 +86,7 @@ class TestVerifiedOnlyPolicyIntegrity:
                 WHERE s.is_active = 1
             """)
             matched_active = cur.fetchone()[0]
-            assert matched_active == 133, f"Expected all 133 rows in {name} to match active schemes"
+            assert matched_active == 139, f"Expected all 139 rows in {name} to match active schemes"
 
             # Verify zero inactive schemes leaked into operational discovery
             cur.execute("""
@@ -103,28 +103,28 @@ class TestVerifiedOnlyPolicyIntegrity:
             cur = conn.cursor()
             cur.execute("SELECT count(*) FROM citizen_welfare_catalog")
             count = cur.fetchone()[0]
-            assert count == 133, f"citizen_welfare_catalog in {name} returned {count} rows, expected 133"
+            assert count == 139, f"citizen_welfare_catalog in {name} returned {count} rows, expected 139"
 
             cur.execute("SELECT count(*) FROM citizen_welfare_catalog WHERE is_certified != 1")
             uncertified = cur.fetchone()[0]
             assert uncertified == 0, f"Found {uncertified} uncertified records in citizen_welfare_catalog in {name}"
 
     def test_unverified_archive_preservation(self, civix_conn, d1_conn):
-        """Verify that all 5,609 unverified discovery records are safely preserved in archive table."""
+        """Verify that remaining unverified discovery records are safely preserved in archive table."""
         for name, conn in [("civix.db", civix_conn), ("civix_d1.db", d1_conn)]:
             cur = conn.cursor()
             cur.execute("SELECT count(*) FROM unverified_programmes_archive")
             archived = cur.fetchone()[0]
-            assert archived == 5609, f"Expected 5,609 archived records in {name}, found {archived}"
+            assert archived == 5603, f"Expected 5,603 archived records in {name}, found {archived}"
 
     def test_schemes_json_perfect_parity(self, civix_conn):
-        """Verify that schemes.json contains exactly the 133 active certified schemes."""
+        """Verify that schemes.json contains exactly the 139 active certified schemes."""
         assert SCHEMES_JSON.exists(), f"schemes.json not found at {SCHEMES_JSON}"
         with open(SCHEMES_JSON, "r", encoding="utf-8") as f:
             data = json.load(f)
             json_schemes = data.get("schemes", data) if isinstance(data, dict) else data
 
-        assert len(json_schemes) == 133, f"Expected 133 schemes in schemes.json, got {len(json_schemes)}"
+        assert len(json_schemes) == 139, f"Expected 139 schemes in schemes.json, got {len(json_schemes)}"
 
         cur = civix_conn.cursor()
         cur.execute("SELECT id FROM schemes WHERE is_active = 1")
@@ -143,7 +143,7 @@ class TestVerifiedOnlyPolicyIntegrity:
             WHERE s.is_active = 1
         """)
         active_versions = cur.fetchall()
-        assert len(active_versions) == 133
+        assert len(active_versions) == 139
 
         for s_id, name, v_id in active_versions:
             # Check rules
