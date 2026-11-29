@@ -196,7 +196,7 @@ export default {
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>CivixAI — Sovereign Welfare & Schemes Intelligence</title>
+  <title>CivixAI — Voice-First Civic Benefits Discovery (सरकारी योजना एवं लाभ खोज)</title>
   <style>
     :root {
       --bg: #090d16;
@@ -252,20 +252,24 @@ export default {
   </header>
   <main>
     <section class="hero">
-      <h1>Sovereign Public Welfare & Schemes Intelligence</h1>
-      <p>Direct edge-computed access across all 139 verified statutory welfare programmes: Central Government (133) and Uttar Pradesh State (6) citizen welfare services. Sub-2ms query latency powered by Cloudflare D1 Serverless Engine.</p>
+      <div style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.35rem 0.85rem;border-radius:9999px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.25);color:#93c5fd;font-size:0.8rem;font-weight:600;margin-bottom:1rem;">
+        🏛️ Voice-First Civic Benefits Discovery • Central & Uttar Pradesh
+      </div>
+      <h1>सरकारी मदद ढूंढना अब आसान है</h1>
+      <p style="font-size:1.15rem;color:#e2e8f0;margin-bottom:0.5rem;">अपनी ज़रूरत बताइए। CivixAI आपको प्रासंगिक योजना, पात्रता (eligibility) और अगला कदम समझने में मदद करेगा।</p>
+      <p style="font-size:0.95rem;color:var(--text-muted);margin-bottom:2rem;">Direct access across all 139 active verified statutory welfare programmes: 133 Central Government and 6 Uttar Pradesh State schemes with grounded official rules.</p>
       <div>
-        <a href="/programmes" class="btn">Explore All Schemes →</a>
-        <a href="/api/programmes?pageSize=5" class="btn btn-secondary">JSON API Explorer</a>
+        <a href="/programmes" class="btn">Explore All 139 Verified Schemes →</a>
+        <a href="/api/programmes/filters" class="btn btn-secondary">API Filters & Data</a>
       </div>
     </section>
 
-    <div class="infra-banner">
-      <div class="infra-title">
-        <span>⚡ Live Cloudflare Edge Runtime</span>
+    <div class="infra-banner" style="background:rgba(59,130,246,0.08);border-color:rgba(59,130,246,0.25);">
+      <div class="infra-title" style="color:#60a5fa;">
+        <span>🛡️ पारदर्शी नागरिक सेवा (Citizen Trust & Transparency)</span>
       </div>
-      <div class="infra-telemetry">
-        Database: civix-staging-db (c4cacfb5) • Query Latency: \${latency}ms • D1 Engine: Active
+      <div class="infra-telemetry" style="color:#bfdbfe;font-family:inherit;font-size:0.9rem;">
+        CivixAI आधिकारिक गजट व विभागीय नियमों पर आधारित पात्रता मार्गदर्शन प्रदान करता है। अंतिम स्वीकृति संबंधित अधिकृत सरकारी विभाग द्वारा की जाती है।
       </div>
     </div>
 
@@ -289,7 +293,7 @@ export default {
     </section>
   </main>
   <footer>
-    <p>CivixAI Sovereign Architecture • Phase 12 Staging Edge Verification • Cloudflare Workers + Cloudflare D1</p>
+    <p>CivixAI • Voice-First Civic Benefits Discovery Platform for Indian Citizens • Verified Official .gov.in Sources</p>
   </footer>
 </body>
 </html>\`;
@@ -454,7 +458,7 @@ export default {
 
     <div class="meta-bar">
       <div>Showing <strong>\${items.length}</strong> of <strong>\${total.toLocaleString()}</strong> programmes (Page \${page} of \${totalPages})</div>
-      <div>Edge Query Latency: <strong>\${latency}ms</strong> • Remote D1: Connected</div>
+      <div>Verified Directory: <strong>Central & Uttar Pradesh State Welfare</strong></div>
     </div>
 
     <div class="grid">

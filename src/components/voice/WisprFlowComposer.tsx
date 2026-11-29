@@ -19,20 +19,20 @@ interface WisprFlowComposerProps {
 
 const SAMPLE_PROMPTS = [
   {
-    label: '🌾 किसान (Bijnor, UP)',
-    query: 'मैं बिजनौर का छोटा किसान हूं, फसल सहायता और खाद सब्सिडी की योजनाएं बताएं',
+    label: '🌾 किसान (Agriculture)',
+    query: 'मुझे खेती के लिए सरकारी मदद चाहिए।',
   },
   {
     label: '🎓 छात्रवृत्ति (Scholarship)',
-    query: 'I am a college student from UP looking for fee scholarship and laptop schemes',
+    query: 'मुझे अपनी पढ़ाई के लिए छात्रवृत्ति (scholarship) चाहिए।',
   },
   {
-    label: '👵 वरिष्ठ नागरिक (Pension)',
-    query: 'मेरी उम्र 62 वर्ष है, बुजुर्ग पेंशन और स्वास्थ्य सुरक्षा योजनाएं बताएं',
+    label: '👵 माता-पिता पेंशन (Pension)',
+    query: 'मेरे माता-पिता (parents) के लिए पेंशन योजना बताओ।',
   },
   {
-    label: '🏪 छोटा व्यापारी (Vendor)',
-    query: 'रेहड़ी पटरी और छोटे दुकानदार के लिए सरकारी लोन योजनाएं बताएं',
+    label: '🏪 छोटा व्यापार लोन (Loan)',
+    query: 'मुझे अपने छोटे बिजनेस के लिए सरकारी लोन चाहिए।',
   },
 ];
 

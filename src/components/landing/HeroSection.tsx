@@ -23,15 +23,19 @@ export function HeroSection() {
       <div className="container mx-auto px-4 relative z-10 max-w-6xl">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div className="text-center lg:text-left space-y-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-semibold">
+              <span>🏛️</span> Voice-First Civic Benefits Discovery • Central & Uttar Pradesh
+            </div>
+
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight">
-              Find Government Schemes{' '}
+              सरकारी मदद ढूंढना{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400">
-                You Qualify For
+                अब आसान है।
               </span>
             </h1>
 
             <p className="max-w-xl mx-auto lg:mx-0 text-base sm:text-lg text-slate-300 leading-relaxed">
-              बोलकर खोजें या फॉर्म भरें। CivixAI आपके विवरण को प्रमाणित सरकारी नियमों से मिलाकर पात्र योजनाओं, आवश्यक दस्तावेजों और आधिकारिक प्रक्रियाओं की पारदर्शी जानकारी देता है।
+              अपनी ज़रूरत बताइए। CivixAI आपको प्रासंगिक योजना, पात्रता (eligibility) और अगला कदम समझने में मदद करेगा।
             </p>
 
             {/* Voice-First Wispr Flow Discovery Composer */}
@@ -61,7 +65,7 @@ export function HeroSection() {
                   asChild
                 >
                   <Link href="/programmes">
-                    Browse All 133 Verified Schemes
+                    Browse All 139 Verified Schemes
                   </Link>
                 </Button>
               </div>
