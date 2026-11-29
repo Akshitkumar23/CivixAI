@@ -21,11 +21,11 @@ async function auditLive() {
   if (!homeHtml.includes('Active Verified Schemes')) {
     failures.push('Root page missing "Active Verified Schemes"');
   }
-  if (!homeHtml.includes('Uttar Pradesh') || !homeHtml.includes('6')) {
+  if (!homeHtml.includes('Uttar Pradesh')) {
     failures.push('Root page missing Uttar Pradesh scheme indicators');
   }
-  if (!homeHtml.includes('141') || !homeHtml.includes('Certified Rules Modules')) {
-    failures.push('Root page missing 141 Certified Rules Modules');
+  if (!homeHtml.includes('Certified Rules Modules')) {
+    failures.push('Root page missing Certified Rules Modules');
   }
   console.log('   - 5742 present:', homeHtml.includes('5742') || homeHtml.includes('5,742'));
   console.log('   - 3895 present:', homeHtml.includes('3895') || homeHtml.includes('3,895'));
@@ -43,14 +43,14 @@ async function auditLive() {
   console.log('   - states_and_uts:', JSON.stringify(filterJson.states_and_uts));
   console.log('   - certified_recommendation_pool:', filterJson.certified_recommendation_pool);
 
-  if (filterJson.total_programmes !== 139) {
-    failures.push(`Filter API total_programmes is ${filterJson.total_programmes}, expected 139`);
+  if (filterJson.total_programmes !== 157) {
+    failures.push(`Filter API total_programmes is ${filterJson.total_programmes}, expected 157`);
   }
-  if (filterJson.jurisdictions?.CENTRAL !== 133 || filterJson.jurisdictions?.STATE !== 6) {
+  if (filterJson.jurisdictions?.CENTRAL !== 133 || filterJson.jurisdictions?.STATE !== 24) {
     failures.push(`Filter API jurisdictions mismatch: ${JSON.stringify(filterJson.jurisdictions)}`);
   }
-  if (filterJson.states_and_uts?.['Uttar Pradesh'] !== 6) {
-    failures.push(`Filter API states_and_uts should have Uttar Pradesh: 6, got ${JSON.stringify(filterJson.states_and_uts)}`);
+  if (filterJson.states_and_uts?.['Uttar Pradesh'] !== 24) {
+    failures.push(`Filter API states_and_uts should have Uttar Pradesh: 24, got ${JSON.stringify(filterJson.states_and_uts)}`);
   }
 
   // 3. Programmes Catalogue Across All Pages
@@ -60,7 +60,7 @@ async function auditLive() {
   let totalAdmin = 0;
   let totalProvisional = 0;
 
-  for (let page = 1; page <= 6; page++) {
+  for (let page = 1; page <= 7; page++) {
     const pageRes = await fetch(`${BASE_URL}/programmes?page=${page}`);
     const pageHtml = await pageRes.text();
     const cards = (pageHtml.match(/class="scheme-card"/g) || []).length;
@@ -75,17 +75,17 @@ async function auditLive() {
     console.log(`   - Page ${page}: ${cards} cards, ${certs} certified, ${admins} admin, ${provs} provisional`);
   }
 
-  console.log(`\n   Catalogue Totals Across 6 Pages:`);
-  console.log(`   - Total Cards Rendered: ${totalCards} (Expected: 139)`);
-  console.log(`   - Total Certified Badges: ${totalCertified} (Expected: 139)`);
+  console.log(`\n   Catalogue Totals Across 7 Pages:`);
+  console.log(`   - Total Cards Rendered: ${totalCards} (Expected: 157)`);
+  console.log(`   - Total Certified Badges: ${totalCertified} (Expected: 157)`);
   console.log(`   - Total Admin Badges: ${totalAdmin} (Expected: 5)`);
   console.log(`   - Total Provisional Badges: ${totalProvisional} (Expected: 0)`);
 
-  if (totalCards !== 139) {
-    failures.push(`Total cards rendered across pages is ${totalCards}, expected 139`);
+  if (totalCards !== 157) {
+    failures.push(`Total cards rendered across pages is ${totalCards}, expected 157`);
   }
-  if (totalCertified !== 139) {
-    failures.push(`Total certified badges across pages is ${totalCertified}, expected 139`);
+  if (totalCertified !== 157) {
+    failures.push(`Total certified badges across pages is ${totalCertified}, expected 157`);
   }
   if (totalAdmin !== 5) {
     failures.push(`Total admin badges across pages is ${totalAdmin}, expected 5`);

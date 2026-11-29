@@ -55,7 +55,7 @@ async function getOrComputeFacets(db) {
     db.prepare("SELECT category, COUNT(*) as count FROM programme_discovery WHERE category IS NOT NULL GROUP BY category ORDER BY count DESC LIMIT 25").all(),
     db.prepare("SELECT eligibility_status, COUNT(*) as count FROM programme_discovery WHERE eligibility_status IS NOT NULL GROUP BY eligibility_status").all(),
     db.prepare("SELECT COUNT(*) as active_count FROM programme_discovery WHERE currentness = 'ACTIVE'").first(),
-    db.prepare("SELECT COUNT(*) as cert_count FROM schemes WHERE is_active = 1").first().catch(() => ({ cert_count: 139 }))
+    db.prepare("SELECT COUNT(*) as cert_count FROM schemes WHERE is_active = 1").first().catch(() => ({ cert_count: 157 }))
   ]);
 
   const ptypeCounts = {};
@@ -73,7 +73,7 @@ async function getOrComputeFacets(db) {
     catCounts,
     eligCounts,
     activeCount: Number(activeRes?.active_count || 0),
-    certCount: Number(certRes?.cert_count || 139),
+    certCount: Number(certRes?.cert_count || 157),
     timestamp: now
   };
   cachedFacetsTime = now;
@@ -182,10 +182,10 @@ export default {
     if (pathname === '/' || pathname === '') {
       const facets = await getOrComputeFacets(env.DB);
       const totalRow = await env.DB.prepare("SELECT COUNT(*) as count FROM programme_discovery").first();
-      const total = Number(totalRow?.count || 139);
+      const total = Number(totalRow?.count || 157);
       const centralCount = facets.jurCounts['CENTRAL'] || 133;
-      const stateCount = facets.jurCounts['STATE'] || (facets.jurCounts['UT'] || 0) || 6;
-      const certCount = facets.certCount || 139;
+      const stateCount = facets.jurCounts['STATE'] || (facets.jurCounts['UT'] || 0) || 24;
+      const certCount = facets.certCount || 157;
       const latency = (performance.now() - startTime).toFixed(2);
 
       const html = \`<!DOCTYPE html>
@@ -257,9 +257,9 @@ export default {
       </div>
       <h1>सरकारी मदद ढूंढना अब आसान है</h1>
       <p style="font-size:1.15rem;color:#e2e8f0;margin-bottom:0.5rem;">अपनी ज़रूरत बताइए। CivixAI आपको प्रासंगिक योजना, पात्रता (eligibility) और अगला कदम समझने में मदद करेगा।</p>
-      <p style="font-size:0.95rem;color:var(--text-muted);margin-bottom:2rem;">Direct access across all 139 active verified statutory welfare programmes: 133 Central Government and 6 Uttar Pradesh State schemes with grounded official rules.</p>
+      <p style="font-size:0.95rem;color:var(--text-muted);margin-bottom:2rem;">Direct access across verified statutory welfare programmes: Central Government and Uttar Pradesh State schemes with grounded official rules.</p>
       <div>
-        <a href="/programmes" class="btn">Explore All 139 Verified Schemes →</a>
+        <a href="/programmes" class="btn">Explore Verified Schemes →</a>
         <a href="/api/programmes/filters" class="btn btn-secondary">API Filters & Data</a>
       </div>
     </section>
@@ -287,7 +287,7 @@ export default {
         <div class="stat-lbl">Uttar Pradesh Schemes</div>
       </div>
       <div class="stat-card">
-        <div class="stat-val">\${facets.certCount || 139}</div>
+        <div class="stat-val">\${facets.certCount || 157}</div>
         <div class="stat-lbl">Certified Rules Modules</div>
       </div>
     </section>
@@ -449,9 +449,9 @@ export default {
     <form class="search-panel" method="GET" action="/programmes">
       <input type="text" name="q" class="search-input" placeholder="Search by scheme name, ministry, keyword..." value="\${q}">
       <select name="jurisdiction" class="select-input">
-        <option value="">All Jurisdictions (139)</option>
-        <option value="CENTRAL" \${jurFilter === 'CENTRAL' ? 'selected' : ''}>Central Government (133)</option>
-        <option value="STATE" \${jurFilter === 'STATE' ? 'selected' : ''}>Uttar Pradesh State (6)</option>
+        <option value="">All Jurisdictions (\${facets.activeCount || total})</option>
+        <option value="CENTRAL" \${jurFilter === 'CENTRAL' ? 'selected' : ''}>Central Government (\${facets.jurCounts['CENTRAL'] || 133})</option>
+        <option value="STATE" \${jurFilter === 'STATE' ? 'selected' : ''}>Uttar Pradesh State (\${facets.jurCounts['STATE'] || 24})</option>
       </select>
       <button type="submit" class="btn-search">Search Schemes</button>
     </form>
@@ -568,7 +568,7 @@ export default {
           categories: facets.catCounts,
           eligibility_statuses: facets.eligCounts,
           total_active: facets.activeCount,
-          certified_recommendation_pool: facets.certCount || 135
+          certified_recommendation_pool: facets.certCount || 157
         },
         programme_type_counts: facets.ptypeCounts,
         _engine: {
@@ -601,9 +601,9 @@ export default {
       const latency = Number((performance.now() - startTime).toFixed(2));
 
       const filterBody = {
-        total_programmes: Number(totalRow?.total || 139),
-        total_active_verified: Number(totalRow?.total || 139),
-        certified_recommendation_pool: facets.certCount || 139,
+        total_programmes: Number(totalRow?.total || 157),
+        total_active_verified: Number(totalRow?.total || 157),
+        certified_recommendation_pool: facets.certCount || 157,
         categories: facets.catCounts,
         states_and_uts: states,
         jurisdictions: facets.jurCounts,

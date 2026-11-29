@@ -44,33 +44,35 @@ export function normalizeState(inputStateOrCity?: string): string {
   if (!inputStateOrCity) return 'ALL';
   const s = inputStateOrCity.trim().toLowerCase();
 
-  // UP cities and aliases
-  if (
-    s.includes('uttar pradesh') ||
-    s.includes('up') ||
-    s.includes('bijnor') ||
-    s.includes('lucknow') ||
-    s.includes('kanpur') ||
-    s.includes('varanasi') ||
-    s.includes('banaras') ||
-    s.includes('agra') ||
-    s.includes('noida') ||
-    s.includes('meerut') ||
-    s.includes('gorakhpur')
-  ) {
+  // UP districts, Devanagari and regional aliases
+  const upKeywords = [
+    'uttar pradesh', 'u.p.', 'u. p.', 'up', 'उत्तर प्रदेश', 'यूपी', 'यू.पी.',
+    'bijnor', 'lucknow', 'kanpur', 'varanasi', 'banaras', 'kashi', 'agra',
+    'noida', 'greater noida', 'ghaziabad', 'meerut', 'gorakhpur', 'prayagraj',
+    'allahabad', 'bareilly', 'aligarh', 'moradabad', 'saharanpur', 'ayodhya',
+    'faizabad', 'jhansi', 'muzaffarnagar', 'mathura', 'budaun', 'rampur',
+    'shahjahanpur', 'farrukhabad', 'firozabad', 'etawah', 'mainpuri', 'hardoi',
+    'sitapur', 'lakhimpur', 'kheri', 'unnao', 'rae bareli', 'amethi', 'sultanpur',
+    'barabanki', 'bahraich', 'shravasti', 'balrampur', 'gonda', 'siddharthnagar',
+    'basti', 'sant kabir nagar', 'maharajganj', 'kushinagar', 'deoria', 'azamgarh',
+    'mau', 'ballia', 'jaunpur', 'ghazipur', 'chandauli', 'mirzapur', 'sonbhadra',
+    'banda', 'chitrakoot', 'hamirpur', 'mahoba', 'jalaun', 'lalitpur', 'sambhal',
+    'amroha', 'shamli', 'baghpat', 'hapur', 'kasganj', 'hathras', 'pilibhit'
+  ];
+
+  if (upKeywords.some((kw) => s.includes(kw))) {
     return 'Uttar Pradesh';
   }
 
-  // Bihar
+  // Other states (normalized for transparent pilot boundary reporting)
   if (s.includes('bihar') || s.includes('patna')) return 'Bihar';
-  // MP
   if (s.includes('madhya pradesh') || s.includes('mp') || s.includes('bhopal')) return 'Madhya Pradesh';
-  // Rajasthan
   if (s.includes('rajasthan') || s.includes('jaipur')) return 'Rajasthan';
-  // Maharashtra
   if (s.includes('maharashtra') || s.includes('mumbai') || s.includes('pune')) return 'Maharashtra';
-  // Delhi
   if (s.includes('delhi')) return 'Delhi';
+  if (s.includes('haryana') || s.includes('gurgaon')) return 'Haryana';
+  if (s.includes('punjab') || s.includes('chandigarh')) return 'Punjab';
+  if (s.includes('uttarakhand') || s.includes('dehradun')) return 'Uttarakhand';
 
   return inputStateOrCity;
 }

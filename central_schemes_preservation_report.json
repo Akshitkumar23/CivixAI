@@ -1,0 +1,19 @@
+{
+  "title": "CivixAI Central Schemes Baseline Integrity & Preservation Audit",
+  "baseline_source": "data/civix.db.bak_verified_cleanup and git show 6242a46:src/lib/schemes.json",
+  "current_source": "data/civix.db and src/lib/schemes.json",
+  "original_record_count": 133,
+  "current_record_count": 133,
+  "matching_record_count": 133,
+  "changed_record_count": 0,
+  "added_record_count": 0,
+  "missing_record_count": 0,
+  "differences": [],
+  "json_parity": {
+    "baseline_git_commit": "6242a46",
+    "baseline_central_count": 133,
+    "current_json_total": 157,
+    "matching_central_count": 133,
+    "json_diffs": []
+  }
+}

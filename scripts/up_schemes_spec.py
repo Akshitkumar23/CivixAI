@@ -181,8 +181,8 @@ UP_SCHEMES_DATA = [
         "beneficiary_type": "individual",
         "applicability": "CITIZEN",
         "official_url": "https://shadianudan.upsdc.gov.in",
-        "description": "Social assistance programme by Government of Uttar Pradesh providing a direct financial grant of ₹51,000 for the marriage of daughters belonging to economically weaker BPL families across SC, ST, OBC, Minority, and General categories.",
-        "benefit_summary": "One-time direct financial grant of ₹51,000 transferred via DBT for daughter marriage.",
+        "description": "Individual daughter marriage financial grant by Government of Uttar Pradesh Social Welfare Department providing a direct financial grant of ₹20,000 via DBT for the marriage of daughters belonging to economically weaker BPL families across SC, ST, OBC, Minority, and General categories.",
+        "benefit_summary": "One-time direct financial grant of ₹20,000 transferred via DBT for daughter marriage (up to 2 daughters per family).",
         "application_route": "Online via UP Shadi Anudan Portal (https://shadianudan.upsdc.gov.in)",
         "rules": [
             ("state", "==", "Uttar Pradesh", "Family must be permanent residents of Uttar Pradesh", "state == 'Uttar Pradesh'"),
@@ -190,7 +190,7 @@ UP_SCHEMES_DATA = [
             ("annual_income", "<=", "56460", "Annual family income must not exceed ₹46,080 in rural areas or ₹56,460 in urban areas", "annual_income <= 56460")
         ],
         "benefits": [
-            ("CASH_TRANSFER", "FIXED", 51000.0, None, None, None, "ONE_TIME", "One-time marriage grant of ₹51,000 via DBT")
+            ("CASH_TRANSFER", "FIXED", 20000.0, None, None, None, "ONE_TIME", "One-time marriage grant of ₹20,000 via DBT")
         ],
         "documents": [
             ("Aadhaar Card of Daughter and Father/Guardian", 1),

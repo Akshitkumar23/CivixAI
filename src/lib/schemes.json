@@ -3855,7 +3855,7 @@
     {
       "id": "state_up_uttar_pradesh_shadi_anudan_yojan",
       "name": "Uttar Pradesh Shadi Anudan Yojana",
-      "description": "Social assistance programme by Government of Uttar Pradesh providing a direct financial grant of ₹51,000 for the marriage of daughters belonging to economically weaker BPL families across SC, ST, OBC, Minority, and General categories.",
+      "description": "Individual daughter marriage financial grant by Government of Uttar Pradesh Social Welfare Department providing a direct financial grant of ₹20,000 via DBT for the marriage of daughters belonging to economically weaker BPL families across SC, ST, OBC, Minority, and General categories.",
       "ministry": "Social Welfare Department, Government of Uttar Pradesh",
       "category": "Welfare",
       "benefitType": "DIRECT_BENEFIT",
@@ -3877,6 +3877,508 @@
         "casteEligibility": "all",
         "genderEligibility": "all",
         "occupationEligibility": "all",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "npi_dpyup",
+      "name": "Uttar Pradesh Divyang Pension Yojana",
+      "description": "Social security monthly pension scheme by Government of Uttar Pradesh providing direct monthly financial assistance of ₹1,000 via DBT to differently-abled citizens with 40% or more disability living in rural and urban areas of Uttar Pradesh.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://sspy-up.gov.in",
+      "documentsRequired": [
+        "Disability Certificate (minimum 40% certified by CMO)",
+        "Aadhaar Card",
+        "Uttar Pradesh Domicile Certificate",
+        "Income Certificate",
+        "Bank Account Passbook"
+      ],
+      "eligibility": {
+        "minAge": 18,
+        "maxAge": null,
+        "maxIncome": 56460.0,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "all",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "npi_kdky",
+      "name": "Mukhya Mantri Krishak Durghatna Kalyan Yojana",
+      "description": "Accident welfare and social security scheme for farmers and agricultural laborers in Uttar Pradesh providing up to ₹5,00,000 financial compensation to the family in the event of accidental death or permanent disability.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://agridarshan.up.gov.in",
+      "documentsRequired": [
+        "Aadhaar Card of Farmer",
+        "Khatauni / Land Revenue Record / Sharecropper Proof",
+        "Age Proof (18-70 years)",
+        "Accident FIR / Post-Mortem / Medical Disability Certificate",
+        "Nominee Bank Account Details"
+      ],
+      "eligibility": {
+        "minAge": 18,
+        "maxAge": 70,
+        "maxIncome": null,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "farmer",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "myscheme_ksy",
+      "name": "UP Mukhya Mantri Kanya Sumangala Yojana",
+      "description": "Flagship conditional cash transfer welfare scheme in Uttar Pradesh designed to eliminate female foeticide, promote education of girl children, and prevent child marriage by providing ₹25,000 phased financial assistance across 6 educational and health milestones.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://mksy.up.gov.in",
+      "documentsRequired": [
+        "Birth Certificate of Girl Child",
+        "Aadhaar Card of Parents/Guardian",
+        "Uttar Pradesh Domicile / Residence Certificate",
+        "Annual Income Certificate (below ₹3 Lakh)",
+        "Bank Passbook of Mother/Girl Child"
+      ],
+      "eligibility": {
+        "minAge": null,
+        "maxAge": null,
+        "maxIncome": 300000.0,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "FEMALE",
+        "occupationEligibility": "all",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "myscheme_msvy",
+      "name": "UP Mukhya Mantri Samuhik Vivah Yojana",
+      "description": "Mass marriage welfare scheme by Government of Uttar Pradesh providing ₹1,01,000 per couple financial assistance for marriages of daughters belonging to economically weaker families of all communities.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://samuhikvivah.upsdc.gov.in",
+      "documentsRequired": [
+        "Aadhaar Card of Bride and Groom",
+        "Age Proof (18+ for bride, 21+ for groom)",
+        "Uttar Pradesh Domicile Certificate",
+        "Income Certificate (below ₹2 Lakh)",
+        "Bank Account Details of Bride"
+      ],
+      "eligibility": {
+        "minAge": null,
+        "maxAge": null,
+        "maxIncome": 200000.0,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "all",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "myscheme_mmyuva",
+      "name": "Mukhya Mantri Yuva Udyami Vikas Abhiyan (CM-YUVA)",
+      "description": "Youth entrepreneurship mission by Government of Uttar Pradesh providing interest-free loans of up to ₹5,00,000 for project setup in the first phase, and up to ₹10,00,000 in the second phase, with 100% CGTMSE credit guarantee coverage.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://msme.up.gov.in",
+      "documentsRequired": [
+        "Aadhaar Card",
+        "Proof of Educational Qualification (minimum 8th Pass)",
+        "Detailed Project Report / Business Proposal",
+        "Uttar Pradesh Domicile Certificate",
+        "Bank Account Details"
+      ],
+      "eligibility": {
+        "minAge": 18,
+        "maxAge": 40,
+        "maxIncome": null,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "all",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "myscheme_nfbsup",
+      "name": "National Family Benefit Scheme - Uttar Pradesh (Rashtriya Parivarik Labh Yojana)",
+      "description": "Lump-sum social safety net assistance by Government of Uttar Pradesh delivering ₹30,000 one-time financial aid via DBT to poor families upon the sudden death of the primary breadwinner aged 18 to 59 years.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://nfbs.upsdc.gov.in",
+      "documentsRequired": [
+        "Death Certificate of Primary Breadwinner",
+        "Age Proof of Deceased (showing age between 18 and 59 years)",
+        "Income Certificate / BPL Certificate",
+        "Aadhaar Card of Applicant",
+        "Bank Passbook of Surviving Head of Family"
+      ],
+      "eligibility": {
+        "minAge": null,
+        "maxAge": null,
+        "maxIncome": 56460.0,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "all",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "state_up_mukhyamantri_bal_seva_yojana",
+      "name": "UP Mukhyamantri Bal Seva Yojana",
+      "description": "Comprehensive child welfare initiative by Government of Uttar Pradesh providing ₹4,000 per month financial assistance for the care, maintenance, and education of orphaned children up to the age of 18 years.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://mahilakalyan.up.nic.in",
+      "documentsRequired": [
+        "Death Certificate of Parents",
+        "Age Proof / Birth Certificate of Child",
+        "Uttar Pradesh Residence Proof",
+        "School Enrollment Certificate",
+        "Guardian Bank Details"
+      ],
+      "eligibility": {
+        "minAge": null,
+        "maxAge": 18,
+        "maxIncome": null,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "all",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "npi_nkmds",
+      "name": "Nirmaan Kamgar Mrtyu Va Divyangta Sahayta Yojana (UPBOCW)",
+      "description": "Social security welfare assistance for registered construction workers in Uttar Pradesh providing up to ₹5,00,000 for accidental death, ₹2,00,000 for normal death, and up to ₹3,00,000 for permanent disability.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://upbocw.in",
+      "documentsRequired": [
+        "UPBOCW Shramik Registration Card",
+        "Death Certificate / Permanent Disability Medical Certificate",
+        "Accident FIR / Police Panchnama (if applicable)",
+        "Aadhaar Card",
+        "Nominee Bank Account Passbook"
+      ],
+      "eligibility": {
+        "minAge": null,
+        "maxAge": null,
+        "maxIncome": null,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "all",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "myscheme_mesy",
+      "name": "Matritva, Shishu Evam Baalika Madad Yojana (UPBOCW)",
+      "description": "Maternity and child welfare grant for registered female construction workers in Uttar Pradesh providing 3 months minimum wage equivalent for maternity leave plus ₹20,000 on birth of male child and ₹25,000 on birth of female child.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://upbocw.in",
+      "documentsRequired": [
+        "UPBOCW Labour Card",
+        "Child Birth Certificate / Hospital Discharge Slip",
+        "Aadhaar Card of Mother",
+        "Bank Account Details"
+      ],
+      "eligibility": {
+        "minAge": null,
+        "maxAge": null,
+        "maxIncome": null,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "all",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "myscheme_aavy",
+      "name": "Atal Awasiya Vidyalaya Yojana",
+      "description": "State-of-the-art modern residential schooling scheme by Government of Uttar Pradesh operating across all 18 administrative divisions to deliver 100% free CBSE curriculum education (Class 6 to 12), food, lodging, and uniforms for children of registered construction workers and Covid-orphaned youth.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://upbocw.in",
+      "documentsRequired": [
+        "UPBOCW Shramik Card (3+ years membership) or Orphan Certificate",
+        "Class 5 Passing Marksheet",
+        "Age / Birth Certificate of Child",
+        "Aadhaar Card"
+      ],
+      "eligibility": {
+        "minAge": 10,
+        "maxAge": 13,
+        "maxIncome": null,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "all",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "myscheme_msgsy",
+      "name": "Mukhyamantri Swadeshi Gau Samvardhan Yojana",
+      "description": "Indigenous dairy cattle promotion scheme in Uttar Pradesh providing up to ₹40,000 (50% subsidy) per cow to farmers for the purchase and rearing of indigenous cow breeds (Gir, Sahiwal, Tharparkar, Gangatiri) to boost dairy income.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://animalhusbandry.up.gov.in",
+      "documentsRequired": [
+        "Aadhaar Card",
+        "Uttar Pradesh Domicile Certificate",
+        "Landholding / Cattle Shed Verification Proof",
+        "Bank Account Details",
+        "Animal Health & Breed Certificate"
+      ],
+      "eligibility": {
+        "minAge": null,
+        "maxAge": null,
+        "maxIncome": null,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "farmer",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "npi_gpmsup",
+      "name": "General Pre-Matric Scholarship - Uttar Pradesh",
+      "description": "Pre-matric educational scholarship for Class 9 and 10 students belonging to General category families in Uttar Pradesh whose annual family income is below ₹2,00,000.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://scholarship.up.gov.in",
+      "documentsRequired": [
+        "School Admission / ID Card",
+        "Class 8 Passing Marksheet",
+        "Family Income Certificate",
+        "Aadhaar Card",
+        "Bank Account Details"
+      ],
+      "eligibility": {
+        "minAge": null,
+        "maxAge": null,
+        "maxIncome": 200000.0,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "student",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "npi_obcpms",
+      "name": "OBC Pre-Matric Scholarship - Uttar Pradesh",
+      "description": "Pre-matric scholarship scheme for Class 9 and 10 students belonging to Other Backward Classes (OBC) in Uttar Pradesh with family income within ₹2,00,000.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://scholarship.up.gov.in",
+      "documentsRequired": [
+        "OBC Caste Certificate",
+        "School Admission Proof",
+        "Class 8 Marksheet",
+        "Income Certificate",
+        "Aadhaar Card",
+        "Bank Passbook"
+      ],
+      "eligibility": {
+        "minAge": null,
+        "maxAge": null,
+        "maxIncome": 200000.0,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "student",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "npi_pmcup",
+      "name": "SC/ST Pre-Matric Scholarship - Uttar Pradesh",
+      "description": "Pre-matric educational scholarship scheme for Class 9 and 10 students from Scheduled Caste and Scheduled Tribe communities in Uttar Pradesh whose family income is up to ₹2,50,000.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://scholarship.up.gov.in",
+      "documentsRequired": [
+        "SC/ST Caste Certificate",
+        "School Admission Receipt",
+        "Class 8 Marksheet",
+        "Income Certificate",
+        "Aadhaar Card",
+        "Bank Passbook"
+      ],
+      "eligibility": {
+        "minAge": null,
+        "maxAge": null,
+        "maxIncome": 250000.0,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "student",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "npi_lpsup",
+      "name": "Uttar Pradesh Kushtavastha Pension Yojana",
+      "description": "Specialized health and livelihood pension scheme in Uttar Pradesh granting direct financial assistance of ₹3,000 per month via DBT to persons affected by leprosy residing in Uttar Pradesh.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://sspy-up.gov.in",
+      "documentsRequired": [
+        "Leprosy Medical Certificate issued by Chief Medical Officer (CMO)",
+        "Uttar Pradesh Domicile Certificate",
+        "Aadhaar Card",
+        "Bank Account Passbook"
+      ],
+      "eligibility": {
+        "minAge": null,
+        "maxAge": null,
+        "maxIncome": null,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "all",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "npi_alaes",
+      "name": "UP Divyangjan Sahayak Upkaran / Artificial Limbs Scheme",
+      "description": "Assistance scheme by Government of Uttar Pradesh providing free motorized tricycles, wheelchairs, crutches, hearing aids, braille equipment, and prosthetic artificial limbs to differently-abled citizens.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://divyangjan.upsdc.gov.in",
+      "documentsRequired": [
+        "Disability Certificate (40%+)",
+        "Income Certificate",
+        "Uttar Pradesh Domicile Proof",
+        "Aadhaar Card"
+      ],
+      "eligibility": {
+        "minAge": null,
+        "maxAge": null,
+        "maxIncome": null,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "all",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "myscheme_mppcy",
+      "name": "Sant Ravidas / Medhavi Chhatra Puraskar Yojana (UPBOCW)",
+      "description": "Cash award and merit scholarship for children of registered construction workers in Uttar Pradesh who pass Class 10, 12, ITI, or graduation examinations with 55% or more marks.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://upbocw.in",
+      "documentsRequired": [
+        "UPBOCW Labour Shramik Card",
+        "Marksheet showing 55%+ marks",
+        "Admission Certificate in next class / college",
+        "Aadhaar Card",
+        "Bank Account Details"
+      ],
+      "eligibility": {
+        "minAge": null,
+        "maxAge": null,
+        "maxIncome": null,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "student",
+        "disabilityRequired": false
+      }
+    },
+    {
+      "id": "myscheme_dapjsss",
+      "name": "Dr. APJ Abdul Kalam Shramik Pravidhik Shiksha Sahaayata Yojana",
+      "description": "Technical and higher education fee assistance scheme for children of registered construction workers in Uttar Pradesh admitted to government or recognized engineering, polytechnic, medical, or management colleges.",
+      "ministry": "Department of IT and Electronics, Government of Uttar Pradesh",
+      "category": "Agriculture",
+      "benefitType": "welfare",
+      "applicationUrl": "https://upbocw.in",
+      "documentsRequired": [
+        "UPBOCW Shramik Card",
+        "Technical College Admission Letter & Fee Receipt",
+        "Aadhaar Card",
+        "Marksheet",
+        "Bank Account Passbook"
+      ],
+      "eligibility": {
+        "minAge": null,
+        "maxAge": null,
+        "maxIncome": null,
+        "states": [
+          "Uttar Pradesh"
+        ],
+        "casteEligibility": "all",
+        "genderEligibility": "all",
+        "occupationEligibility": "student",
         "disabilityRequired": false
       }
     }

@@ -65,7 +65,7 @@ export function HeroSection() {
                   asChild
                 >
                   <Link href="/programmes">
-                    Browse All 139 Verified Schemes
+                    Browse Verified Schemes
                   </Link>
                 </Button>
               </div>

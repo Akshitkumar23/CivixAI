@@ -108,7 +108,7 @@ def test_description_and_pipeline_status_distribution():
 
     conn.close()
 
-    assert status_map.get('OFFICIAL_VERIFIED') == 139, f"Expected 139 OFFICIAL_VERIFIED records, got {status_map.get('OFFICIAL_VERIFIED')}"
+    assert status_map.get('OFFICIAL_VERIFIED') == 157, f"Expected 157 OFFICIAL_VERIFIED records, got {status_map.get('OFFICIAL_VERIFIED')}"
     assert len(status_map) == 1, f"Expected only OFFICIAL_VERIFIED in active discovery, got {status_map}"
 
 
@@ -152,7 +152,7 @@ def test_458_benefit_summaries_quality():
 
 
 def test_total_record_integrity():
-    """Verify active verified count is 139 (133 Central + 6 UP) and total preserved records is 5,742."""
+    """Verify active verified count is 157 (133 Central + 24 UP) and total preserved records is 5,742."""
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute("SELECT count(*) FROM programme_discovery")
@@ -160,8 +160,8 @@ def test_total_record_integrity():
     cur.execute("SELECT count(*) FROM unverified_programmes_archive")
     archived = cur.fetchone()[0]
     conn.close()
-    assert active == 139, f"Expected 139 active verified records, got {active}"
-    assert archived == 5603, f"Expected 5,603 archived records, got {archived}"
+    assert active == 157, f"Expected 157 active verified records, got {active}"
+    assert archived == 5585, f"Expected 5,585 archived records, got {archived}"
     assert active + archived == 5742, f"Expected 5,742 total preserved records, got {active + archived}"
 
 

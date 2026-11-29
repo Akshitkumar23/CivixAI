@@ -20,7 +20,7 @@ DB_PATH = Path(__file__).resolve().parent.parent / "data" / "civix.db"
 D1_PATH = Path(__file__).resolve().parent.parent / "d1" / "civix_d1.db"
 
 def test_database_up_and_central_integrity():
-    """Verify Master SQLite and local D1 contain 139 active schemes (133 Central + 6 UP)."""
+    """Verify Master SQLite and local D1 contain 157 active schemes (133 Central + 24 UP)."""
     for db_file in [DB_PATH, D1_PATH]:
         assert db_file.exists(), f"Database missing: {db_file}"
         conn = sqlite3.connect(str(db_file))
@@ -29,23 +29,23 @@ def test_database_up_and_central_integrity():
         # Schemes count
         cursor.execute("SELECT COUNT(*) FROM schemes WHERE is_active = 1")
         active_schemes = cursor.fetchone()[0]
-        assert active_schemes == 139, f"{db_file.name}: expected 139 active schemes, found {active_schemes}"
+        assert active_schemes == 157, f"{db_file.name}: expected 157 active schemes, found {active_schemes}"
         
         # Programme discovery count
         cursor.execute("SELECT COUNT(*) FROM programme_discovery")
         total_discovery = cursor.fetchone()[0]
-        assert total_discovery == 139, f"{db_file.name}: expected 139 discovery schemes, found {total_discovery}"
+        assert total_discovery == 157, f"{db_file.name}: expected 157 discovery schemes, found {total_discovery}"
         
         # Jurisdiction distribution
         cursor.execute("SELECT jurisdiction, COUNT(*) FROM programme_discovery GROUP BY jurisdiction")
         jur_counts = dict(cursor.fetchall())
         assert jur_counts.get("CENTRAL") == 133, f"Expected 133 CENTRAL, got {jur_counts.get('CENTRAL')}"
-        assert jur_counts.get("STATE") == 6, f"Expected 6 STATE, got {jur_counts.get('STATE')}"
+        assert jur_counts.get("STATE") == 24, f"Expected 24 STATE, got {jur_counts.get('STATE')}"
         
         # State distribution
         cursor.execute("SELECT state_or_ut, COUNT(*) FROM programme_discovery WHERE state_or_ut IS NOT NULL GROUP BY state_or_ut")
         state_counts = dict(cursor.fetchall())
-        assert state_counts.get("Uttar Pradesh") == 6, f"Expected 6 Uttar Pradesh, got {state_counts.get('Uttar Pradesh')}"
+        assert state_counts.get("Uttar Pradesh") == 24, f"Expected 24 Uttar Pradesh, got {state_counts.get('Uttar Pradesh')}"
         
         conn.close()
 
@@ -180,12 +180,12 @@ def test_zero_provisional_leakage_in_welfare_catalog():
         # Check total in citizen_welfare_catalog
         cursor.execute("SELECT COUNT(*) FROM citizen_welfare_catalog")
         total_catalog = cursor.fetchone()[0]
-        assert total_catalog == 139, f"{db_file.name}: Expected 139 verified catalog schemes, got {total_catalog}"
+        assert total_catalog == 157, f"{db_file.name}: Expected 157 verified catalog schemes, got {total_catalog}"
         
-        # Check direct citizen welfare schemes (139 - 5 admin services = 134)
+        # Check direct citizen welfare schemes (157 - 5 admin services = 152)
         cursor.execute("SELECT COUNT(*) FROM citizen_welfare_catalog WHERE is_welfare_scheme = 1")
         direct_welfare = cursor.fetchone()[0]
-        assert direct_welfare == 134, f"{db_file.name}: Expected 134 direct citizen welfare schemes, got {direct_welfare}"
+        assert direct_welfare == 152, f"{db_file.name}: Expected 152 direct citizen welfare schemes, got {direct_welfare}"
         
         # Check administrative services isolated
         cursor.execute("SELECT COUNT(*) FROM citizen_welfare_catalog WHERE is_administrative_service = 1")
@@ -197,4 +197,59 @@ def test_zero_provisional_leakage_in_welfare_catalog():
         prov_count = cursor.fetchone()[0]
         assert prov_count == 0, f"{db_file.name}: Found {prov_count} provisional summaries in citizen_welfare_catalog"
         
+        conn.close()
+
+def test_journey_5_kanya_sumangala_updated_benefit():
+    """Verify Kanya Sumangala has updated ₹25,000 benefit across 6 milestones and ₹3 Lakh income ceiling."""
+    for db_file in [DB_PATH, D1_PATH]:
+        conn = sqlite3.connect(str(db_file))
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            SELECT p.programme_id, p.canonical_name, p.benefit_summary, p.official_url
+            FROM programme_discovery p
+            WHERE p.programme_id = 'myscheme_ksy'
+        """)
+        ksy = cursor.fetchone()
+        assert ksy is not None, f"{db_file.name}: Kanya Sumangala missing"
+        assert "₹25,000" in ksy[2], f"Expected ₹25,000 in benefit summary, got {ksy[2]}"
+        assert "mksy.up.gov.in" in ksy[3]
+
+        cursor.execute("""
+            SELECT b.fixed_amount, b.min_amount, b.max_amount
+            FROM benefits b
+            JOIN scheme_versions sv ON b.scheme_version_id = sv.id
+            WHERE sv.scheme_id = 'myscheme_ksy'
+        """)
+        ben = cursor.fetchone()
+        assert ben is not None
+        assert ben[0] == 25000.0 or ben[2] == 25000.0, f"Expected ₹25,000 benefit, got {ben}"
+
+        conn.close()
+
+def test_journey_6_samuhik_vivah_updated_benefit():
+    """Verify Samuhik Vivah has updated ₹1,01,000 assistance per couple."""
+    for db_file in [DB_PATH, D1_PATH]:
+        conn = sqlite3.connect(str(db_file))
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            SELECT p.programme_id, p.canonical_name, p.benefit_summary, p.official_url
+            FROM programme_discovery p
+            WHERE p.programme_id = 'myscheme_msvy'
+        """)
+        msvy = cursor.fetchone()
+        assert msvy is not None, f"{db_file.name}: Samuhik Vivah missing"
+        assert "₹1,01,000" in msvy[2], f"Expected ₹1,01,000 in benefit summary, got {msvy[2]}"
+
+        cursor.execute("""
+            SELECT b.fixed_amount
+            FROM benefits b
+            JOIN scheme_versions sv ON b.scheme_version_id = sv.id
+            WHERE sv.scheme_id = 'myscheme_msvy'
+        """)
+        ben = cursor.fetchone()
+        assert ben is not None
+        assert ben[0] == 101000.0, f"Expected ₹1,01,000 benefit, got {ben[0]}"
+
         conn.close()

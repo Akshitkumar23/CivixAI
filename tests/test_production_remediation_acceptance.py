@@ -151,7 +151,7 @@ class TestCriterionB_CertifiedSchemeConnectivity:
         cursor.execute("SELECT COUNT(*) FROM schemes;")
         total_schemes = cursor.fetchone()[0]
         conn.close()
-        assert total_schemes == 141, f"Expected exactly 141 schemes in {db_path.name}, got {total_schemes}"
+        assert total_schemes == 159, f"Expected exactly 159 schemes in {db_path.name}, got {total_schemes}"
 
     @pytest.mark.parametrize("db_path", [CIVIX_DB_PATH, D1_DB_PATH], ids=["master_sqlite", "d1_replica"])
     def test_active_version_connectivity_for_all_135_schemes(self, db_path: Path):
@@ -178,7 +178,7 @@ class TestCriterionB_CertifiedSchemeConnectivity:
         rows = cursor.fetchall()
         conn.close()
 
-        assert len(rows) == 141, f"Expected 141 schemes returned, got {len(rows)}"
+        assert len(rows) == 159, f"Expected 159 schemes returned, got {len(rows)}"
 
         missing_versions = []
         zero_rules = []
@@ -467,8 +467,8 @@ class TestCriterionE_AdminServicesSeparated:
         cursor.execute("SELECT COUNT(*) FROM unverified_programmes_archive;")
         archived = cursor.fetchone()[0]
         conn.close()
-        assert total == 139, f"Total programme_discovery rows in {db_path.name} is {total}, expected 139"
-        assert archived == 5603, f"Total unverified_programmes_archive rows in {db_path.name} is {archived}, expected 5603"
+        assert total == 157, f"Total programme_discovery rows in {db_path.name} is {total}, expected 157"
+        assert archived == 5585, f"Total unverified_programmes_archive rows in {db_path.name} is {archived}, expected 5585"
         assert total + archived == 5742, f"Total preserved volume must equal exactly 5,742"
 
 

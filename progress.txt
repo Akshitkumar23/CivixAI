@@ -288,3 +288,31 @@
   * TypeScript typecheck: 0 errors (`tsc --noEmit`).
   * Production build: All 21 Next.js routes compiled successfully (`npm run build`).
   * Live Cloudflare edge audit: 6/6 criteria passed (100% success).
+
+[2026-11-29 22:25:00] PHASE 13: UTTAR PRADESH PILOT EXPANSION & FULL SYSTEM PARITY COMPLETE
+- Expanded Uttar Pradesh Verified State Schemes:
+  * Expanded UP state catalogue from 6 to 24 verified statutory welfare schemes based on primary official departments (Social Welfare, Women & Child, Divyangjan, UPBOCW, Agriculture, MSME CM-YUVA, Animal Husbandry).
+  * Preserved all 133 Central Government schemes nationwide with zero modification.
+  * Verified database metrics in `data/civix.db` and `d1/civix_d1.db`:
+    - Central active schemes: 133
+    - Uttar Pradesh active schemes: 24
+    - Total active verified schemes: 157
+    - Total schemes table entries: 159 (157 active + 2 inactive in historical archive)
+    - Unverified archived programmes: 5,585
+    - Preserved total corpus volume: 5,742 ($157 + 5,585 = 5,742$)
+    - Foreign key integrity: 0 violations across core tables.
+- State Selection Restrained Cleanly:
+  * `src/lib/form-config.ts`: `INDIAN_STATES` restricted to `['Uttar Pradesh'] as const`.
+  * `src/app/check-eligibility/page.tsx`: State dropdown restricted strictly to `['Uttar Pradesh']`.
+  * `src/lib/eligibility-engine.ts`: `normalizeState` configured to map UP aliases and all UP districts (Hathras, Bijnor, Lucknow, Kanpur, Varanasi, etc.) to `Uttar Pradesh`.
+  * `src/lib/schemes.json`: Synchronized with all 157 verified schemes (133 Central with `states: ["ALL"]`, 24 UP with `states: ["Uttar Pradesh"]`).
+- UI & Edge Cleanup:
+  * Dynamic counts applied to programmes catalogue and landing hero, eliminating brittle hardcoding.
+  * `scripts/deploy_staging_worker.js`: Dynamic facets and jurisdiction counts applied to templates.
+  * `d1/migrations/0003_expanded_up_pilot_24_schemes.sql`: Generated with 230 statements for Cloudflare D1.
+- Verification Suite Proof:
+  * Pytest (`.venv\Scripts\pytest -q`): 130 passed, 2 skipped, 0 failed (100% pass rate in 23.16s).
+  * 4 Core Journeys Python (`tests/test_hackathon_four_journeys.py`): 6/6 passed.
+  * 4 Core Journeys TypeScript (`scripts/test_ts_journeys.mjs`): 4/4 passed.
+  * TypeScript Typecheck (`npm run typecheck`): 0 errors (`tsc --noEmit`).
+  * Production Build (`npm run build`): All 21 Next.js routes compiled successfully with exit code 0.
