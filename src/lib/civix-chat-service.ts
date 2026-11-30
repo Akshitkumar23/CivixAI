@@ -95,6 +95,7 @@ export interface CivixChatOutput {
   documentChecklist: Array<{ name: string; icon: string; detail?: string }>;
   voiceExtractions?: VoiceExtractionItem[];
   cscSlip?: CscSlipData;
+  voiceSummary?: string;
 }
 
 /**
@@ -270,7 +271,20 @@ export function extractAndMergeProfile(
   const hectareMatch = lower.match(new RegExp(`(${numTokens})\\s*(?:hectare|hectares|hektar|हेक्टेयर|हेक्टयर|\\bha\\b)(?:\\b|\\s|$|[^a-zA-Z0-9])`, 'i'));
   const bighaMatch = lower.match(new RegExp(`(${numTokens})\\s*(?:bigha|beegha|बीघा|बीगा)(?:\\b|\\s|$|[^a-zA-Z0-9])`, 'i'));
 
-  if (acreMatch) {
+  // 2a. Voice Correction Detection (e.g. "2 nahi, 4 acre", "2 एकड़ नहीं, 4 एकड़", "4 acre hai 2 nahi")
+  const landCorrectionMatch = lower.match(new RegExp(`(?:${numTokens})\\s*(?:acre|acres|ekad|एकड़|बीघा|bigha)?\\s*(?:nahi|nhi|नहीं)[,\\s]+(${numTokens})\\s*(?:acre|acres|ekad|एकड़|बीघा|bigha)?`, 'i')) ||
+                              lower.match(new RegExp(`(?:badal kar|badlo|karo|करके|बदलकर)\\s*(${numTokens})\\s*(?:acre|acres|ekad|एकड़)`, 'i'));
+  if (landCorrectionMatch) {
+    const correctedNum = parseWordOrDigit(landCorrectionMatch[1]);
+    if (correctedNum !== null && correctedNum > 0) {
+      profile.landSize = parseFloat((correctedNum * 0.404686).toFixed(2));
+      profile.landAcres = correctedNum;
+      profile.landUnit = 'acre';
+      profile.hasLand = true;
+      profile.lastCorrectedField = 'landholding';
+      addConfirmed('landholding.value');
+    }
+  } else if (acreMatch) {
     const parsed = parseWordOrDigit(acreMatch[1]);
     if (parsed !== null && parsed > 0) {
       profile.landSize = parseFloat((parsed * 0.404686).toFixed(2));
@@ -553,7 +567,33 @@ export function extractAndMergeProfile(
     addConfirmed('occupation');
   }
 
-  // 6. Age extraction
+  // 5c. Dependent Gender / Course Correction (e.g. "ladka nahi ladki hai", "beta nahi beti hai")
+  if (
+    lower.includes('ladka nahi') || lower.includes('लड़का नहीं') ||
+    lower.includes('beta nahi') || lower.includes('बेटा नहीं') ||
+    lower.includes('ladki hai') || lower.includes('लड़की है') ||
+    lower.includes('beti hai') || lower.includes('बेटी है')
+  ) {
+    profile.dependentStudent = {
+      course: (lower.includes('ba') || lower.includes('बीए') || lower.includes('graduation')) ? 'BA (ग्रेजुएशन)' : (lower.includes('iti') || lower.includes('आईटीआई')) ? 'ITI' : 'कॉलेज छात्रा',
+      isEligible: true,
+      gender: 'female'
+    };
+    profile.lastCorrectedField = 'dependent';
+    addConfirmed('dependentStudent');
+  }
+
+  // 6. Age extraction & Correction (e.g. "62 nahi 65 saal")
+  const ageCorrectionMatch = lower.match(/(\d{2})\s*(?:nahi|nhi|नहीं)[,\s]+(\d{2})\s*(?:years|year|yr|yrs|saal|sal|varsh|साल|वर्ष)?/i);
+  if (ageCorrectionMatch) {
+    const corrAge = parseInt(ageCorrectionMatch[2], 10);
+    if (corrAge >= 10 && corrAge <= 110) {
+      profile.age = corrAge;
+      profile.lastCorrectedField = 'age';
+      addConfirmed('age');
+    }
+  }
+
   const ageMatch = lower.match(/(?:age|umar|उम्र|आयु)\s*(?:is|hai|:)?\s*(\d{2})/) ||
                    lower.match(/(\d{2})\s*(?:years|year|yr|yrs|saal|sal|varsh|साल|वर्ष)/);
   if (ageMatch) {
@@ -1523,6 +1563,34 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
   if (updatedProfile.hasLand !== undefined) params.append('hasLand', String(updatedProfile.hasLand));
   const redirectUrl = `/recommendations?${params.toString()}`;
 
+  // Generate Concise Hindi Voice Summary for Read-Aloud
+  let voiceSummary = '';
+  if (updatedProfile.lastCorrectedField === 'landholding') {
+    voiceSummary = `आपकी जमीन संशोधित करके ${updatedProfile.landAcres} एकड़ कर दी गई है। नई योजनाओं की जांच कर ली गई है।`;
+    answerText = `जी, मैंने आपकी कृषि भूमि संशोधित करके **${updatedProfile.landAcres} एकड़** दर्ज कर ली है। इसके आधार पर अपडेट की गई योजनाएं:
+
+` + answerText;
+  } else if (updatedProfile.lastCorrectedField === 'dependent') {
+    voiceSummary = `पारिवारिक आश्रित संशोधित करके पुत्री ${updatedProfile.dependentStudent?.course || 'छात्रा'} दर्ज कर ली गई है।`;
+    answerText = `जी, मैंने पारिवारिक आश्रित विवरण को संशोधित करके **पुत्री (${updatedProfile.dependentStudent?.course || 'छात्रा'})** दर्ज कर लिया है। इसके आधार पर योजनाएं:
+
+` + answerText;
+  } else if (updatedProfile.lastCorrectedField === 'age') {
+    voiceSummary = `आपकी आयु संशोधित करके ${updatedProfile.age} वर्ष कर दी गई है।`;
+    answerText = `जी, मैंने आपकी आयु संशोधित करके **${updatedProfile.age} वर्ष** दर्ज कर ली है। इसके आधार पर योजनाएं:
+
+` + answerText;
+  } else if (updatedProfile.occupation === 'farmer') {
+    const topNames = positiveRecommendations.slice(0, 3).map(s => s.name.split('(')[0].trim()).join(', ');
+    voiceSummary = `आपके लिए मुख्य रूप से ${topNames || 'कृषि योजनाएं'} मान्य हैं। ${updatedProfile.hasPmKisanStalled ? 'रुकी हुई पीएम किसान किस्त के लिए ईकेवाईसी करवाएं। ' : ''}${updatedProfile.dependentStudent ? 'आपके पुत्र की पढ़ाई के लिए स्कॉलरशिप उपलब्ध है। ' : ''}जन सेवा केंद्र पर्ची अवश्य डाउनलोड करें।`;
+  } else if (updatedProfile.occupation === 'student') {
+    voiceSummary = `आपके लिए उत्तर प्रदेश पोस्ट-मैट्रिक स्कॉलरशिप और डिजीशक्ति फ्री टैबलेट योजना मान्य है। संस्थान फीस रसीद के साथ जन सेवा केंद्र पर आवेदन करें।`;
+  } else if (updatedProfile.occupation === 'retired' || (updatedProfile.age && updatedProfile.age >= 60)) {
+    voiceSummary = `आपके लिए उत्तर प्रदेश वृद्धावस्था पेंशन ₹1,000 प्रतिमाह और 5 लाख का आयुष्मान भारत कार्ड मान्य है। जन सेवा केंद्र पर्ची देखें।`;
+  } else {
+    voiceSummary = `आपकी पात्रता के अनुसार सरकारी योजनाओं की सूची तैयार है। योजनाओं के नाम पर क्लिक करके नियम देखें और जन सेवा केंद्र पर्ची प्राप्त करें।`;
+  }
+
   return {
     answer: answerText,
     redirectUrl,
@@ -1535,5 +1603,6 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     documentChecklist,
     voiceExtractions,
     cscSlip,
+    voiceSummary,
   };
 }

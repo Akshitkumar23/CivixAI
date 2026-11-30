@@ -33,6 +33,7 @@ type Message = {
   documentChecklist?: Array<{ name: string; icon: string; detail?: string }>;
   voiceExtractions?: VoiceExtractionItem[];
   cscSlip?: CscSlipData;
+  voiceSummary?: string;
 };
 
 const PERSONAS = [
@@ -239,6 +240,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
         documentChecklist: botResponse?.documentChecklist,
         voiceExtractions: botResponse?.voiceExtractions,
         cscSlip: botResponse?.cscSlip,
+        voiceSummary: botResponse?.voiceSummary,
       };
       setMessages((prev) => [...prev, botMessage]);
     } catch (error: any) {
@@ -855,6 +857,19 @@ export default function Chatbot({ context }: { context?: any[] }) {
                         </div>
                       )}
 
+                      {/* Voice Read-Aloud Summary Audio Bar */}
+                      {message.voiceSummary && (
+                        <div className="mt-2.5 p-2 rounded-xl bg-blue-600/10 border border-blue-500/25 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 text-xs text-blue-200">
+                            <span className="text-base">🔊</span>
+                            <span className="font-medium text-[11px]">
+                              संक्षेप में सुनें (Voice Summary)
+                            </span>
+                          </div>
+                          <ReadAloudButton text={message.voiceSummary} />
+                        </div>
+                      )}
+
                       {/* Verified Evidence-Based Scheme Names (Click to reveal details) */}
                       {message.evaluatedSchemes && message.evaluatedSchemes.length > 0 && (
                         <div className="mt-3 space-y-2 pt-2 border-t border-white/10">
@@ -1114,6 +1129,34 @@ export default function Chatbot({ context }: { context?: any[] }) {
                 </button>
               </div>
             )}
+
+            {/* Voice Inspiration Prompts ("क्या बोलें?") */}
+            <div className="mb-2 px-1">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 mb-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+                <span>Wispr Flow से बोलें (या उदाहरण टैप करें):</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: '🌾 फसल नुकसान व PM-KISAN रुका है', query: 'बिजनौर में 2 एकड़ जमीन है अपने नाम, गन्ने में कीड़ा लग गया और पीएम किसान रुका है' },
+                  { label: '🎓 12वीं पास छात्र स्कॉलरशिप व टैबलेट', query: 'उत्तर प्रदेश में 12वीं पास करके ITI कर रहा हूँ, छात्रवृत्ति और फ्री टैबलेट योजना चाहिए' },
+                  { label: '👵 उम्र 64 साल, पेंशन व 5 लाख इलाज', query: 'मेरी उम्र 64 वर्ष है और BPL कार्ड है, वृद्धावस्था पेंशन और आयुष्मान कार्ड चाहिए' },
+                  { label: '🏪 दुकान हेतु ₹50,000 सरकारी लोन', query: 'उत्तर प्रदेश में छोटी दुकान शुरू करने के लिए 50,000 का सरकारी लोन चाहिए' }
+                ].map((prompt, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setInput(prompt.query);
+                      textareaRef.current?.focus();
+                    }}
+                    className="text-left text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-blue-600/20 text-slate-300 hover:text-white border border-white/10 hover:border-blue-500/30 transition-all active:scale-95"
+                  >
+                    {prompt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-1.5">
               <label htmlFor="chatbot-main-textarea" className="sr-only">
