@@ -20,7 +20,7 @@ import sqlite3
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 CIVIX_DB = PROJECT_ROOT / "data" / "civix.db"
@@ -178,7 +178,6 @@ class UniversalContractEngine:
             state_val = str(r["state_or_ut"] or "")
             b_type = str(r["beneficiary_type"] or "individual").lower()
             official_url = str(r["official_url"] or "")
-            ptype = str(r["programme_type"] or "SCHEME")
 
             criteria_list = []
             ast_nodes = []

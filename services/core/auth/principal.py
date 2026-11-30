@@ -7,14 +7,14 @@ Development secret token is maintained with a strict Principal interface.
 import os
 import secrets
 import logging
-from typing import Optional, List, Set
+from typing import Optional, Set
 from dataclasses import dataclass, field
 from fastapi import Header, HTTPException, Depends
 
 logger = logging.getLogger("civixai.auth_boundary")
 
-ADMIN_TOKEN = os.getenv("CIVIX_ADMIN_TOKEN", "civix-admin-secret")
-IS_PRODUCTION = os.getenv("CIVIX_ENV", "").lower() == "production"
+# No default token: admin governance must be explicitly configured and fails closed.
+ADMIN_TOKEN = os.getenv("CIVIX_ADMIN_TOKEN", "").strip()
 
 @dataclass
 class AuthenticatedPrincipal:
@@ -33,37 +33,26 @@ def get_current_principal(
     Validates token and returns an authenticated principal.
     Never trusts reviewer identity from untrusted request bodies.
     """
-    provided = x_admin_token
-    if not provided and authorization:
-        if authorization.startswith("Bearer "):
-            provided = authorization[7:].strip()
-
-    if not provided:
-        if IS_PRODUCTION:
-            logger.warning("Unauthenticated access rejected in production.")
-            raise HTTPException(status_code=401, detail="Administrative credentials required.")
-        # Dev fallback principal with restricted read-only or base review
-        return AuthenticatedPrincipal(
-            actor_id="dev_admin",
-            role="developer",
-            permissions={"read", "review"}
+    if not ADMIN_TOKEN:
+        logger.error("Admin governance requested but CIVIX_ADMIN_TOKEN is not configured.")
+        raise HTTPException(
+            status_code=503,
+            detail="Admin governance is not configured on this deployment.",
         )
 
-    # Check known tokens or bearer patterns
+    provided = x_admin_token
+    if not provided and authorization and authorization.startswith("Bearer "):
+        provided = authorization[7:].strip()
+
+    if not provided:
+        logger.warning("Unauthenticated admin access rejected.")
+        raise HTTPException(status_code=401, detail="Administrative credentials required.")
+
     if secrets.compare_digest(provided, ADMIN_TOKEN):
         return AuthenticatedPrincipal(
             actor_id="lead_compliance_officer",
             role="compliance_lead",
             permissions={"read", "review", "publish", "resolve_conflicts", "manage_sources", "admin"}
-        )
-
-    # Support structured test tokens e.g. token_reviewer_bob, token_officer_alice
-    if provided.startswith("token_reviewer_"):
-        actor_name = provided.replace("token_reviewer_", "")
-        return AuthenticatedPrincipal(
-            actor_id=f"officer_{actor_name}",
-            role="reviewer",
-            permissions={"read", "review", "resolve_conflicts"}
         )
 
     logger.warning("Invalid admin credentials submitted.")

@@ -9,7 +9,7 @@ from services.core.rules.schema import (
     RuleNode, ConditionNode, AllNode, AnyNode, NotNode,
     RuleEvaluationResult
 )
-from services.core.rules.evaluator import evaluate_rule_node, evaluate_condition
+from services.core.rules.evaluator import evaluate_condition
 
 def _analyze_ast_dependencies(
     node: RuleNode,
@@ -107,11 +107,9 @@ def _analyze_ast_dependencies(
     elif isinstance(node, NotNode):
         res, mand, br = _analyze_ast_dependencies(node.invert, facts)
         if res.state == "PASS":
-            inv_state = "FAIL"
             # Disqualified by NOT node -> prune facts
             return RuleEvaluationResult(state="FAIL", node_type="not", children=[res]), set(), set()
         elif res.state == "FAIL":
-            inv_state = "PASS"
             return RuleEvaluationResult(state="PASS", node_type="not", children=[res]), set(), set()
         else:
             return RuleEvaluationResult(state="UNKNOWN", node_type="not", children=[res]), mand, br

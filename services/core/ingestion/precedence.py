@@ -8,11 +8,11 @@ Phase 3.6 Hardening:
     PROPOSED_SUPERSESSION -> HUMAN_REVIEW -> CONFIRMED_SUPERSESSION
 - Strictly prevents static hierarchy from silently overriding conflicting current official sources.
 """
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
-from services.core.database.models import SourceRegistry, SourceDocument, AuditLog
+from services.core.database.models import SourceRegistry, AuditLog
 
 AUTHORITY_PRIORITY = {
     "gazette_notification": 1,
@@ -74,7 +74,7 @@ class PrecedencePolicy:
 
         # 2. Authority Rank Check
         prio_a = cls.get_priority(source_a.get("source_authority_type", "operational_guideline"))
-        prio_b = cls.get_priority(source_authority_b := source_b.get("source_authority_type", "operational_guideline"))
+        prio_b = cls.get_priority(source_b.get("source_authority_type", "operational_guideline"))
 
         if prio_a < prio_b:
             factors.append(f"Source A authority tier ({prio_a}) is legally higher than Source B ({prio_b})")

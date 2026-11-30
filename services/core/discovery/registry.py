@@ -14,7 +14,7 @@ Strictly configuration-driven: NO hardcoded URLs inside crawler logic.
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Dict, List, Optional
 from pydantic import BaseModel, Field
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
@@ -102,17 +102,6 @@ class GovernmentProgrammeSourceRegistry:
         # Build initial comprehensive configuration
         self._sources = self._generate_comprehensive_registry()
         self.save()
-
-    def get_source(self, source_id: str) -> Optional[SourceDefinition]:
-        return self._sources.get(source_id)
-
-    def list_sources(self, tier: Optional[str] = None, enabled_only: bool = False) -> List[SourceDefinition]:
-        res = list(self._sources.values())
-        if tier:
-            res = [s for s in res if s.tier == tier]
-        if enabled_only:
-            res = [s for s in res if s.enabled]
-        return res
 
     def save(self) -> None:
         self.registry_path.parent.mkdir(parents=True, exist_ok=True)

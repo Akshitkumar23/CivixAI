@@ -5,7 +5,6 @@ and staging discovery candidates.
 """
 from abc import ABC, abstractmethod
 from typing import Dict, Any, List, Optional, Tuple
-from datetime import datetime, timezone
 
 class BaseConnector(ABC):
     """

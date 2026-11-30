@@ -24,8 +24,7 @@ from typing import List, Dict, Any
 from sqlalchemy.orm import Session
 
 from services.core.database.models import (
-    Scheme, SchemeVersion, EligibilityRule, Benefit,
-    DocumentRequirement, SourceRegistry, SourceConflict
+    Scheme, SchemeVersion, SourceRegistry, SourceConflict
 )
 from .maturity import CRITICAL_FACT_KEYS
 

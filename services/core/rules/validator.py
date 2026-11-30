@@ -3,13 +3,12 @@ Rule Validator Engine
 Validates rule condition ASTs against canonical fact catalogue, operator types,
 range boundaries, and maximum tree recursion depth.
 """
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Union
 from pydantic import ValidationError
 
 from services.core.facts.registry import FACT_CATALOGUE
 from .schema import (
-    RuleNode, ConditionNode, AllNode, AnyNode, NotNode,
-    RuleOperator
+    RuleNode, ConditionNode, AllNode, AnyNode, NotNode
 )
 
 ALLOWED_OPERATORS = {

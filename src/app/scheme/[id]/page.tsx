@@ -4,28 +4,14 @@ import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import {
-  ExternalLink,
-  Building2,
-  CheckCircle2,
-  AlertCircle,
-  XCircle,
-  ArrowLeft,
-  SearchX,
-  Globe,
-  MapPin,
-  Calendar,
-  FileText,
-  ShieldCheck,
-  Check,
-} from 'lucide-react';
+import { ExternalLink, Building2, CheckCircle2, AlertCircle, XCircle, ArrowLeft, SearchX, FileText, ShieldCheck, Check } from 'lucide-react';
 import Chatbot from '@/components/Chatbot';
 import { ClientScrollRestorer } from '@/components/ClientScrollRestorer';
 import { WhatsAppShareButton } from '@/components/WhatsAppShareButton';

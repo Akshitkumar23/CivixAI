@@ -17,12 +17,11 @@ Immutable Invariants:
 5. RecommendationEngine remains 100% isolated (CandidateService = 27).
 """
 
-import sys
 import json
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 PACKETS_DIR = PROJECT_ROOT / 'data' / 'governance' / 'review_packets'

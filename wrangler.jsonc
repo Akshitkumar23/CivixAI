@@ -10,7 +10,8 @@
     {
       "binding": "DB",
       "database_name": "civix-db",
-      "database_id": "civix-db-prod",
+      // Replace with the real production D1 UUID from `wrangler d1 list` before deploying.
+      "database_id": "REPLACE_WITH_PROD_D1_DATABASE_ID",
       "migrations_dir": "d1/migrations"
     }
   ],

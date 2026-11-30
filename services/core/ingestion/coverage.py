@@ -7,13 +7,12 @@ Mathematical Invariant:
     A scheme is UNSOURCED if and only if total_sources_count == 0.
     Therefore, UNSOURCED maturity count is strictly identical to schemes_without_source count.
 """
-from typing import List, Dict, Any, Optional
+from typing import Dict, Any
 from collections import Counter
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
 
 from services.core.database.models import (
-    Scheme, SchemeVersion, SourceRegistry, SourceDocument, SourceSnapshot,
+    Scheme, SchemeVersion, SourceRegistry, SourceSnapshot,
     EligibilityRule, Benefit, DocumentRequirement, SourceConflict, SchemeChangeSet
 )
 

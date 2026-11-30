@@ -4,11 +4,7 @@ Queries public official myScheme web interface (https://www.myscheme.gov.in).
 Inspects entry pages, sitemaps, server-rendered JSON-LD schemas, and hydrated search routes.
 Enforces strict TLS and boundary segregation.
 """
-import urllib.request
-import ssl
 import re
-import json
-from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
 from datetime import datetime, timezone
 

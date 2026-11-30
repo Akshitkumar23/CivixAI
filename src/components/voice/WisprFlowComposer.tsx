@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
 import { ArrowRight, X, Mic } from 'lucide-react';
@@ -13,7 +13,6 @@ interface WisprFlowComposerProps {
   className?: string;
   autoFocus?: boolean;
   minRows?: number;
-  showChips?: boolean;
 }
 
 export function WisprFlowComposer({
@@ -23,7 +22,6 @@ export function WisprFlowComposer({
   className = '',
   autoFocus = false,
   minRows = 3,
-  showChips = true,
 }: WisprFlowComposerProps) {
   const [text, setText] = useState('');
   const [isFocused, setIsFocused] = useState(false);
@@ -116,13 +114,6 @@ export function WisprFlowComposer({
           detail: { query: trimmed },
         })
       );
-    }
-  };
-
-  const handleChipClick = (query: string) => {
-    setText(query);
-    if (textareaRef.current) {
-      textareaRef.current.focus();
     }
   };
 

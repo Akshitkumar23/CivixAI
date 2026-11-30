@@ -13,14 +13,14 @@ Enforces:
 import hashlib
 import json
 import uuid
+from pathlib import Path
 from datetime import datetime, timezone, timedelta
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Dict, List, Optional, Set, Tuple, Union
 from sqlalchemy.orm import Session
 
 from services.core.database.models import (
     Scheme, SchemeVersion, EligibilityRule, Benefit,
-    DocumentRequirement, SourceDocument, SourceRegistry,
-    SourceConflict, AuditLog, SchemeCertificationDossier,
+    DocumentRequirement, SourceDocument, SourceConflict, AuditLog, SchemeCertificationDossier,
     RagChunk
 )
 
@@ -57,8 +57,7 @@ NON_CITIZEN_AUDIENCES: Set[str] = {
 
 from services.core.ingestion.certification_policies import (
     CertificationPolicyManager,
-    CompletenessPolicy,
-    PolicyValidationError
+    CompletenessPolicy
 )
 
 
@@ -226,9 +225,6 @@ class SemanticCertificationEngine:
         findings = []
         if not rules:
             return "incomplete", ["Zero eligibility rules defined"]
-
-        has_inclusions = any(getattr(r, "rule_scope", "applicant_eligibility") in ("applicant_eligibility", "beneficiary_eligibility", "household_eligibility") for r in rules)
-        has_exclusions = any(getattr(r, "rule_scope", "applicant_eligibility") in ("exclusion", "exception") for r in rules)
 
         # Data-driven statutory completeness checks via policy manager & legacy registry
         policy = self.policy_manager.get_policy(scheme_id) or CompletenessPolicyRegistry.get_policy(scheme_id)

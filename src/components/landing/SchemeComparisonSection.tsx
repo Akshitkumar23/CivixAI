@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { GitCompareArrows, IndianRupee, FileText, CheckSquare, Clock, ArrowRight } from "lucide-react";
+import { GitCompareArrows, IndianRupee, FileText, CheckSquare, Clock } from "lucide-react";
 import { ScrollWrapper } from "@/components/animations/ScrollWrapper";
 import { Badge } from "@/components/ui/badge";
 

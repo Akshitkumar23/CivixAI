@@ -9,6 +9,8 @@
  * - Adversarial SQL-injection proof, bounds-checked pagination.
  */
 
+import { getCloudflareContext } from '@opennextjs/cloudflare';
+
 // Global type declaration for non-webpack require in Next.js
 declare const __non_webpack_require__: ((id: string) => any) | undefined;
 
@@ -339,11 +341,11 @@ let localDbInitAttempted = false;
 
 function getRuntimeRequire(): ((id: string) => any) | null {
   if (typeof __non_webpack_require__ !== 'undefined') return __non_webpack_require__;
-  if (typeof require !== 'undefined') return require;
   try {
-    const mod = (globalThis as any).process?.getBuiltinModule?.('node:module');
-    if (mod && mod.createRequire && (globalThis as any).process?.cwd) {
-      return mod.createRequire((globalThis as any).process.cwd() + '/package.json');
+    const proc = (globalThis as any).process;
+    const mod = proc?.getBuiltinModule?.('node:module');
+    if (mod?.createRequire && proc?.cwd) {
+      return mod.createRequire(proc.cwd() + '/package.json');
     }
   } catch {}
   return null;
@@ -468,6 +470,15 @@ class LocalSqliteExecutor implements DatabaseExecutor {
  * and standard Cloudflare Workers environments adhering to the @cloudflare/workers-types D1Database interface.
  */
 export function getD1Binding(): D1Database | null {
+  // 0. OpenNext Cloudflare context (Cloudflare Workers deployment)
+  try {
+    const env = (getCloudflareContext() as unknown as { env?: { DB?: D1Database } })?.env;
+    const db = env?.DB;
+    if (db && typeof db.prepare === 'function') {
+      return db;
+    }
+  } catch {}
+
   // 1. process.env.DB
   if (typeof process !== 'undefined' && (process.env as any)?.DB && typeof (process.env as any).DB.prepare === 'function') {
     return (process.env as any).DB as D1Database;
@@ -937,9 +948,7 @@ export async function getProgrammeById(
 
   const jur = String(prog.jurisdiction || 'CENTRAL');
   const govLevel = jur === 'CENTRAL' ? 'Central' : jur === 'UT' ? 'UT' : 'State';
-  const label = computeStatusLabel(prog.eligibility_status, prog.programme_type, prog.is_certified, prog.eligibility_available);
   const estatus = String(prog.eligibility_status || 'INSUFFICIENT_OFFICIAL_EVIDENCE');
-  const banner = computeBanner(estatus, prog.is_certified);
 
   // Parse JSON columns safely
   let sourceRecords: any[] = [];

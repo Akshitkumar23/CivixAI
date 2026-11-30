@@ -15,14 +15,14 @@ Maturity States (10 Deterministic States):
 10. FULLY_VERIFIED: All critical rules verified, zero unverified rules, zero conflicts.
 """
 from enum import Enum
-from typing import Dict, Any, List, Optional, Set
+from typing import Dict, Any
 from sqlalchemy.orm import Session
 
 from services.core.database.models import (
-    Scheme, SchemeVersion, EligibilityRule, Benefit,
-    DocumentRequirement, SourceRegistry, SourceSnapshot,
-    SchemeChangeSet, SourceConflict, AuditLog, SchemeCertificationDossier
+    Scheme, SchemeVersion, SourceSnapshot,
+    SchemeChangeSet, SourceConflict, SchemeCertificationDossier
 )
+from services.core.ingestion.coverage import CorpusCoverageService, CRITICAL_FACT_KEYS
 
 class SchemeMaturityState(str, Enum):
     CONFLICTED = "CONFLICTED"
@@ -35,28 +35,6 @@ class SchemeMaturityState(str, Enum):
     PARTIALLY_REVIEWED = "PARTIALLY_REVIEWED"
     PARTIALLY_VERIFIED = "PARTIALLY_VERIFIED"
     FULLY_VERIFIED = "FULLY_VERIFIED"
-
-CRITICAL_FACT_KEYS: Set[str] = {
-    "person.age",
-    "person.income",
-    "person.annual_income",
-    "household.income",
-    "household.annual_income",
-    "person.gender",
-    "person.category",
-    "person.caste",
-    "person.occupation",
-    "location.state",
-    "location.district",
-    "location.area_type",
-    "scheme.is_active",
-    "applicant.disability",
-    "applicant.landholding",
-    "scheme.benefit_amount",
-    "scheme.application_deadline",
-}
-
-from services.core.ingestion.coverage import CorpusCoverageService, CRITICAL_FACT_KEYS
 
 class SchemeMaturityService:
     def __init__(self, db: Session):

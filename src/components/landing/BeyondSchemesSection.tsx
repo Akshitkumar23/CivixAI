@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Landmark, ShieldCheck, PiggyBank, Briefcase, Zap, ShieldAlert, Sparkles } from "lucide-react";
+import { Landmark, Briefcase, Zap, ShieldAlert, Sparkles } from "lucide-react";
 import { ScrollWrapper } from "@/components/animations/ScrollWrapper";
 import { Badge } from "@/components/ui/badge";
 

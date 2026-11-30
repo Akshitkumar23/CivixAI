@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Bot, Send, User, Loader2, Sparkles, X, CheckCircle2, ExternalLink, FileText, Building2, Mic, FolderCheck, ShieldCheck, Info, Smartphone, HelpCircle, RotateCcw, Check, ClipboardList, ChevronDown, ChevronUp, Layers } from 'lucide-react';
+import { Bot, Send, User, Loader2, Sparkles, X, CheckCircle2, ExternalLink, FileText, Building2, Mic, FolderCheck, ShieldCheck, Info, HelpCircle, RotateCcw, Check, ClipboardList, ChevronDown, ChevronUp, Layers } from 'lucide-react';
 import { getChatbotResponse } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';

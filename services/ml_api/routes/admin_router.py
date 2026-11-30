@@ -5,6 +5,7 @@ data quality audits, human approval/rejection, and verification metrics.
 """
 from typing import Optional, List, Dict, Any
 import json
+import uuid
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Header, Query
 import os
@@ -21,67 +22,73 @@ from services.core.database import (
 )
 from services.core.ingestion import (
     SourceRegistryService, IngestionPipeline, GovernancePublisher,
-    DataQualityEngine, FreshnessEvaluator, TRUST_POLICIES,
-    SemanticCertificationEngine
+    DataQualityEngine, SemanticCertificationEngine
 )
-from services.core.ingestion.conflict_engine import SourceConflictEngine, ConflictResolutionType, VALID_RESOLUTION_TYPES
+from services.core.ingestion.conflict_engine import SourceConflictEngine
 from services.core.auth import (
-    AuthenticatedPrincipal, get_current_principal,
-    require_governance_mutation, ADMIN_TOKEN
+    AuthenticatedPrincipal,
+    require_governance_mutation
 )
-from services.core.ingestion.maturity import SchemeMaturityService, SchemeMaturityState, CRITICAL_FACT_KEYS
+from services.core.ingestion.maturity import SchemeMaturityService
 from services.core.ingestion.prioritization import VerificationPrioritizationEngine
 from services.core.ingestion.precedence import SupersessionGovernanceEngine
 from services.core.ingestion.conversion import BootstrapConversionWorkflow
-from services.core.ingestion.coverage import CorpusCoverageService
 from services.core.ingestion.reconciliation import SchemeReconciliationService
 
 logger = logging.getLogger("civixai.admin_auth")
 
 router = APIRouter(prefix="/v1/admin", tags=["admin-governance"])
 
-ADMIN_TOKEN = os.getenv("CIVIX_ADMIN_TOKEN", "civix-admin-secret")
-IS_PRODUCTION = os.getenv("CIVIX_ENV", "").lower() == "production"
+# No default token: admin governance must be explicitly configured and fails closed.
+ADMIN_TOKEN = os.getenv("CIVIX_ADMIN_TOKEN", "").strip()
+
+
+def _extract_admin_token(
+    x_admin_token: Optional[str],
+    authorization: Optional[str],
+) -> Optional[str]:
+    provided = x_admin_token
+    if not provided and authorization and authorization.startswith("Bearer "):
+        provided = authorization[7:].strip()
+    return provided or None
+
+
+def _require_configured() -> str:
+    if not ADMIN_TOKEN:
+        logger.error("Admin governance requested but CIVIX_ADMIN_TOKEN is not configured.")
+        raise HTTPException(
+            status_code=503,
+            detail="Admin governance is not configured on this deployment.",
+        )
+    return ADMIN_TOKEN
+
 
 def verify_admin_token(
     x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
     authorization: Optional[str] = Header(None, alias="Authorization")
 ) -> bool:
-    """
-    Hardened admin token verification:
-    - Uses constant-time string comparison (secrets.compare_digest)
-    - Supports X-Admin-Token and Authorization: Bearer
-    - Safely logs unauthorized access attempts
-    - Rejects invalid tokens in all environments
-    """
-    provided = x_admin_token
-    if not provided and authorization:
-        if authorization.startswith("Bearer "):
-            provided = authorization[7:].strip()
+    """Strict admin token verification (read routes). Fails closed in every environment."""
+    expected = _require_configured()
+    provided = _extract_admin_token(x_admin_token, authorization)
 
-    if provided:
-        if secrets.compare_digest(provided, ADMIN_TOKEN):
-            return True
+    if not provided:
+        logger.warning("Rejected unauthenticated admin request.")
+        raise HTTPException(status_code=401, detail="Admin authorization token required.")
+    if not secrets.compare_digest(provided, expected):
         logger.warning("Failed admin authentication attempt from unauthorized caller.")
         raise HTTPException(status_code=403, detail="Invalid admin authorization token.")
-
-    if IS_PRODUCTION:
-        logger.warning("Rejected unauthenticated admin request in production environment.")
-        raise HTTPException(status_code=401, detail="Admin authorization token required.")
-
     return True
+
 
 def require_admin_token(
     x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
     authorization: Optional[str] = Header(None, alias="Authorization")
 ) -> bool:
     """Strictly requires valid admin token for mutation routes in all environments."""
-    provided = x_admin_token
-    if not provided and authorization:
-        if authorization.startswith("Bearer "):
-            provided = authorization[7:].strip()
+    expected = _require_configured()
+    provided = _extract_admin_token(x_admin_token, authorization)
 
-    if not provided or not secrets.compare_digest(provided, ADMIN_TOKEN):
+    if not provided or not secrets.compare_digest(provided, expected):
         logger.warning("Mutation governance route accessed without valid admin credentials.")
         raise HTTPException(status_code=403, detail="Admin authorization token required for governance mutations.")
     return True

@@ -11,7 +11,7 @@ from enum import Enum
 from typing import Set, List, Optional, Dict, Any, Union
 import logging
 import time
-from fastapi import HTTPException, Depends, Security
+from fastapi import HTTPException, Depends
 
 from ..auth.principal import AuthenticatedPrincipal, get_current_principal
 

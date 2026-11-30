@@ -1,13 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { 
-  ArrowLeft, ExternalLink, ShieldCheck, AlertCircle, Building2, 
-  MapPin, Layers, FileText, CheckCircle2, Globe, Clock, 
-  Share2, ArrowRight, RefreshCw, Bookmark, Sparkles, Scale, AlertTriangle
-} from 'lucide-react';
+import { ArrowLeft, ExternalLink, ShieldCheck, AlertCircle, Building2, MapPin, Layers, FileText, CheckCircle2, Globe, ArrowRight, RefreshCw, Sparkles, Scale, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface CriterionItem {

@@ -1,9 +1,9 @@
 from typing import Any, Dict, List, Optional, Union
 from .schema import (
     RuleNode, ConditionNode, AllNode, AnyNode, NotNode,
-    RuleCondition, RuleEvaluationResult, RuleState
+    RuleEvaluationResult, RuleState
 )
-from services.core.facts.resolver import resolve_fact, FactResolution
+from services.core.facts.resolver import resolve_fact
 
 def evaluate_condition(
     condition: ConditionNode,

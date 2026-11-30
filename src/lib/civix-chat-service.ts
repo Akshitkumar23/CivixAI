@@ -701,7 +701,6 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
   const stageInfo = detectConversationalStage(rawQuery, updatedProfile);
   const isEn = activeLang === 'en';
   const isHinglish = activeLang === 'hinglish';
-  const isHi = activeLang === 'hi';
 
   // ── STAGE 0: PURE GREETING (Zero scheme dumps, natural village helper) ──
   if (stageInfo.isGreeting) {

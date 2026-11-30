@@ -31,11 +31,14 @@ class PersonalizedGenAIService:
     """
 
     def __init__(self):
+        self.enabled = os.getenv("AI_EXPLANATIONS_ENABLED", "false").strip().lower() in ("true", "1", "yes")
         self.anthropic_key = os.getenv("ANTHROPIC_API_KEY")
         self.gemini_key = os.getenv("GEMINI_API_KEY")
         self.llm_provider = None
-        
-        if self.anthropic_key and HAS_ANTHROPIC:
+
+        if not self.enabled:
+            logger.info("GEN-AI: AI_EXPLANATIONS_ENABLED is false; using data-driven descriptions.")
+        elif self.anthropic_key and HAS_ANTHROPIC:
             self.claude_client = anthropic.Client(api_key=self.anthropic_key)
             self.llm_provider = "anthropic"
             logger.info("REAL GEN-AI INITIALIZED: Connected to Anthropic Claude API.")
@@ -86,7 +89,6 @@ class PersonalizedGenAIService:
         s_category = self._clean_val(scheme.get("scheme_category"), "welfare").lower()
         s_type = self._clean_val(scheme.get("benefit_type"), "scheme").lower()
         s_level = self._clean_val(scheme.get("scheme_level"), "Central").capitalize()
-        docs = self._clean_val(scheme.get("documents_required"), "")
         min_age = self._clean_val(scheme.get("min_age"), "")
         max_age = self._clean_val(scheme.get("max_age"), "")
         income_limit = self._clean_val(scheme.get("income_limit"), "")
@@ -183,7 +185,6 @@ class PersonalizedGenAIService:
 
     def generate_tldr(self, scheme: Dict[str, Any]) -> list:
         """Generates 3 actionable bullet points for the Scheme Details page."""
-        s_name = self._clean_val(scheme.get("scheme_name"), "this scheme")
         b_amt = self._clean_val(scheme.get("benefit_amount"), "")
         processing = self._clean_val(scheme.get("processing_time"), "15-30 days")
         s_type = self._clean_val(scheme.get("benefit_type"), "scheme").lower()

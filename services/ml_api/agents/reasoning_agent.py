@@ -66,9 +66,6 @@ class ReasoningAgent:
         if not eligible_schemes:
             return eligible_schemes
 
-        # Build a compact user summary for prompt use (no LLM needed here)
-        user_summary = self._build_user_summary(clean_profile)
-
         for scheme in eligible_schemes:
             scheme_raw = scheme.get("_scheme_raw", scheme)  # prefer raw CSV row
 

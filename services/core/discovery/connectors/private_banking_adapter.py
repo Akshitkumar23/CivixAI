@@ -12,11 +12,10 @@ Enforces:
 - Zero fabricated interest rates, loan ceilings, or eligibility rules (UNKNOWN preserved)
 """
 
-from typing import List, Optional, Tuple, Dict, Any, Set
+from typing import List, Optional, Tuple, Set
 from datetime import datetime, timezone
 import hashlib
-import re
-from urllib.parse import urlparse, urljoin
+from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 
 from services.core.discovery.connectors.base import BaseDiscoveryConnector

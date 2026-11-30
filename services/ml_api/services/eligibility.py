@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 import numpy as np
 from pydantic import BaseModel
 
@@ -231,10 +231,7 @@ class EligibilityService:
         u_minority = bool(g(user, "isMinority", False))
         u_insured  = bool(g(user, "hasInsurance", False))
         u_pension  = bool(g(user, "hasPension", False))
-        u_phone    = bool(g(user, "hasSmartphone", False))
-        u_net      = bool(g(user, "hasInternet", False))
         u_availed  = bool(g(user, "hasAvailedSimilarScheme", False))
-        u_fam_size = int(g(user, "familySize", 1))
 
         s_name = str(scheme.get("scheme_name", "")).lower()
         s_desc = str(scheme.get("benefit_description", "")).lower()

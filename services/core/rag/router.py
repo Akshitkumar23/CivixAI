@@ -13,7 +13,7 @@ Also enforces prompt injection sanitization.
 """
 import re
 import unicodedata
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Set, Tuple
 
 # Comprehensive prompt injection detection patterns (English, Hindi, Hinglish, jailbreaks, control tokens)
 INJECTION_PATTERNS: List[re.Pattern] = [

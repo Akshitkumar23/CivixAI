@@ -5,27 +5,23 @@ answer submission, skip, prefer_not_to_say, unknown, answer editing,
 household mode scoping, back navigation, and recommendation previews.
 """
 from __future__ import annotations
-import json
-import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, Optional
 from sqlalchemy.orm import Session
 
-from services.core.database.models import ProfileSession, ProfileFact
+from services.core.database.models import ProfileSession
 from services.core.recommendations.candidate_service import CandidateService
 from services.core.recommendations.engine import RecommendationEngine
-from services.core.facts.registry import FACT_CATALOGUE, normalize_profile_to_facts
 from services.core.facts.derivation import apply_deterministic_derivations
 
 from .models import (
-    QuestionMetadata, QuestionResponse, QuestionnaireProgress,
-    QuestionnaireState, SubjectRelation, HouseholdMemberProfile
+    QuestionResponse, QuestionnaireState
 )
 from .catalogue import get_question_metadata
 from .dependency_service import QuestionDependencyService
 from .question_ranker import QuestionRanker
 from .progress import calculate_progress
-from .session import QuestionnaireSessionManager, PREFER_NOT_TO_SAY_SENTINEL, resolve_scope
+from .session import QuestionnaireSessionManager
 
 class QuestionnaireOrchestrator:
     def __init__(self, db: Session):

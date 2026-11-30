@@ -6,7 +6,7 @@ Normalizes queries across English, Devanagari Hindi, and Latin-script Hinglish.
 Handles financial numbers, acronyms, and concept mapping for high-precision retrieval.
 """
 import re
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Set, Tuple
 
 
 # Devanagari Unicode block

@@ -17,8 +17,7 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 from sqlalchemy import (
-    Boolean, Column, DateTime, ForeignKey, Integer,
-    String, Text, Index
+    Boolean, Column, DateTime, String, Text, Index
 )
 from services.core.database.models import Base
 

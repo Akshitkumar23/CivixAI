@@ -6,13 +6,12 @@ Critical quality failures strictly block publication.
 import json
 import uuid
 from datetime import datetime, timezone
-from typing import Optional, Dict, Any
+from typing import Optional
 from sqlalchemy.orm import Session
 
 from services.core.database.models import (
     SchemeChangeSet, SchemeVersion, Scheme, EligibilityRule,
-    Benefit, DocumentRequirement, SourceDocument, AuditLog, SourceRegistry,
-    SchemeCertificationDossier
+    Benefit, DocumentRequirement, SourceDocument, AuditLog, SchemeCertificationDossier
 )
 from .quality import DataQualityEngine
 from .publication_guard import CanonicalPublicationGuard

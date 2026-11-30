@@ -51,15 +51,19 @@ data/processed/*.csv
 services/ml/models/*.pkl
 catboost_info/
 
-# Python cache & test artifacts
+# Python cache & bytecode
 __pycache__/
 *.pyc
 *.pyo
+*.pyd
+
+# Testing & non-README documentation
+tests/
+test/
+PRD.md
+AGENTS.md
 .pytest_cache/
 .hypothesis/
-!tests/adversarial_e2e_test.py
-scripts/test_*
-scripts/run_controlled_pilot_recertification.py
 
 # Build caches & local dumps
 *.tsbuildinfo
@@ -80,6 +84,7 @@ data/governance/
 data/*.db
 data/*.bak*
 d1/*.db
+!d1/civix_d1.db
 d1/*.bak*
 d1/*.db-shm
 d1/*.db-wal
@@ -102,3 +107,9 @@ scratch*
 .open-next/
 dist/
 
+
+# Video deliverables & scratch assets (kept off-repo; preserved on Desktop)
+/artifacts/
+/video_assets/
+civixai_walkthrough_*.mp4
+civixai_walkthrough_*.srt

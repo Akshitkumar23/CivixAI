@@ -3,7 +3,7 @@ Fact Dependency Graph and Adaptive Questionnaire Prioritizer.
 Extracts fact requirements from declarative rules, identifies mandatory vs branch facts,
 and computes fact discrimination scores for optimal progressive profiling.
 """
-from typing import Any, Dict, List, Set, Optional, Union
+from typing import Any, Dict, List, Set, Union
 from services.core.facts.registry import FACT_CATALOGUE
 from services.core.rules.schema import (
     RuleNode, ConditionNode, AllNode, AnyNode, NotNode

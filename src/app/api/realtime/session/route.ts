@@ -1,10 +1,25 @@
 import { NextResponse } from 'next/server';
 import { CIVIX_VOICE_INSTRUCTIONS, CIVIX_REALTIME_TOOLS } from '@/lib/realtime-config';
+import { enforceRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function POST() {
+export async function POST(req: Request) {
+  const limited = enforceRateLimit(req, { bucket: 'realtime-session', limit: 10, windowMs: 60_000 });
+  if (limited) return limited;
+
+  if (process.env.VOICE_ENABLED?.trim().toLowerCase() === 'false') {
+    return NextResponse.json({
+      ok: false,
+      status: 'disabled',
+      provider: 'openai_realtime',
+      message: 'Live AI Voice is disabled for this deployment (VOICE_ENABLED=false).',
+      fallback: 'browser_voice_fallback',
+      tools: CIVIX_REALTIME_TOOLS,
+    });
+  }
+
   const apiKey = process.env.OPENAI_API_KEY?.trim();
 
   // If no API key is configured on the server, return a clean unavailable status with secure setup instructions.

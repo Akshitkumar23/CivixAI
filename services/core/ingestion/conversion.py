@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from services.core.database.models import (
     EligibilityRule, Benefit, DocumentRequirement,
-    SourceDocument, AuditLog, SchemeVersion
+    AuditLog
 )
 
 class RuleConversionOutcome(str, Enum):

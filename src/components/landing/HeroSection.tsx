@@ -38,6 +38,11 @@ export function HeroSection() {
               Describe your situation, occupation, or family needs by voice or text. CivixAI checks your eligibility and guides your next steps.
             </p>
 
+            <p className="inline-flex items-center gap-2 -mt-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300/90 text-xs sm:text-sm font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+              Demo build — this is a working demo for demonstration purposes, not an official government service.
+            </p>
+
             {/* Voice & Text Discovery Composer */}
             <div className="pt-1">
               <WisprFlowComposer />

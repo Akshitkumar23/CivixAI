@@ -1,7 +1,9 @@
+import logging
 import os
 from pathlib import Path
 from sqlalchemy import create_engine, event
-from sqlalchemy.orm import declarative_base
+
+logger = logging.getLogger("civixai.database")
 
 # Project root
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
@@ -38,9 +40,9 @@ def get_engine():
 
 def init_db():
     from .models import Base
-    from services.core.discovery.models import RawDiscoveryRecord, ProgrammeDiscovery
     Base.metadata.create_all(bind=engine)
-    # Ensure newly added columns exist in existing databases
+    # Legacy SQLite upgrade path: create_all never alters existing tables, so add
+    # columns introduced after the original schema. Each change is inspected first.
     with engine.connect() as conn:
         try:
             from sqlalchemy import inspect, text
@@ -65,5 +67,5 @@ def init_db():
                 if "generation_status" not in cols:
                     conn.execute(text("ALTER TABLE rag_index_runs ADD COLUMN generation_status VARCHAR(32) DEFAULT 'staging'"))
             conn.commit()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Legacy schema upgrade skipped: %s", exc)

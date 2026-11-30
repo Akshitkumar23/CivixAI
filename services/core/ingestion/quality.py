@@ -4,7 +4,6 @@ Enforces 12 data quality rules on scheme versions, sources, and draft changesets
 Critical failures strictly block human publication.
 """
 from typing import List, Dict, Any, Optional
-from datetime import datetime, timezone
 import json
 
 from services.core.facts import FACT_CATALOGUE

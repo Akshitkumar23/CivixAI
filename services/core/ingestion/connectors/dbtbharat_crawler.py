@@ -25,7 +25,6 @@ import re
 import xml.etree.ElementTree as ET
 from typing import Dict, Any, List, Optional, Tuple
 from datetime import datetime, timezone
-from urllib.parse import urljoin
 
 from .base import BaseConnector
 from services.core.ingestion.fetcher import SourceFetcher, FetchResult

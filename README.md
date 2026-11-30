@@ -257,8 +257,8 @@ flowchart TD
 ```
 
 ### Core Architectural Layers:
-1. **Frontend App (`src/`):** Next.js 14 App Router, React 18, Tailwind CSS, Lucide icons, responsive audio capture.
-2. **Backend API (`services/ml_api/`):** FastAPI asynchronous endpoints exposing `/api/v1/evaluate` and `/api/v1/schemes`.
+1. **Frontend App (`src/`):** Next.js 16 App Router, React 18, Tailwind CSS, Lucide icons, responsive audio capture.
+2. **Backend API (`services/ml_api/`):** FastAPI asynchronous endpoints exposing `/v1/recommendations` and `/v1/schemes`.
 3. **Fact Registry (`services/core/facts/`):** Canonical taxonomy defining types, boundaries, and mathematical derivations (e.g., DOB $\rightarrow$ Age).
 4. **Rule AST Engine (`services/core/rules/`):** Pure Abstract Syntax Tree evaluator implementing **Kleene 3-Valued Logic** (`TRUE`, `FALSE`, `UNKNOWN`). Zero policy hardcoding.
 5. **Knowledge Base (`data/`):** Cryptographically verifiable scheme database cross-referenced against official notifications.
@@ -284,7 +284,7 @@ To ensure zero hallucinations and maximum citizen trust:
 
 | Layer | Technology | Function / Usage |
 |---|---|---|
-| **Web Frontend** | `Next.js 14` (App Router), `TypeScript` | Server Components, responsive citizen UI, accessible layouts |
+| **Web Frontend** | `Next.js 16` (App Router), `TypeScript` | Server Components, responsive citizen UI, accessible layouts |
 | **Styling & UI** | `Tailwind CSS 3.4`, `Radix UI`, `Lucide Icons` | High-contrast, mobile-friendly design with visual badge system |
 | **Backend API** | `FastAPI`, `Uvicorn`, `Pydantic v2` | High-throughput asynchronous REST API for evaluation & search |
 | **Core Language** | `Python 3.10+` | Backend business logic, statutory evaluation, data parsing |
@@ -327,75 +327,62 @@ The project is structured into four sequential phases over a 6-month timeline:
 
 ## ⚡ Quickstart & Installation
 
-### Prerequisites
-- **Node.js**: v18.0.0 or higher ([Download Node.js](https://nodejs.org/))
-- **Python**: v3.10 or higher ([Download Python](https://www.python.org/))
-- **Git**: Installed and configured
+### 🚀 1-Command Docker Launch (Recommended)
+CivixAI is fully containerized. You can run the entire platform with one single command — **no secret keys or `.env` file required!**
+
+```bash
+docker compose up
+```
+
+Once running, open your browser:
+* 🌐 **CivixAI Main Web Platform:** [http://localhost:3000](http://localhost:3000)
+* ⚙️ **Backend ML API & Swagger Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
+* 🩺 **Backend Health Check:** [http://localhost:8000/health](http://localhost:8000/health)
+
+> [!NOTE]
+> **Zero Configuration Needed:** The platform starts immediately without requiring any API keys or a `.env` file. The statutory rule engine, 157-scheme catalogue, D1 database, adaptive questionnaire, and citizen chat work out of the box. If optional cloud AI keys (OpenAI Realtime / Google Gemini) are not set, the platform uses deterministic data-driven evaluations and browser-native voice assistance with clear status indicators.
 
 ---
 
-### Step 1: Clone the Repository
+### 🛠️ Alternative: Local Development Setup
+
+#### 1. Clone & Setup Environment
 ```bash
 git clone https://github.com/your-username/CivixAI.git
 cd CivixAI
 ```
-
----
-
-### Step 2: Configure Environment
-Copy the example environment configuration:
+*(Optional)* Copy the example environment template if you wish to configure optional AI keys:
 ```bash
 cp .env.example .env
 ```
-Add your optional API keys (e.g., `GEMINI_API_KEY` for conversational features).
 
----
-
-### Step 3: Automated Launch (Windows 1-Click)
-Simply run the included batch script:
+#### 2. Windows 1-Click Launch
+Simply double-click or run:
 ```cmd
 start.bat
 ```
 
----
+#### 3. Cross-Platform Manual Launch
 
-### Step 4: Cross-Platform Manual Launch
-
-#### 1. Setup Python Virtual Environment:
+**A. Start Backend Service (Python 3.10+):**
 ```bash
 python -m venv .venv
 
-# On Windows:
-.venv\Scripts\activate
-# On Linux/macOS:
-source .venv/bin/activate
+# Activate virtualenv:
+# Windows: .venv\Scripts\activate
+# Linux/macOS: source .venv/bin/activate
 
-# Install Python backend dependencies:
 pip install -r requirements.txt
+python -m uvicorn services.ml_api.main:app --host 127.0.0.1 --port 8000
 ```
 
-#### 2. Install Node.js Frontend Dependencies:
+**B. Start Frontend Web Service (Node.js 18+):**
 ```bash
 npm install
-```
-
-#### 3. Start Both Services Simultaneously:
-```bash
 npm run dev
 ```
 
-The services will be available at:
-* **Frontend Web App:** [http://localhost:3000](http://localhost:3000)
-* **Backend API Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
-* **Health Endpoint:** [http://localhost:8000/health](http://localhost:8000/health)
-
----
-
-### Alternative: Docker Compose Launch
-Run both services fully containerized:
-```bash
-docker compose up --build
-```
+Visit [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 

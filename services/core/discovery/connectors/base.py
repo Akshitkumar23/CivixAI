@@ -6,7 +6,7 @@ Every connector outputs ProgramCandidate staging records and never mutates produ
 """
 
 from abc import ABC, abstractmethod
-from typing import List, Optional, Tuple, Dict, Any
+from typing import List, Optional, Tuple
 
 from services.core.discovery.models import ProgramCandidate
 

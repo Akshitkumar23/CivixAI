@@ -1,5 +1,4 @@
 from typing import Any, Dict, List, Optional
-from services.core.facts.registry import FACT_CATALOGUE
 
 # Human-friendly question templates for each fact key
 QUESTION_TEMPLATES: Dict[str, Dict[str, Any]] = {

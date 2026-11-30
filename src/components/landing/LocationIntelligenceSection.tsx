@@ -1,7 +1,7 @@
 'use client';
 
-import { Card, CardContent } from "@/components/ui/card";
-import { Map, MapPin, Globe, Navigation, Building2 } from "lucide-react";
+
+import { Globe, Navigation, Building2 } from "lucide-react";
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ScrollWrapper } from "@/components/animations/ScrollWrapper";

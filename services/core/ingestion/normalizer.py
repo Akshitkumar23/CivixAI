@@ -3,7 +3,7 @@ Ingestion Normalizer
 Standardizes states, numbers, currencies, dates, and common scheme vocabulary.
 """
 import re
-from typing import Optional, Tuple, Dict, Any, List
+from typing import Optional, Tuple, Dict
 
 STATE_SYNONYMS: Dict[str, str] = {
     "andhra pradesh": "Andhra Pradesh", "ap": "Andhra Pradesh",

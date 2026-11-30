@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
+
+
 import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft, ArrowRight, HelpCircle, ShieldCheck, CheckCircle2,
@@ -472,9 +473,9 @@ export default function AdaptiveQuestionnaire({ onSwitchToClassic }: AdaptiveQue
               variant="ghost"
               className="text-slate-400 hover:text-white hover:bg-white/5 text-sm rounded-xl px-4 py-2.5"
             >
-              <a href="/programmes">
+              <Link href="/programmes">
                 {showHindi ? "सभी योजनाएँ देखें" : "Browse All Programmes"} <ArrowRight className="h-4 w-4 ml-1" />
-              </a>
+              </Link>
             </Button>
           </div>
         </div>

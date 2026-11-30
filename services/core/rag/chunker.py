@@ -8,8 +8,7 @@ document requirements, and application procedures).
 """
 import hashlib
 import json
-import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 
 class StructureAwareChunker:
@@ -112,7 +111,6 @@ class StructureAwareChunker:
                     headers = [str(h) for h in tbl.get("headers", [])]
                     rows = tbl.get("rows", [])
                     tbl_clause = tbl.get("citation_clause") or citation_clause
-                    tbl_heading_path = f"{scheme_name} > {heading} > {tbl_title}"[:250]
 
                     if not headers or not rows:
                         continue

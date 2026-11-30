@@ -15,10 +15,10 @@ import json
 import time
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
-from services.core.database.models import RagQueryTrace, Scheme
+from services.core.database.models import RagQueryTrace
 from services.core.recommendations.engine import RecommendationEngine
 from services.core.rag.normalizer import MultilingualQueryNormalizer
 from services.core.rag.router import IntentRouter

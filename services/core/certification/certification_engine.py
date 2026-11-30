@@ -20,13 +20,11 @@ Architectural Principles:
 
 import json
 import os
-import re
 import sqlite3
 from collections import Counter
-from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 CIVIX_DB = PROJECT_ROOT / "data" / "civix.db"
@@ -37,8 +35,6 @@ CERTIFICATION_LEDGER_FILE = PROJECT_ROOT / "data" / "audits" / "civixai_5742_cer
 CERTIFICATION_SUMMARY_FILE = PROJECT_ROOT / "data" / "audits" / "CIVIXAI_5742_CERTIFICATION_SUMMARY.json"
 BATCHES_DIR = PROJECT_ROOT / "data" / "governance" / "certification_review_batches"
 
-from services.core.facts.registry import CANONICAL_FACT_CONTRACT
-from services.core.facts.resolver import get_canonical_key
 
 
 def classify_official_source_level(url: Optional[str], publisher: Optional[str] = None) -> str:
@@ -199,7 +195,6 @@ class CertificationEngine:
             contract = contracts_by_id.get(pid, {})
             packet = packets_by_id.get(pid, {})
 
-            p_type = str(r.get("programme_type") or "SCHEME")
             jur = str(r.get("jurisdiction") or "CENTRAL")
             auth = str(r.get("authority") or r.get("ministry") or "Government of India")
             official_url = r.get("official_url") or "https://www.myscheme.gov.in"

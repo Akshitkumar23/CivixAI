@@ -10,10 +10,10 @@ Enforces:
 - Zero hardcoded seed limitations
 """
 
-from typing import List, Optional, Tuple, Dict, Any, Set
+from typing import List, Optional, Tuple, Dict, Set
 from datetime import datetime, timezone
 import hashlib
-from urllib.parse import urlparse, urljoin
+from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 
 from services.core.discovery.connectors.base import BaseDiscoveryConnector

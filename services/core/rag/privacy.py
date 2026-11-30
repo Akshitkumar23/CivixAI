@@ -14,7 +14,7 @@ Enforces:
    dense vector representations or semantic index search queries.
 """
 import re
-from typing import Any, Dict, List, Optional, Set, Union
+from typing import Any, Dict, Optional, Set
 
 
 # ── PII Regular Expressions ──────────────────────────────────────────────────

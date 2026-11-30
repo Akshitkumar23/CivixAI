@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from services.core.database.models import ProfileSession, ProfileFact
 from services.core.facts.registry import normalize_profile_to_facts
 from services.core.facts.derivation import get_dependent_derived_facts
-from .models import HouseholdMemberProfile, SubjectRelation
+from .models import HouseholdMemberProfile
 
 # Recognized relations and scopes
 VALID_SUBJECT_RELATIONS: Tuple[str, ...] = (

@@ -3,7 +3,7 @@ Questionnaire Question Ranker
 Mathematically ranks unresolved candidate facts to select the single highest-impact,
 lowest-friction, privacy-respecting question for the user's next step.
 """
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 from .catalogue import get_question_metadata
 from .models import QuestionMetadata
 

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getProgrammeById } from '@/lib/db';
+import { enforceRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,9 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limited = enforceRateLimit(request, { bucket: 'programmes', limit: 60, windowMs: 60_000 });
+  if (limited) return limited;
+
   const { id } = await params;
 
   if (!id) {
@@ -52,7 +56,7 @@ export async function GET(
   } catch (err: any) {
     console.error(`Error fetching programme detail (${id}) from backend:`, err);
     return NextResponse.json(
-      { error: 'Programme not found or service unavailable', details: err?.message },
+      { error: 'Programme not found or service unavailable' },
       { status: 404 }
     );
   }

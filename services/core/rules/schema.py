@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Any, Dict, List, Literal, Optional, Union, Annotated
+from typing import Any, List, Literal, Optional, Union, Annotated
 from pydantic import BaseModel, Field, ConfigDict
 
 RuleState = Literal["PASS", "FAIL", "UNKNOWN", "NOT_APPLICABLE"]

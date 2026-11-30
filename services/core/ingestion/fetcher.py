@@ -6,13 +6,13 @@ SSL resilience for government portals, and granular error categorization.
 import time
 import urllib3
 from urllib.parse import urlparse
-from typing import Optional, Dict, Tuple
+from typing import Optional, Dict
 import requests
 
 # Suppress InsecureRequestWarning when falling back for known government domains with national root CAs
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-from ..security.ssrf import validate_safe_url, SSRFSecurityViolation, SSRFSafeSession
+from ..security.ssrf import validate_safe_url, SSRFSecurityViolation
 
 DEFAULT_USER_AGENT = "CivixAI-GovVerificationBot/1.0 (+https://civix.ai/verification; compliance@civix.ai)"
 

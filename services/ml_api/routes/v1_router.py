@@ -1,20 +1,18 @@
 import json
 import uuid
 import hashlib
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from services.core.database import get_db
 from services.core.database.models import (
-    ProfileSession, ProfileFact, Scheme, SchemeVersion,
-    RecommendationRun, RecommendationItem, FeedbackEvent,
+    ProfileSession, ProfileFact, Scheme, RecommendationRun, FeedbackEvent,
     SchemeCertificationDossier
 )
 from services.core.facts.registry import normalize_profile_to_facts
 from services.core.recommendations import RecommendationEngine
-from services.core.profiling import QuestionEngine
 
 router = APIRouter(prefix="/v1", tags=["Civix Core v1"])
 
@@ -74,7 +72,8 @@ def create_profile_session(
     }
 
 from services.core.questionnaire import (
-    QuestionnaireOrchestrator, AnswerPayload, SkipPayload, UnknownPayload
+    QuestionnaireOrchestrator, AnswerPayload, SkipPayload, UnknownPayload,
+    EditAnswerPayload, PreferNotToSayPayload, RecalculatePayload
 )
 
 @router.patch("/profile-sessions/{session_id}/facts")
@@ -135,11 +134,7 @@ def get_next_question(
         "current_eligible_count": state.progress.current_eligible_schemes_count
     }
 
-from services.core.questionnaire import (
-    QuestionnaireOrchestrator, AnswerPayload, SkipPayload, UnknownPayload,
-    EditAnswerPayload, PreferNotToSayPayload, RecalculatePayload
-)
-from services.core.recommendations.benefit_paths import BenefitPathEngine, CitizenGoal
+from services.core.recommendations.benefit_paths import BenefitPathEngine
 from services.core.applications.checklist_service import (
     ApplicationChecklistService, ApplicationLifecycleStatus
 )

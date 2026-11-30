@@ -4,8 +4,7 @@ Computes structured, human-readable differences between active production Scheme
 and candidate machine-extracted drafts.
 """
 from typing import Dict, List, Any, Optional
-from sqlalchemy.orm import Session
-from services.core.database.models import SchemeVersion, EligibilityRule, Benefit, DocumentRequirement
+from services.core.database.models import SchemeVersion
 from .extractor import CandidateExtraction
 
 class StructuredDiff:

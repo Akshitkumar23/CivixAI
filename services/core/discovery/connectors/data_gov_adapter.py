@@ -5,7 +5,7 @@ Connects to Open Government Data (OGD) platform catalog index to discover
 dataset packages associated with Indian government welfare schemes.
 """
 
-from typing import List, Optional, Tuple, Dict, Any
+from typing import List, Optional, Tuple
 from datetime import datetime, timezone
 import hashlib
 

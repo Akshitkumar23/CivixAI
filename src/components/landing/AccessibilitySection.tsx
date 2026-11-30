@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Smartphone, WifiOff, Users, Languages, MapPin, Zap } from 'lucide-react';
+import { WifiOff, Languages, MapPin, Zap } from 'lucide-react';
 import { ScrollWrapper } from '@/components/animations/ScrollWrapper';
 import { Badge } from '@/components/ui/badge';
 

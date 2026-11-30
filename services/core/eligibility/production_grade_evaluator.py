@@ -18,10 +18,9 @@ import json
 import os
 import sqlite3
 from collections import Counter
-from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 CIVIX_DB = PROJECT_ROOT / "data" / "civix.db"
@@ -33,13 +32,11 @@ PRODUCTION_SUMMARY_FILE = PROJECT_ROOT / "data" / "audits" / "CIVIXAI_5742_PRODU
 SNAPSHOT_DB = PROJECT_ROOT / "data" / "snapshots" / "myscheme_details.db"
 
 from services.core.rules.schema import (
-    ConditionNode, AllNode, AnyNode, NotNode, RuleNode,
-    RuleEvaluationResult, SchemeEvaluationSummary, EvidenceCitation
+    ConditionNode
 )
-from services.core.rules.evaluator import evaluate_condition, evaluate_rule_node
-from services.core.rules.trace import build_scheme_evaluation
+from services.core.rules.evaluator import evaluate_condition
 from services.core.facts.registry import CANONICAL_FACT_CONTRACT
-from services.core.facts.resolver import get_canonical_key, resolve_fact
+from services.core.facts.resolver import get_canonical_key
 from services.core.questionnaire.catalogue import QUESTION_METADATA_CATALOGUE
 
 
@@ -302,7 +299,6 @@ class ProductionEligibilityEngine:
                 scope = "CITIZEN"
             else:
                 contract = contracts_by_id.get(pid, {})
-                packet = packets_by_id.get(pid, {})
                 scope = "NON_CITIZEN" if applicability == "NON_CITIZEN" or contract.get("scope") == "NON_CITIZEN" else "CITIZEN"
 
                 # Check if this is the discretionary Tagore Fellowship (myscheme_tnfcr)

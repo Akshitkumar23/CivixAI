@@ -42,6 +42,7 @@ __all__ = [
     "SourceRegistryDefinition",
     "DiscoveryResult",
     "DiscoverySourceRegistry",
+    "GovernmentProgrammeSourceRegistry",
     "ProgramIdentityEngine",
     "DiscoveryEngine",
     "ProgramCandidateExporter",

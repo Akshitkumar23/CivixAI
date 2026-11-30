@@ -1,21 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import {
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  ShieldCheck,
-  Building2,
-  MapPin,
-  ArrowRight,
-  X,
-  RefreshCw,
-  Sparkles,
-  HelpCircle,
-} from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, ShieldCheck, Building2, ArrowRight, X, RefreshCw, Sparkles, HelpCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/landing/Footer';

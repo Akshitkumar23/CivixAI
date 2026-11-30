@@ -1,7 +1,7 @@
 'use client';
 
-import { Card, CardContent } from '@/components/ui/card';
-import { User, GraduationCap, HardHat, ShieldHalf, LandPlot, Users, Building, Sparkles } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { User, GraduationCap, HardHat, ShieldHalf, LandPlot, Building, Sparkles } from 'lucide-react';
 import { ScrollWrapper } from '@/components/animations/ScrollWrapper';
 import { Badge } from '@/components/ui/badge';
 
@@ -36,7 +36,7 @@ export function AudienceSection() {
         </ScrollWrapper>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {userGroups.map((group, index) => (
+            {userGroups.map((group) => (
                 <ScrollWrapper key={group.name}>
                     <div className="group relative h-full perspective-1000">
                         {/* Hover glow */}

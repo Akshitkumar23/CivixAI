@@ -9,7 +9,7 @@ CRITICAL INVARIANT: CSV files are downstream exports ONLY, never the source of t
 import csv
 import json
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import List, Dict
 from sqlalchemy.orm import Session
 
 from services.core.discovery.models import ProgramCandidate

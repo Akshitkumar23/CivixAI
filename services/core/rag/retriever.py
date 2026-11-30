@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple, Union
 from sqlalchemy.orm import Session  # type: ignore
 import numpy as np  # type: ignore
 
-from services.core.database.models import RagChunk, SchemeVersion, SchemeCertificationDossier
+from services.core.database.models import RagChunk, SchemeCertificationDossier
 from services.core.ingestion.semantic import SemanticCertificationEngine
 from services.core.rag.fts_manager import FtsManager
 from services.core.rag.embeddings import EmbeddingProvider, DenseLsaEmbeddingProvider

@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { z } from 'zod';
-import { ArrowRight, User, Hand, IndianRupee, Briefcase, GraduationCap, Accessibility, Users, CheckCircle, XCircle, Plus, ChevronDown, ChevronUp, Sparkles, Zap, Shield, Landmark } from 'lucide-react';
-import { type UserProfile } from '@/lib/types';
+import { ArrowRight, User, Hand, IndianRupee, Briefcase, GraduationCap, Users, CheckCircle, Sparkles, Shield, Landmark } from 'lucide-react';
+
 import { Header } from '@/components/Header';
 import { useScrollRestoration } from '@/hooks/use-scroll-restoration';
 import { ThreeDBackground } from '@/components/canvas/ThreeDBackground';
@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
+
 import Chatbot from '@/components/Chatbot';
 
 // Define the API Response Type
@@ -46,14 +46,6 @@ interface EligibleSchemeDetails {
   ministry?: string;
   category?: string;
   benefit_type?: string;
-}
-
-interface EligibilityResponse {
-  success: boolean;
-  schemeDetails?: EligibleSchemeDetails[];
-  eligibleSchemes?: string[];
-  error?: string;
-  mlPrediction?: boolean;
 }
 
 const states = [
@@ -116,11 +108,9 @@ function CheckEligibilityContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedSessionId, setSubmittedSessionId] = useState<string | null>(null);
   const [isDemoActive, setIsDemoActive] = useState(false);
-  const [eligibleSchemes, setEligibleSchemes] = useState<string[]>([]);
   const [rawSchemeData, setRawSchemeData] = useState<EligibleSchemeDetails[]>([]);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [step, setStep] = useState(1); // Multi-step form
-  const [initialResults, setInitialResults] = useState<string[]>([]);
   const [useAdaptive, setUseAdaptive] = useState(false);
 
   const form = useForm<ProfileFormValues>({
@@ -291,14 +281,10 @@ function CheckEligibilityContent() {
         throw new Error(result.error || 'Failed to get predictions');
       }
 
-      setEligibleSchemes(schemes);
       if (result.schemeDetails) {
         setRawSchemeData(result.schemeDetails);
       }
       setHasSubmitted(true);
-
-      // Store the exact result schemas to pass forward to the next screen if needed
-      setInitialResults(schemes);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not process your request. Please try again.';
       toast({

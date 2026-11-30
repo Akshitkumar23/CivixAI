@@ -31,7 +31,6 @@ Exports SQLite database `data/civix.db` to Cloudflare D1 migration files:
    - Asserts exact row counts, 0 foreign key violations, and integrity check.
 """
 
-import os
 import sys
 import time
 import sqlite3

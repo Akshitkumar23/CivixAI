@@ -17,12 +17,12 @@ import uuid
 import json
 from datetime import datetime, timezone
 from enum import Enum
-from typing import List, Dict, Any, Optional
+from typing import List, Any, Optional
 from sqlalchemy.orm import Session
 
 from services.core.database.models import (
-    SourceConflict, Scheme, EligibilityRule, Benefit,
-    DocumentRequirement, SourceRegistry, AuditLog
+    SourceConflict, EligibilityRule, Benefit,
+    AuditLog
 )
 
 class ConflictResolutionType(str, Enum):

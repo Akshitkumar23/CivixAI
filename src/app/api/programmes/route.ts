@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getProgrammes } from '@/lib/db';
+import { enforceRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -7,6 +8,9 @@ export const dynamic = 'force-dynamic';
 const BACKEND_URL = process.env.CIVIX_API_URL || process.env.BACKEND_URL || process.env.ML_API_URL || 'http://127.0.0.1:8000';
 
 export async function GET(request: Request) {
+  const limited = enforceRateLimit(request, { bucket: 'programmes', limit: 60, windowMs: 60_000 });
+  if (limited) return limited;
+
   const { searchParams } = new URL(request.url);
 
   // 1. Direct Edge / Local Database Query (Sub-20ms)
@@ -71,7 +75,6 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         error: 'Backend service currently unavailable',
-        details: err?.message,
         items: [],
         total: 0,
         page: 1,

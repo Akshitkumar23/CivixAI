@@ -3,7 +3,7 @@ Source Freshness Policies & Status Evaluator
 Calculates source staleness, recheck requirements, and freshness states based on trust tier policies.
 """
 from datetime import datetime, timezone
-from typing import List, Dict, Any, Optional
+from typing import Dict, Any, Optional
 from sqlalchemy.orm import Session
 
 from services.core.database.models import SourceRegistry

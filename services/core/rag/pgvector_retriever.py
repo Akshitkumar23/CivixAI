@@ -11,13 +11,11 @@ Provides:
 6. Seamless SQLite/local fallback to HybridRetriever when DATABASE_URL is SQLite.
 """
 
-import json
 import logging
-import os
 import re
-from typing import Any, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Dict, List, Optional, Set, Union
 import numpy as np
-from sqlalchemy import text, inspect
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from services.core.database.models import RagChunk, SchemeCertificationDossier

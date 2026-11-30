@@ -5,7 +5,6 @@ All output items are tagged machine_extracted and packaged into staging drafts w
 """
 import re
 from typing import List, Dict, Any, Optional
-from services.core.facts import FACT_CATALOGUE
 from .parser import ParsedDocument
 from .normalizer import normalize_state, parse_currency_amount, extract_age_bounds
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, CardContent } from "@/components/ui/card";
-import { BrainCircuit, ShieldCheck, Sparkles, Eye, Info, Database } from "lucide-react";
+import { BrainCircuit, ShieldCheck, Eye, Info, Database } from "lucide-react";
 import { ScrollWrapper } from "@/components/animations/ScrollWrapper";
 import { Badge } from "@/components/ui/badge";
 

@@ -7,11 +7,11 @@ Parser -> Extraction -> Structured Diff -> Data Quality Audit -> Staging ChangeS
 import json
 import uuid
 from datetime import datetime, timezone
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 from sqlalchemy.orm import Session
 
 from services.core.database.models import (
-    SourceRegistry, SourceSnapshot, IngestionRun, SchemeChangeSet,
+    SourceRegistry, IngestionRun, SchemeChangeSet,
     RuleDraft, BenefitDraft, DocumentRequirementDraft, Scheme, SchemeVersion
 )
 from .fetcher import SourceFetcher

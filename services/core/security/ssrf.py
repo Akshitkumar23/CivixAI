@@ -12,10 +12,9 @@ Blocks:
 """
 import ipaddress
 import socket
-from urllib.parse import urlparse, urljoin
-from typing import Optional, List, Set, Tuple
+from urllib.parse import urlparse
+from typing import List, Set, Tuple
 import requests
-from requests.adapters import HTTPAdapter
 
 
 class SSRFSecurityViolation(ValueError):

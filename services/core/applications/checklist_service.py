@@ -5,8 +5,6 @@ official .gov.in URL verification, required document checklists, event-driven lo
 and a safe offline autofill assistant (draft application data mapping without automated 3rd-party submissions).
 """
 from __future__ import annotations
-import json
-import re
 import uuid
 from datetime import datetime, timezone, timedelta
 from enum import Enum
@@ -15,7 +13,7 @@ from urllib.parse import urlparse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from services.core.database.models import Scheme, SchemeVersion, DocumentRequirement
+from services.core.database.models import Scheme, SchemeVersion
 
 # ── 1. Application Lifecycle State Machine ───────────────────────────────────
 

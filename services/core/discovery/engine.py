@@ -11,16 +11,12 @@ Enforces:
 """
 
 import time
-import hashlib
-from typing import Dict, List, Optional, Any, Tuple
-from datetime import datetime, timezone
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Dict, List, Optional, Tuple
 
 from services.core.discovery.models import (
     ProgramCandidate,
     SourceRegistryDefinition,
     DiscoveryResult,
-    DiscoveryStatus,
 )
 from services.core.discovery.registry import DiscoverySourceRegistry
 from services.core.discovery.identity import ProgramIdentityEngine, canonicalize_url

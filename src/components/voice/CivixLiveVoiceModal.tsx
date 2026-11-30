@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -9,20 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import {
-  Mic,
-  MicOff,
-  Volume2,
-  VolumeX,
-  Sparkles,
-  AlertCircle,
-  MessageSquare,
-  ShieldCheck,
-  Radio,
-  Keyboard,
-  KeyRound,
-  RotateCcw,
-} from 'lucide-react';
+import { Mic, MicOff, Volume2, VolumeX, Sparkles, AlertCircle, MessageSquare, ShieldCheck, Radio, Keyboard } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { handleCivixChatQuery, DetailedSchemeRecommendation } from '@/lib/civix-chat-service';
 

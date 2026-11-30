@@ -10,12 +10,11 @@ import hashlib
 import json
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
 from services.core.database.models import (
-    Scheme, SchemeVersion, SourceDocument, SourceSnapshot,
-    RagDocument, RagChunk, RagIndexRun, SchemeCertificationDossier
+    Scheme, SchemeVersion, RagDocument, RagChunk, RagIndexRun
 )
 from services.core.ingestion.semantic import SemanticCertificationEngine
 from services.core.rag.chunker import StructureAwareChunker

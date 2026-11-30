@@ -219,7 +219,7 @@ export interface MLModelPrediction {
 
 /** Full ML model response */
 export interface MLModelResponse {
-  [schemeKey: string]: MLModelPrediction;
+  [schemeKey: string]: MLModelPrediction | undefined;
   error?: MLModelPrediction;
 }
 

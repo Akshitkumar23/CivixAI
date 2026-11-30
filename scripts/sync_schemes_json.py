@@ -10,7 +10,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from services.core.database import SessionLocal
-from services.core.database.models import Scheme, SchemeVersion
+from services.core.database.models import Scheme
 
 def sync():
     session = SessionLocal()

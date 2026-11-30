@@ -7,11 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Header } from "@/components/Header";
-import {
-  ShieldAlert, ShieldCheck, CheckCircle2, XCircle, AlertTriangle,
-  RefreshCw, FileText, ArrowRight, ExternalLink, Eye, Play, History,
-  Database, AlertOctagon, Check, ArrowLeftRight
-} from "lucide-react";
+import { ShieldAlert, CheckCircle2, XCircle, AlertTriangle, RefreshCw, ExternalLink, Eye, Play, AlertOctagon, Check, ArrowLeftRight, Lock } from "lucide-react";
+
+const ADMIN_TOKEN_STORAGE_KEY = "civix_admin_token";
 
 interface CoverageData {
   total_schemes: number;
@@ -93,14 +91,52 @@ export default function AdminReviewDashboard() {
   const [reviewerNotes, setReviewerNotes] = useState("Verified against cited official government source.");
   const [promoteVerified, setPromoteVerified] = useState(true);
   const [notification, setNotification] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [tokenDraft, setTokenDraft] = useState("");
+  const [tokenReady, setTokenReady] = useState(false);
+
+  useEffect(() => {
+    setAdminToken(window.sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY));
+    setTokenReady(true);
+  }, []);
+
+  const authHeaders = useCallback(
+    (extra: Record<string, string> = {}): Record<string, string> =>
+      adminToken ? { ...extra, "X-Admin-Token": adminToken } : extra,
+    [adminToken]
+  );
+
+  const handleAuthFailure = useCallback(() => {
+    window.sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+    setAdminToken(null);
+    setNotification({
+      type: "error",
+      message: "Admin session expired or token rejected. Please re-enter your admin token.",
+    });
+  }, []);
+
+  const submitToken = (event: React.FormEvent) => {
+    event.preventDefault();
+    const token = tokenDraft.trim();
+    if (!token) return;
+    window.sessionStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
+    setAdminToken(token);
+    setTokenDraft("");
+  };
 
   const fetchDashboardData = useCallback(async () => {
+    if (!adminToken) return;
     setLoading(true);
     try {
       const [covRes, queueRes] = await Promise.all([
-        fetch("/v1/admin/verification-coverage"),
-        fetch("/v1/admin/review-queue")
+        fetch("/v1/admin/verification-coverage", { headers: authHeaders() }),
+        fetch("/v1/admin/review-queue", { headers: authHeaders() })
       ]);
+
+      if (covRes.status === 401 || covRes.status === 503 || queueRes.status === 401 || queueRes.status === 503) {
+        handleAuthFailure();
+        return;
+      }
 
       if (covRes.ok) setCoverage(await covRes.json());
       if (queueRes.ok) setQueue(await queueRes.json());
@@ -109,7 +145,7 @@ export default function AdminReviewDashboard() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [adminToken, authHeaders, handleAuthFailure]);
 
   useEffect(() => {
     fetchDashboardData();
@@ -117,7 +153,11 @@ export default function AdminReviewDashboard() {
 
   const openReviewDetail = async (id: string) => {
     try {
-      const res = await fetch(`/v1/admin/review-queue/${id}`);
+      const res = await fetch(`/v1/admin/review-queue/${id}`, { headers: authHeaders() });
+      if (res.status === 401 || res.status === 503) {
+        handleAuthFailure();
+        return;
+      }
       if (res.ok) {
         const detail = await res.json();
         setSelectedChangeSet(detail);
@@ -133,13 +173,18 @@ export default function AdminReviewDashboard() {
     try {
       const res = await fetch(`/v1/admin/review-queue/${selectedChangeSet.id}/approve`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           reviewer_id: "human_verifier",
           review_notes: reviewerNotes,
           promote_to_source_verified: promoteVerified
         })
       });
+
+      if (res.status === 401 || res.status === 503) {
+        handleAuthFailure();
+        return;
+      }
 
       if (res.ok) {
         setNotification({ type: "success", message: `Published new SchemeVersion for ${selectedChangeSet.scheme_name}!` });
@@ -162,13 +207,18 @@ export default function AdminReviewDashboard() {
     try {
       const res = await fetch(`/v1/admin/review-queue/${selectedChangeSet.id}/reject`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           reviewer_id: "human_verifier",
           reason: "Evidence clause mismatch",
           review_notes: reviewerNotes
         })
       });
+
+      if (res.status === 401 || res.status === 503) {
+        handleAuthFailure();
+        return;
+      }
 
       if (res.ok) {
         setNotification({ type: "success", message: `Rejected changeset for ${selectedChangeSet.scheme_name}. Production remains safe.` });
@@ -187,9 +237,15 @@ export default function AdminReviewDashboard() {
     try {
       const res = await fetch("/v1/admin/ingestion-runs", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({})
       });
+
+      if (res.status === 401 || res.status === 503) {
+        handleAuthFailure();
+        return;
+      }
+
       if (res.ok) {
         setNotification({ type: "success", message: "Ingestion run triggered successfully." });
         fetchDashboardData();
@@ -200,6 +256,50 @@ export default function AdminReviewDashboard() {
       setLoading(false);
     }
   };
+
+  if (!tokenReady) {
+    return null;
+  }
+
+  if (!adminToken) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+        <Header />
+        <main className="flex-1 flex items-center justify-center px-4 py-16">
+          <Card className="w-full max-w-md bg-white/[0.03] border-white/10">
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <ShieldAlert className="w-5 h-5 text-purple-400" />
+                <CardTitle className="text-white">Admin Authorization Required</CardTitle>
+              </div>
+              <CardDescription>
+                Enter the governance token configured as <code className="text-purple-300">CIVIX_ADMIN_TOKEN</code> on
+                the server. It is kept only in this browser tab and never sent anywhere except this site&apos;s admin API.
+              </CardDescription>
+            </CardHeader>
+            <form onSubmit={submitToken}>
+              <CardContent className="space-y-3">
+                <Input
+                  type="password"
+                  autoComplete="off"
+                  value={tokenDraft}
+                  onChange={(event) => setTokenDraft(event.target.value)}
+                  placeholder="Admin token"
+                  className="bg-black/40 border-white/10 text-white"
+                />
+              </CardContent>
+              <CardFooter>
+                <Button type="submit" disabled={!tokenDraft.trim()} className="w-full bg-purple-600 hover:bg-purple-700">
+                  <Lock className="w-4 h-4 mr-1.5" />
+                  Unlock Review Hub
+                </Button>
+              </CardFooter>
+            </form>
+          </Card>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
@@ -223,6 +323,21 @@ export default function AdminReviewDashboard() {
             </p>
           </div>
           <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                window.sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+                setAdminToken(null);
+                setCoverage(null);
+                setQueue([]);
+                setSelectedChangeSet(null);
+              }}
+              className="border-white/10 text-slate-300 hover:text-white"
+            >
+              <Lock className="w-4 h-4 mr-1.5" />
+              Lock
+            </Button>
             <Button
               variant="outline"
               size="sm"

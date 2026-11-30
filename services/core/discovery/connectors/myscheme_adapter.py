@@ -6,11 +6,9 @@ extracts indexed welfare programs via verified API and sitemap discovery,
 and maps records into standardized ProgramCandidate instances.
 """
 
-from typing import List, Optional, Tuple, Dict, Any
+from typing import List, Optional, Tuple
 from datetime import datetime, timezone
 import hashlib
-import json
-import re
 
 from services.core.discovery.connectors.base import BaseDiscoveryConnector
 from services.core.discovery.models import (

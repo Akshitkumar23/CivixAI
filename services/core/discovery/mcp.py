@@ -168,7 +168,6 @@ class GovernmentDiscoveryMCP:
         if not prog:
             return []
         try:
-            lineage = json.loads(prog.lineage or "[]")
             srcs = json.loads(prog.source_records or "[]")
             return [
                 {"title": f"Official Portal Record ({s.get('source_id')})", "url": s.get("url"), "type": "PORTAL_REF"}

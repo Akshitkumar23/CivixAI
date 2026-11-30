@@ -13,12 +13,11 @@ Enforces:
 
 import re
 import hashlib
-from typing import Dict, List, Optional, Tuple, Set, Any
+from typing import Dict, List, Optional, Tuple, Set
 from urllib.parse import urlparse
 
 from services.core.discovery.models import (
     ProgramCandidate,
-    ProviderType,
 )
 
 

@@ -3,7 +3,6 @@ Source Registry Service
 Manages official government sources, trust levels, and authority policies.
 """
 from typing import Dict, List, Optional, Any
-from datetime import datetime, timezone
 import uuid
 from sqlalchemy.orm import Session
 from sqlalchemy import desc

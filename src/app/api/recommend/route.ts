@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { enforceRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -57,6 +58,9 @@ function normalisePayload(raw: Record<string, any>): Record<string, any> {
  * Proxies to the Python recommendation service using session_id.
  */
 export async function GET(request: Request) {
+  const limited = enforceRateLimit(request, { bucket: 'recommend', limit: 20, windowMs: 60_000 });
+  if (limited) return limited;
+
   try {
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get('session_id');
@@ -215,6 +219,9 @@ function formatRecommendationResponse(data: any) {
  * Supports { session_id } or { ...profileFacts }.
  */
 export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, { bucket: 'recommend', limit: 20, windowMs: 60_000 });
+  if (limited) return limited;
+
   try {
     const rawPayload = await request.json();
     const programmeKind = rawPayload.programme_kind || rawPayload.type;
@@ -271,7 +278,7 @@ export async function POST(request: Request) {
     console.error('[/api/recommend] Proxy Error:', error);
     return NextResponse.json({
       success:  false,
-      error:    'The AI Recommendation Engine is currently unavailable. Please ensure the backend is running on port 8000.',
+      error:    'The recommendation engine is temporarily unavailable. Please try again shortly.',
       fallback: true,
       schemeDetails: [],
       ranked_schemes: [],

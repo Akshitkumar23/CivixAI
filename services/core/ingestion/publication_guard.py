@@ -3,13 +3,11 @@ Canonical Publication Guard (P0 Security & Governance Hardening)
 Enforces inviolable boundary gates between staging/extraction and canonical statutory publication.
 Fails closed on missing evidence, missing source locators, uncertified changesets, or synthetic reviewer identities.
 """
-from typing import Optional, List, Dict, Any, Set
+from typing import Optional, Dict, Any, Set
 from datetime import datetime, timezone
-from sqlalchemy.orm import Session
 
 from services.core.database.models import (
-    SchemeChangeSet, SchemeVersion, Scheme, EligibilityRule,
-    Benefit, DocumentRequirement, SourceDocument, SchemeCertificationDossier
+    SchemeChangeSet, SchemeCertificationDossier
 )
 
 

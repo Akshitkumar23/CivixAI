@@ -11,16 +11,16 @@ Endpoints:
 """
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from typing import Any, Dict, Optional, Union
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from services.core.database import get_db, Scheme, SchemeVersion, SchemeCertificationDossier
+from services.core.database import get_db, Scheme, SchemeCertificationDossier
 from services.core.database.models import RagDocument, RagChunk, SourceDocument
 from services.core.rag import (
     FtsManager, HybridRetriever, PgVectorRetriever, GroundedAnswerEngine,
-    MultilingualQueryNormalizer, IntentRouter
+    MultilingualQueryNormalizer
 )
 
 router = APIRouter(tags=["RAG & Verified Evidence Search"])

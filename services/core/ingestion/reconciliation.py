@@ -12,13 +12,13 @@ import uuid
 import re
 import json
 from datetime import datetime, timezone
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 
 from services.core.database.models import (
-    Scheme, SchemeVersion, SourceRegistry, SourceConflict,
-    DuplicateCandidate, AuditLog, EligibilityRule, Benefit, DocumentRequirement
+    Scheme, SourceRegistry, SourceConflict,
+    DuplicateCandidate, AuditLog
 )
 
 BASELINE_CUTOFF = "2026-09-13 17:00:00"
