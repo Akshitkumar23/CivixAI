@@ -23,19 +23,19 @@ export function HeroSection() {
       <div className="container mx-auto px-4 relative z-10 max-w-6xl">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div className="text-center lg:text-left space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-semibold">
-              <span>🇮🇳</span> केंद्र और उत्तर प्रदेश की सरकारी योजनाएं
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-semibold">
+              <span>🇮🇳</span> Central & Uttar Pradesh Government Schemes
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight">
-              सरकारी योजनाएं और लाभ{' '}
+              Discover Government Schemes & Benefits{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400">
-                आसानी से खोजें
+                Tailored to You
               </span>
             </h1>
 
             <p className="max-w-xl mx-auto lg:mx-0 text-base sm:text-lg text-slate-300 leading-relaxed">
-              अपनी ज़रूरत बोलकर या लिखकर बताइए — सही सरकारी योजना, पात्रता और अगला कदम तुरंत जानें।
+              Describe your situation, occupation, or family needs by voice or text. CivixAI checks your statutory eligibility and guides your next steps.
             </p>
 
             {/* Voice & Text Discovery Composer */}
@@ -51,7 +51,7 @@ export function HeroSection() {
                 asChild
               >
                 <Link href="/check-eligibility">
-                  📋 पात्रता जांचें (Check Eligibility)
+                  📋 Check Eligibility
                   <ArrowRight className="ml-1.5 w-3.5 h-3.5" />
                 </Link>
               </Button>
@@ -63,7 +63,7 @@ export function HeroSection() {
                 asChild
               >
                 <Link href="/programmes">
-                  📂 सभी 157 योजनाएं देखें (Catalogue)
+                  📂 Browse All 157 Schemes
                 </Link>
               </Button>
             </div>

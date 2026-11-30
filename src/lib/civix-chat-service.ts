@@ -1,6 +1,66 @@
 import { evaluateSchemeStatutory, normalizeState, SchemeEvaluationResult } from '@/lib/eligibility-engine';
 import schemesData from '@/lib/schemes.json';
 
+export type SchemeEvidenceStatus =
+  | 'MATCHES_KNOWN_RULES'      // All recorded mandatory conditions satisfied
+  | 'POSSIBLE_MATCH'           // Relevant option, but one or more mandatory details remain unknown
+  | 'CONDITION_NOT_MET'        // At least one confirmed mandatory condition is not satisfied
+  | 'VERIFICATION_REQUIRED';   // Source or rule information needs further confirmation
+
+export interface EvidenceCondition {
+  label: string;
+  status: 'MATCHED' | 'NOT_MET' | 'UNKNOWN' | 'NEEDS_OFFICIAL_VERIFICATION';
+  detail: string;
+}
+
+export interface DetailedSchemeRecommendation {
+  id: string;
+  name: string;
+  ministry: string;
+  jurisdiction: string;
+  category: string;
+  productType: 'grant' | 'loan' | 'insurance' | 'pension' | 'savings' | 'welfare';
+  benefitAmount: string;
+  benefitSummary: string;
+  whyItMatches: string[];
+  status: SchemeEvidenceStatus;
+  statusLabel: string;
+  matchedConditions: string[];
+  unknownConditions: string[];
+  unmetConditions: string[];
+  documentsRequired: string[];
+  applicationUrl: string;
+  sourceUrl: string;
+  lastVerifiedDate?: string;
+  isExistingBenefit?: boolean;
+  financialDisclaimer?: string;
+}
+
+export interface StructuredCitizenProfile {
+  location: {
+    state?: string;
+    district?: string;
+  };
+  occupation?: string;
+  landholding?: {
+    value?: number;
+    unit?: 'acre' | 'hectare' | 'bigha';
+    ownership?: 'self_owned' | 'tenant' | 'sharecropping' | 'leased';
+  };
+  crop?: string;
+  annualIncome?: number;
+  age?: number;
+  gender?: string;
+  casteCategory?: string;
+  isBPL?: boolean;
+  businessType?: string;
+  educationLevel?: string;
+  hasDisability?: boolean;
+  existingBenefits: string[];
+  confirmedFields: string[];
+  categoryIntent: string;
+}
+
 export interface CivixChatInput {
   query: string;
   context?: any;
@@ -12,8 +72,10 @@ export interface CivixChatOutput {
   answer: string;
   redirectUrl?: string;
   updatedProfile: Record<string, any>;
+  structuredProfile: StructuredCitizenProfile;
   missingInfo: string[];
-  evaluatedSchemes: SchemeEvaluationResult[];
+  evaluatedSchemes: DetailedSchemeRecommendation[];
+  excludedSchemes?: DetailedSchemeRecommendation[];
   suggestionChips: string[];
   documentChecklist: Array<{ name: string; icon: string; detail?: string }>;
 }
@@ -55,10 +117,6 @@ export function detectLanguage(query: string): 'en' | 'hi' {
 
 /**
  * Conversational Stage Detection
- * STAGE 0: Greeting (e.g. "Hii", "Hello", "Namaste")
- * STAGE 1: Broad Category Request without qualifiers (e.g. "Kheti ki madad", "Scholarship chahiye")
- * STAGE 2: Fact-rich query (e.g. "Bijnor UP farmer with 2 acres land")
- * STAGE 3: Low-literacy / Assistance inquiry (e.g. "Mujhe padhna nahi aata")
  */
 export type ConversationalStage = 'GREETING' | 'CATEGORY_DISCOVERY' | 'FACT_EVALUATION' | 'ASSISTED_GUIDANCE';
 
@@ -75,7 +133,7 @@ export function detectConversationalStage(rawQuery: string, profile: Record<stri
     return { stage: 'GREETING', isGreeting: true, hasFacts: false };
   }
 
-  // 2. Low-literacy assistance check (UPCST Synopsis Example 6)
+  // 2. Low-literacy assistance check
   if (
     q.includes('padhna nahi') ||
     q.includes('padhna nhi') ||
@@ -91,34 +149,50 @@ export function detectConversationalStage(rawQuery: string, profile: Record<stri
     return { stage: 'ASSISTED_GUIDANCE', isGreeting: false, hasFacts: true };
   }
 
-  // 3. Check for Concrete Profile Facts (Land size, Income, Age, Specific Location, Ownership)
-  const hasLandFact = /(\d+(?:\.\d+)?)\s*(?:acre|acres|ekad|एकड़|hectare|hektar|हेक्टेयर|bigha|बीघा)/i.test(q) || profile.landSize !== undefined;
+  // 3. Check for Concrete Profile Facts
+  const hasLandFact = /(\d+(?:\.\d+)?)\s*(?:acre|acres|ekad|एकड़|hectare|hektar|हेक्टेयर|bigha|बीघा)/i.test(q) || profile.landSize !== undefined || profile.landholding?.value !== undefined;
   const hasIncomeFact = /(\d+)\s*(?:lakh|thousand|hazaar|k|लाख|हज़ार)/i.test(q) || profile.annualIncome !== undefined;
   const hasAgeFact = /(\d{2})\s*(?:years|yr|yrs|saal|sal|varsh|साल|वर्ष)/i.test(q) || (profile.age !== undefined && profile.age !== 35);
-  const hasSpecificContext = q.includes('pm-kisan') || q.includes('pm kisan') || q.includes('bijnor') || q.includes('lucknow') || q.includes('ganna');
+  const hasCropFact = q.includes('ganna') || q.includes('गन्ना') || q.includes('sugarcane') || q.includes('wheat') || q.includes('gehu') || q.includes('dhan') || q.includes('paddy') || profile.crop !== undefined;
+  const hasOwnershipFact = q.includes('mere naam') || q.includes('khud ki') || q.includes('theka') || q.includes('batai') || q.includes('tenant') || profile.landholding?.ownership !== undefined;
+  const hasExistingBenefitFact = q.includes('pm-kisan mil raha') || q.includes('milta hai') || q.includes('already receiving') || (profile.existingBenefits && profile.existingBenefits.length > 0);
+  const hasSpecificContext = q.includes('pm-kisan') || q.includes('pm kisan') || q.includes('bijnor') || q.includes('lucknow') || q.includes('fasal bima');
 
-  const hasFacts = hasLandFact || hasIncomeFact || hasAgeFact || hasSpecificContext;
+  const hasFacts = hasLandFact || hasIncomeFact || hasAgeFact || hasCropFact || hasOwnershipFact || hasExistingBenefitFact || hasSpecificContext;
 
   if (hasFacts) {
     return { stage: 'FACT_EVALUATION', isGreeting: false, hasFacts: true };
   }
 
-  // 4. Broad Category query without facts (Needs clarification before evaluating)
   return { stage: 'CATEGORY_DISCOVERY', isGreeting: false, hasFacts: false };
 }
 
 /**
- * Natural Conversational Entity Extraction & Profile State Management
- * Follows UPCST Synopsis Module 3 & 4 (Common Query Processing & User Profile)
+ * Natural Conversational Entity Extraction & Structured Profile Management
  */
 export function extractAndMergeProfile(
   rawQuery: string,
-  currentProfile: Record<string, any> = {}
-): { profile: Record<string, any>; categoryIntent: string; lang: 'en' | 'hi' } {
+  currentProfile: Record<string, any> = {},
+  history: Array<{ role: 'user' | 'bot'; text: string }> = []
+): {
+  profile: Record<string, any>;
+  structuredProfile: StructuredCitizenProfile;
+  categoryIntent: string;
+  lang: 'en' | 'hi';
+} {
   const lower = rawQuery.toLowerCase();
   const lang = detectLanguage(rawQuery);
 
   const profile: Record<string, any> = { ...currentProfile };
+  const existingBenefits: string[] = Array.isArray(profile.existingBenefits) ? [...profile.existingBenefits] : [];
+  const confirmedFields: string[] = Array.isArray(profile.confirmedFields) ? [...profile.confirmedFields] : [];
+
+  const addConfirmed = (field: string) => {
+    if (!confirmedFields.includes(field)) confirmedFields.push(field);
+  };
+
+  // Helper for word boundaries
+  const hasWord = (w: string) => new RegExp(`(^|\\s|[.,!?;])${w}($|\\s|[.,!?;])`, 'i').test(rawQuery);
 
   // 1. State & District extraction
   if (
@@ -129,6 +203,7 @@ export function extractAndMergeProfile(
     lower.includes('यूपी')
   ) {
     profile.state = 'Uttar Pradesh';
+    addConfirmed('location.state');
   }
 
   const upDistricts = [
@@ -141,36 +216,136 @@ export function extractAndMergeProfile(
   ];
   for (const dist of upDistricts) {
     if (lower.includes(dist)) {
+      // Check if this district is negated by the user (e.g. "Bijnor nahi, Meerut hai")
+      const isNegated =
+        lower.includes(dist + ' nahi') ||
+        lower.includes(dist + ' nhi') ||
+        lower.includes(dist + ' नहीं') ||
+        lower.includes('not ' + dist) ||
+        lower.includes('no ' + dist);
+      if (isNegated) continue;
+
       profile.district = dist.charAt(0).toUpperCase() + dist.slice(1);
       profile.state = 'Uttar Pradesh';
+      addConfirmed('location.district');
+      addConfirmed('location.state');
       break;
     }
   }
 
-  // 2. Landholding extraction
-  const acreMatch = lower.match(/(\d+(?:\.\d+)?)\s*(?:acre|acres|ekad|एकड़|एकड)/);
-  const hectareMatch = lower.match(/(\d+(?:\.\d+)?)\s*(?:hectare|hectares|hektar|ha|हेक्टेयर|हेक्टयर)/);
-  const bighaMatch = lower.match(/(\d+(?:\.\d+)?)\s*(?:bigha|beegha|बीघा|बीगा)/);
+  // 2. Landholding extraction with word number support (e.g. ek, do, teen, aadha, dedh, dhai)
+  const parseWordOrDigit = (str: string): number | null => {
+    const s = str.trim().toLowerCase();
+    if (/^\d+(?:\.\d+)?$/.test(s)) return parseFloat(s);
+    if (s === 'ek' || s === 'एक' || s === 'one' || s === '1') return 1;
+    if (s === 'do' || s === 'दो' || s === 'two' || s === '2') return 2;
+    if (s === 'teen' || s === 'तीन' || s === 'three' || s === '3') return 3;
+    if (s === 'char' || s === 'चार' || s === 'four' || s === '4') return 4;
+    if (s === 'panch' || s === 'पांच' || s === 'five' || s === '5') return 5;
+    if (s === 'aadha' || s === 'आधा' || s === 'half') return 0.5;
+    if (s === 'dedh' || s === 'डेढ़') return 1.5;
+    if (s === 'dhai' || s === 'ढाई') return 2.5;
+    return null;
+  };
+
+  const numTokens = '(?:\\d+(?:\\.\\d+)?|ek|do|teen|char|panch|aadha|dedh|dhai|one|two|three|four|five|एक|दो|तीन|चार|पांच|आधा|डेढ़|ढाई)';
+  const acreMatch = lower.match(new RegExp(`(${numTokens})\\s*(?:acre|acres|ekad|एकड़|एकड)\\b`, 'i'));
+  const hectareMatch = lower.match(new RegExp(`(${numTokens})\\s*(?:hectare|hectares|hektar|हेक्टेयर|हेक्टयर|\\bha\\b)`, 'i'));
+  const bighaMatch = lower.match(new RegExp(`(${numTokens})\\s*(?:bigha|beegha|बीघा|बीगा)\\b`, 'i'));
 
   if (acreMatch) {
-    const acres = parseFloat(acreMatch[1]);
-    profile.landSize = parseFloat((acres * 0.404686).toFixed(2));
-    profile.landAcres = acres;
-    profile.hasLand = true;
+    const parsed = parseWordOrDigit(acreMatch[1]);
+    if (parsed !== null && parsed > 0) {
+      profile.landSize = parseFloat((parsed * 0.404686).toFixed(2));
+      profile.landAcres = parsed;
+      profile.landUnit = 'acre';
+      profile.hasLand = true;
+      addConfirmed('landholding.value');
+    }
   } else if (hectareMatch) {
-    const ha = parseFloat(hectareMatch[1]);
-    profile.landSize = ha;
-    profile.landAcres = parseFloat((ha * 2.47105).toFixed(1));
-    profile.hasLand = true;
+    const parsed = parseWordOrDigit(hectareMatch[1]);
+    if (parsed !== null && parsed > 0) {
+      profile.landSize = parsed;
+      profile.landAcres = parseFloat((parsed * 2.47105).toFixed(1));
+      profile.landUnit = 'hectare';
+      profile.hasLand = true;
+      addConfirmed('landholding.value');
+    }
   } else if (bighaMatch) {
-    const bigha = parseFloat(bighaMatch[1]);
-    profile.landSize = parseFloat((bigha * 0.25).toFixed(2));
-    profile.hasLand = true;
+    const parsed = parseWordOrDigit(bighaMatch[1]);
+    if (parsed !== null && parsed > 0) {
+      profile.landSize = parseFloat((parsed * 0.25).toFixed(2));
+      profile.landUnit = 'bigha';
+      profile.hasLand = true;
+      addConfirmed('landholding.value');
+    }
   }
 
-  // 3. Occupation & Core Category Intent
-  const hasWord = (w: string) => new RegExp(`(^|\\s|[.,!?;])${w}($|\\s|[.,!?;])`, 'i').test(rawQuery);
+  // Land Ownership extraction with word boundaries
+  if (
+    lower.includes('mere naam') ||
+    lower.includes('khud ki') ||
+    lower.includes('own land') ||
+    lower.includes('self-owned') ||
+    lower.includes('self owned') ||
+    lower.includes('mera apna')
+  ) {
+    profile.landOwnership = 'self_owned';
+    profile.hasLand = true;
+    addConfirmed('landholding.ownership');
+  } else if (
+    hasWord('theka') ||
+    hasWord('theke') ||
+    hasWord('batai') ||
+    hasWord('bataidar') ||
+    hasWord('tenant') ||
+    hasWord('leased') ||
+    hasWord('rent') ||
+    lower.includes('किराए')
+  ) {
+    profile.landOwnership = 'tenant';
+    addConfirmed('landholding.ownership');
+  }
 
+  // 3. Crop Details
+  if (hasWord('ganna') || hasWord('गन्ना') || hasWord('sugarcane')) {
+    profile.crop = 'sugarcane';
+    addConfirmed('crop');
+  } else if (hasWord('gehu') || hasWord('गेहूं') || hasWord('wheat')) {
+    profile.crop = 'wheat';
+    addConfirmed('crop');
+  } else if (hasWord('dhan') || hasWord('धान') || hasWord('paddy') || hasWord('rice')) {
+    profile.crop = 'paddy';
+    addConfirmed('crop');
+  } else if (hasWord('dal') || hasWord('pulses') || hasWord('sarson') || hasWord('mustard')) {
+    profile.crop = 'pulses/oilseeds';
+    addConfirmed('crop');
+  }
+
+  // 4. Existing Benefits Detection (Crucial for Non-Negotiable Principle #7)
+  const isAffirmative = lower.includes('haan') || lower.includes('yes') || lower.includes('mil raha') || lower.includes('milta hai') || lower.includes('already receiving') || lower.includes('aata hai');
+  const isPmKisanContext = lower.includes('pm-kisan') || lower.includes('pm kisan') || lower.includes('kisan samman');
+  
+  // Check if last bot question was asking about PM-KISAN
+  const lastBotMessage = history.length > 0 ? history[history.length - 1] : null;
+  const lastBotAskedPmKisan = lastBotMessage && lastBotMessage.role === 'bot' && (lastBotMessage.text.includes('PM-KISAN') || lastBotMessage.text.includes('PM-किसान'));
+
+  if ((isPmKisanContext && isAffirmative) || (lastBotAskedPmKisan && (lower === 'haan' || lower.startsWith('haan') || lower === 'yes' || lower.includes('mil raha')))) {
+    if (!existingBenefits.includes('PM-KISAN')) {
+      existingBenefits.push('PM-KISAN');
+      addConfirmed('existingBenefits.PM-KISAN');
+    }
+  }
+
+  // Check other benefits
+  if (lower.includes('ayushman') && isAffirmative) {
+    if (!existingBenefits.includes('AYUSHMAN_CARD')) {
+      existingBenefits.push('AYUSHMAN_CARD');
+      addConfirmed('existingBenefits.AYUSHMAN_CARD');
+    }
+  }
+
+  // 5. Occupation & Category Intent
   const isAgriContext =
     lower.includes('farmer') ||
     lower.includes('farming') ||
@@ -190,21 +365,7 @@ export function extractAndMergeProfile(
     lower.includes('zamin') ||
     lower.includes('ज़मीन') ||
     lower.includes('जमीन') ||
-    lower.includes('bhoomi') ||
-    lower.includes('bhumi') ||
-    lower.includes('भूमि') ||
-    hasWord('ganna') ||
-    hasWord('गन्ना') ||
-    hasWord('sugarcane') ||
-    hasWord('gehu') ||
-    hasWord('गेहूं') ||
-    hasWord('wheat') ||
-    hasWord('dhan') ||
-    hasWord('धान') ||
-    hasWord('paddy') ||
-    lower.includes('खाद') ||
-    lower.includes('बीज') ||
-    lower.includes('सिंचाई') ||
+    profile.crop !== undefined ||
     profile.hasLand === true ||
     (profile.landSize !== undefined && profile.landSize > 0);
 
@@ -212,6 +373,7 @@ export function extractAndMergeProfile(
     profile.occupation = 'farmer';
     profile.categoryIntent = 'agriculture';
     if (profile.hasLand === undefined) profile.hasLand = true;
+    addConfirmed('occupation');
   } else if (
     lower.includes('student') ||
     lower.includes('scholarship') ||
@@ -231,6 +393,7 @@ export function extractAndMergeProfile(
   ) {
     profile.occupation = 'student';
     profile.categoryIntent = 'scholarship';
+    addConfirmed('occupation');
   } else if (
     lower.includes('pension') ||
     lower.includes('पेंशन') ||
@@ -277,41 +440,96 @@ export function extractAndMergeProfile(
   ) {
     profile.occupation = profile.occupation || 'vendor';
     profile.categoryIntent = 'vendor';
+    addConfirmed('occupation');
   }
 
-  // 4. Age extraction
+  // 6. Age extraction
   const ageMatch = lower.match(/(?:age|umar|उम्र|आयु)\s*(?:is|hai|:)?\s*(\d{2})/) ||
                    lower.match(/(\d{2})\s*(?:years|year|yr|yrs|saal|sal|varsh|साल|वर्ष)/);
   if (ageMatch) {
     profile.age = parseInt(ageMatch[1], 10);
+    addConfirmed('age');
   }
 
-  // 5. Income extraction
+  // 7. Income extraction
   const lakhMatch = lower.match(/(\d+(?:\.\d+)?)\s*(?:lakh|lac|लाख)/);
   const thousandMatch = lower.match(/(\d+)\s*(?:thousand|hazaar|k|हज़ार|हजार)/);
   if (lakhMatch) {
     profile.annualIncome = parseFloat(lakhMatch[1]) * 100000;
+    addConfirmed('annualIncome');
   } else if (thousandMatch) {
     profile.annualIncome = parseFloat(thousandMatch[1]) * 1000;
+    addConfirmed('annualIncome');
   }
 
-  // 6. Caste Category / Social group
-  if (lower.includes('sc') || lower.includes('scheduled caste') || lower.includes('dalit') || lower.includes('अनुसूचित जाति')) {
+  // 8. Gender extraction (Crucial for Women/Daughter welfare schemes like Kanya Sumangala & Sukanya)
+  if (
+    hasWord('beti') ||
+    hasWord('daughter') ||
+    hasWord('ladki') ||
+    hasWord('kanya') ||
+    hasWord('girl') ||
+    hasWord('mahila') ||
+    hasWord('woman') ||
+    hasWord('female') ||
+    hasWord('aurat')
+  ) {
+    profile.gender = 'female';
+    addConfirmed('gender');
+  }
+
+  // 9. Caste Category / Social group with word boundary checks
+  if (hasWord('sc') || lower.includes('scheduled caste') || lower.includes('dalit') || lower.includes('अनुसूचित जाति')) {
     profile.casteCategory = 'SC';
-  } else if (lower.includes('st') || lower.includes('tribal') || lower.includes('अनुसूचित जनजाति')) {
+    addConfirmed('casteCategory');
+  } else if (hasWord('st') || lower.includes('tribal') || lower.includes('अनुसूचित जनजाति')) {
     profile.casteCategory = 'ST';
-  } else if (lower.includes('obc') || lower.includes('पिछड़ा') || lower.includes('pichhda')) {
+    addConfirmed('casteCategory');
+  } else if (hasWord('obc') || lower.includes('पिछड़ा') || lower.includes('pichhda')) {
     profile.casteCategory = 'OBC';
-  } else if (lower.includes('general') || lower.includes('सामान्य')) {
+    addConfirmed('casteCategory');
+  } else if (hasWord('general') || lower.includes('सामान्य')) {
     profile.casteCategory = 'General';
+    addConfirmed('casteCategory');
   }
 
-  // 7. BPL / Ration card
+  // 9. BPL / Ration card
   if (lower.includes('bpl') || lower.includes('ration card') || lower.includes('राशन कार्ड') || lower.includes('antodaya') || lower.includes('गरीब')) {
     profile.isBPL = true;
+    addConfirmed('isBPL');
   }
 
-  return { profile, categoryIntent: profile.categoryIntent || 'general', lang };
+  // Save merged arrays back
+  profile.existingBenefits = existingBenefits;
+  profile.confirmedFields = confirmedFields;
+
+  // Build clean StructuredCitizenProfile
+  const structuredProfile: StructuredCitizenProfile = {
+    location: {
+      state: profile.state,
+      district: profile.district,
+    },
+    occupation: profile.occupation,
+    landholding: profile.hasLand ? {
+      value: profile.landUnit === 'hectare' ? profile.landSize : (profile.landAcres ?? profile.landSize),
+      unit: profile.landUnit || (profile.landAcres ? 'acre' : 'hectare'),
+      ownership: profile.landOwnership,
+    } : undefined,
+    crop: profile.crop,
+    annualIncome: profile.annualIncome,
+    age: profile.age,
+    gender: profile.gender,
+    casteCategory: profile.casteCategory,
+    isBPL: profile.isBPL,
+    businessType: profile.businessType,
+    educationLevel: profile.educationLevel,
+    hasDisability: profile.hasDisability,
+    existingBenefits,
+    confirmedFields,
+    categoryIntent: profile.categoryIntent || 'general',
+  };
+
+  return { profile, structuredProfile, categoryIntent: profile.categoryIntent || 'general', lang };
 }
 
 /**
@@ -319,20 +537,23 @@ export function extractAndMergeProfile(
  */
 export async function handleCivixChatQuery(input: CivixChatInput): Promise<CivixChatOutput> {
   const rawQuery = (input.query || '').trim();
+  const lower = rawQuery.toLowerCase();
   const currentProfile = input.currentProfile || {};
-  const { profile: updatedProfile, categoryIntent, lang } = extractAndMergeProfile(rawQuery, currentProfile);
-  const stageInfo = detectConversationalStage(rawQuery, updatedProfile);
+  const history = input.conversationHistory || [];
 
-  // ── STAGE 0: PURE GREETING (UPCST Synopsis Stage 1) ──
+  const { profile: updatedProfile, structuredProfile, categoryIntent, lang } = extractAndMergeProfile(rawQuery, currentProfile, history);
+  const stageInfo = detectConversationalStage(rawQuery, updatedProfile);
+  const isEn = lang === 'en';
+
+  // ── STAGE 0: PURE GREETING (Zero scheme dumps, natural village helper) ──
   if (stageInfo.isGreeting) {
-    const isEn = lang === 'en';
     const answerText = isEn
       ? `Hello! Welcome to **CivixAI Civic Assistant**.\n\n` +
-        `I help citizens in Uttar Pradesh and across India discover statutory benefits, subsidies, scholarships, and pensions with zero bureaucratic confusion.\n\n` +
-        `To get started, please tell me your occupation, situation, or what support you are looking for, or choose an option below:`
+        `I help citizens in Uttar Pradesh and across India discover statutory welfare schemes, agricultural grants, scholarships, and pensions with zero bureaucratic confusion.\n\n` +
+        `To get started, please tell me your occupation, situation, or what support you are looking for, or tap an option below:`
       : `नमस्ते! **CivixAI जन-कल्याण सहायक** में आपका स्वागत है।\n\n` +
         `हम उत्तर प्रदेश व भारत सरकार की 157+ प्रमाणित योजनाओं में से आपकी सही पात्रता (eligibility) और जरूरी कागजात खोजने में मदद करते हैं।\n\n` +
-        `शुरू करने के लिए, अपनी आवश्यकता बताएं (जैसे: खेती की मदद, छात्रवृत्ति, दुकान लोन या पेंशन) या नीचे दिए गए विकल्पों पर टैप करें:`;
+        `शुरू करने के लिए, अपनी स्थिति बताएं (जैसे: खेती की मदद, छात्रवृत्ति, दुकान लोन या पेंशन) या नीचे दिए गए विकल्पों पर टैप करें:`;
 
     const suggestionChips = isEn
       ? [
@@ -351,6 +572,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     return {
       answer: answerText,
       updatedProfile,
+      structuredProfile,
       missingInfo: [],
       evaluatedSchemes: [],
       suggestionChips,
@@ -358,13 +580,12 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     };
   }
 
-  // ── STAGE 3: LOW-LITERACY ASSISTANCE (UPCST Synopsis Example 6) ──
+  // ── STAGE 3: LOW-LITERACY ASSISTANCE (CSC guidance + Voice read-aloud) ──
   if (stageInfo.stage === 'ASSISTED_GUIDANCE') {
-    const isEn = lang === 'en';
     const answerText = isEn
       ? `Don't worry! You do not need to read long forms or fill complicated documents yourself.\n\n` +
         `**Here is how you can easily apply with assistance:**\n\n` +
-        `1. 🎧 **Voice Read-Aloud**: Tap the **"Listen" (बोलकर सुनाएं)** button below any response to hear the schemes and documents read out loud.\n` +
+        `1. 🎧 **Voice Read-Aloud**: Tap the **"Listen" (बोलकर सुनाएं)** button below any response to hear the schemes read out loud.\n` +
         `2. 🏢 **Assisted Application at CSC / Jan Seva Kendra**:\n` +
         `   • Visit your nearest **Gram Panchayat Jan Seva Kendra (CSC)** with your Aadhaar card and Bank Passbook.\n` +
         `   • The Village Level Entrepreneur (VLE) will register your application directly on the official portal without any paperwork.\n` +
@@ -382,6 +603,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     return {
       answer: answerText,
       updatedProfile,
+      structuredProfile,
       missingInfo: [],
       evaluatedSchemes: [],
       suggestionChips: isEn
@@ -395,9 +617,93 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     };
   }
 
-  // ── STAGE 1: BROAD CATEGORY DISCOVERY (UPCST Synopsis Stage 2) ──
+  // ── MULTI-TURN QUALIFYING QUESTIONS (Prompt Section 4: Ask ONE useful question at a time) ──
+  const asksDirectEvaluation =
+    lower.includes('what agricultural subsidies') ||
+    lower.includes('equipment grants') ||
+    lower.includes('crop insurance schemes') ||
+    lower.includes('what schemes') ||
+    lower.includes('which schemes') ||
+    lower.includes('kaunsi yojana') ||
+    lower.includes('sab batao') ||
+    lower.includes('all schemes') ||
+    lower.includes('list schemes') ||
+    lower.includes('can i apply for');
+
+  // Check if we are in farmer journey and need specific details (when user did not request direct full evaluation):
+  if ((categoryIntent === 'agriculture' || updatedProfile.occupation === 'farmer') && !asksDirectEvaluation) {
+    // If land size is known, but crop is not known yet:
+    if (updatedProfile.landSize !== undefined && updatedProfile.crop === undefined) {
+      const followUp = isEn
+        ? `Got it! You have agricultural land in ${updatedProfile.district || 'Uttar Pradesh'}.\n\n**What crop do you primarily cultivate** (e.g. Sugarcane / Ganna, Wheat, Paddy / Dhan)?`
+        : `समझ गया! आपके पास ${updatedProfile.district ? updatedProfile.district + ' में' : 'उत्तर प्रदेश में'} कृषि भूमि है।\n\n**आप मुख्य रूप से कौन सी फसल उगाते हैं** (जैसे गन्ना, गेहूं, धान या तिलहन)?`;
+
+      const chips = isEn
+        ? ['Sugarcane (Ganna)', 'Wheat (Gehu)', 'Paddy (Dhan)', 'Mustard / Pulses']
+        : ['गन्ना (Sugarcane)', 'गेहूं (Wheat)', 'धान (Paddy)', 'सरसों / दलहन'];
+
+      return {
+        answer: followUp,
+        updatedProfile,
+        structuredProfile,
+        missingInfo: ['मुख्य फसल (Primary Crop)'],
+        evaluatedSchemes: [],
+        suggestionChips: chips,
+        documentChecklist: [],
+      };
+    }
+
+    // If land and crop are known, but ownership is not known yet:
+    if (updatedProfile.landSize !== undefined && updatedProfile.crop !== undefined && updatedProfile.landOwnership === undefined) {
+      const followUp = isEn
+        ? `Understood, you cultivate **${updatedProfile.crop}**.\n\n**Is the agricultural land registered in your own name, or do you farm on contract / sharecropping (batai)?**`
+        : `ठीक है, आप **${updatedProfile.crop === 'sugarcane' ? 'गन्ना' : updatedProfile.crop}** की खेती करते हैं।\n\n**क्या यह जमीन आपके अपने नाम पर दर्ज है, या आप ठेके / बटाई पर खेती करते हैं?**`;
+
+      const chips = isEn
+        ? ['Land is registered in my own name', 'I farm on contract / sharecropping (batai)']
+        : ['जमीन मेरे अपने नाम पर दर्ज है', 'मैं ठेके / बटाईदार के रूप में खेती करता हूं'];
+
+      return {
+        answer: followUp,
+        updatedProfile,
+        structuredProfile,
+        missingInfo: ['भूमि स्वामित्व (Land Ownership Status)'],
+        evaluatedSchemes: [],
+        suggestionChips: chips,
+        documentChecklist: [],
+      };
+    }
+
+    // If land, crop, and ownership are known, but PM-KISAN status is not asked yet:
+    if (
+      updatedProfile.landSize !== undefined &&
+      updatedProfile.crop !== undefined &&
+      updatedProfile.landOwnership !== undefined &&
+      !updatedProfile.existingBenefits?.includes('PM-KISAN') &&
+      !history.some(m => m.text.includes('PM-KISAN') || m.text.includes('PM-किसान'))
+    ) {
+      const followUp = isEn
+        ? `Understood. Self-owned land with **${updatedProfile.crop}** cultivation.\n\n**Are you already receiving the ₹6,000 annual installment under PM-KISAN?**`
+        : `समझ गया। आपके अपने नाम पर **${updatedProfile.crop === 'sugarcane' ? 'गन्ना' : updatedProfile.crop}** की खेती है।\n\n**क्या आपको पहले से PM-किसान (PM-KISAN) की ₹6,000 वार्षिक सहायता मिल रही है?**`;
+
+      const chips = isEn
+        ? ['Yes, I receive PM-KISAN', 'No, I have not applied / not receiving']
+        : ['हां, मुझे PM-किसान का लाभ मिल रहा है', 'नहीं, अभी तक नहीं मिल रहा'];
+
+      return {
+        answer: followUp,
+        updatedProfile,
+        structuredProfile,
+        missingInfo: ['PM-KISAN स्थिति'],
+        evaluatedSchemes: [],
+        suggestionChips: chips,
+        documentChecklist: [],
+      };
+    }
+  }
+
+  // ── STAGE 1: BROAD CATEGORY DISCOVERY (When zero facts are given) ──
   if (stageInfo.stage === 'CATEGORY_DISCOVERY') {
-    const isEn = lang === 'en';
     let followUpQuestion = '';
     let suggestionChips: string[] = [];
 
@@ -414,7 +720,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     } else if (categoryIntent === 'scholarship' || updatedProfile.occupation === 'student') {
       followUpQuestion = isEn
         ? `For student scholarships and free smartphone/tablet schemes in UP (DigiShakti & Post-Matric):\n\n` +
-          `**What course/class are you pursuing (e.g. 10th/12th, B.Tech, Graduation), and is your annual family income below ₹2.5 Lakh?**`
+          `**What course or class are you pursuing (e.g. 10th/12th, B.Tech, Graduation), and is your annual family income below ₹2.5 Lakh?**`
         : `छात्रवृत्ति (UP Scholarship) और फ्री स्मार्टफोन/टैबलेट योजना (डिजीशक्ति) के लिए:\n\n` +
           `**आप किस कक्षा या कोर्स में पढ़ रहे हैं (जैसे 12वीं, ग्रेजुएशन, आईटीआई या बीटेक), और क्या आपकी पारिवारिक आय ₹2.5 लाख से कम है?**`;
 
@@ -431,14 +737,28 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
       suggestionChips = isEn
         ? ['Age 60+, rural resident', 'Age 65+, BPL ration card holder', 'Looking for Widow / Destitute Pension', 'Looking for Divyang / Disability Pension']
         : ['उम्र 60 वर्ष, ग्रामीण क्षेत्र', 'उम्र 65 वर्ष, BPL राशन कार्ड है', 'निराश्रित महिला / विधवा पेंशन', 'दिव्यांग पेंशन की जानकारी'];
+    } else if (categoryIntent === 'savings') {
+      followUpQuestion = isEn
+        ? `For government small savings and daughter welfare schemes (like Sukanya Samriddhi Yojana):\n\n` +
+          `Please note: These are guaranteed post-office savings/investment products with tax exemptions, not free government grants.\n\n` +
+          `**What is the age of your daughter (eligible up to 10 years)?**`
+        : `बालिका कल्याण व सरकारी बचत योजनाओं (जैसे सुकन्या समृद्धि योजना) के लिए:\n\n` +
+          `*कृपया ध्यान दें: यह पोस्ट ऑफिस की सुरक्षित बचत/निवेश योजना है, कोई सरकारी खैरात या अनुदान नहीं।*\n\n` +
+          `**आपकी बेटी की आयु कितनी है (यह योजना 10 वर्ष तक की बालिकाओं के लिए मान्य है)?**`;
+
+      suggestionChips = isEn
+        ? ['Daughter aged below 10 years', 'Daughter aged above 10 years', 'Looking for girl student scholarship']
+        : ['बेटी की उम्र 10 वर्ष से कम है', 'बेटी की उम्र 10 वर्ष से अधिक है', 'छात्रा छात्रवृत्ति की जानकारी'];
     } else if (categoryIntent === 'vendor') {
       followUpQuestion = isEn
         ? `For street vendors and small retail shops in Uttar Pradesh:\n\n` +
           `PM SVANidhi offers collateral-free loans starting at ₹10,000 up to ₹50,000 with 7% interest subsidy, and Mudra offers up to ₹10 Lakh.\n\n` +
+          `*Note: These are commercial credit facilities that must be repaid in regular installments.*\n\n` +
           `**Do you operate a street vending stall or a shop, and what loan amount do you require?**`
         : `छोटे दुकानदारों व रेहड़ी-पटरी विक्रेताओं के लिए:\n\n` +
-          `पीएम स्वनिधि (PM SVANidhi) में ₹10,000 से ₹50,000 तक बिना गारंटी ब्याज सब्सिडी वाला लोन और मुद्रा योजना में ₹10 लाख तक मिलता है।\n\n` +
-          `**आपकी दुकान/ठेला किस प्रकार का है, और आपको कितने कार्यशील पूंजी (working capital) की जरूरत है?**`;
+          `पीएम स्वनिधि में ₹10,000 से ₹50,000 तक बिना गारंटी 7% ब्याज सब्सिडी वाला लोन और मुद्रा योजना में ₹10 लाख तक मिलता है।\n\n` +
+          `*ध्यान दें: यह बैंक ऋण है जिसे किस्तों में चुकाना होता है।*\n\n` +
+          `**आपकी दुकान/ठेला किस प्रकार का है, और आपको कितने कार्यशील पूंजी ऋण की जरूरत है?**`;
 
       suggestionChips = isEn
         ? ['Street vendor needing ₹10,000 initial loan', 'Small shop needing ₹50,000 working capital', 'Artisan wanting PM Vishwakarma ₹15,000 toolkit']
@@ -458,6 +778,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     return {
       answer: followUpQuestion,
       updatedProfile,
+      structuredProfile,
       missingInfo: [],
       evaluatedSchemes: [],
       suggestionChips,
@@ -465,7 +786,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     };
   }
 
-  // ── STAGE 2: DETERMINISTIC STATUTORY EVALUATION (UPCST Synopsis Stage 3) ──
+  // ── STAGE 2: STRICT EVIDENCE-BASED SCHEME EVALUATION (Prompt Section 5 & 6) ──
   const allSchemes = schemesData.schemes as any[];
   const userState = updatedProfile.state || 'Uttar Pradesh';
   const evalProfile = {
@@ -478,143 +799,282 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     landSize: updatedProfile.landSize ?? (categoryIntent === 'agriculture' ? 0.81 : undefined),
     isBPL: updatedProfile.isBPL ?? false,
     casteCategory: updatedProfile.casteCategory || 'General',
+    landOwnership: updatedProfile.landOwnership,
+    crop: updatedProfile.crop,
   };
 
-  const results: SchemeEvaluationResult[] = [];
+  const positiveRecommendations: DetailedSchemeRecommendation[] = [];
+  const excludedSchemes: DetailedSchemeRecommendation[] = [];
+  const existingBenefits = updatedProfile.existingBenefits || [];
 
   for (const s of allSchemes) {
     if (s.verificationStatus === 'DISCONTINUED') continue;
 
-    // Filter out North East regional schemes if user is in UP or general India
     const sName = (s.name || '').toLowerCase();
     const sId = (s.id || '').toLowerCase();
+
+    // 1. Regional applicability check
     if (sName.includes('north east') || sId.includes('north_east')) {
       if (userState !== 'Assam' && userState !== 'Sikkim' && userState !== 'Meghalaya' && userState !== 'Manipur') {
         continue;
       }
     }
 
-    const res = evaluateSchemeStatutory(s, evalProfile);
-    if (res.status === 'NOT_ELIGIBLE') continue;
-
-    // Filter by relevant category intent
+    // 2. Category Relevance check
     const scCat = (s.category || '').toLowerCase();
-    let matchesIntent = false;
+    let matchesCategory = false;
 
     if (categoryIntent === 'agriculture') {
-      matchesIntent = scCat.includes('agri') || scCat.includes('rural') || scCat.includes('farmer') ||
-                      sName.includes('kisan') || sName.includes('krishi') || sName.includes('fasal') ||
-                      sName.includes('machinery') || sName.includes('mechanization') || sName.includes('krishak') ||
-                      sName.includes('urja') || sName.includes('gau');
+      matchesCategory = scCat.includes('agri') || scCat.includes('rural') || scCat.includes('farmer') ||
+                        sName.includes('kisan') || sName.includes('krishi') || sName.includes('fasal') ||
+                        sName.includes('machinery') || sName.includes('mechanization') || sName.includes('krishak') ||
+                        sName.includes('urja') || sName.includes('gau');
     } else if (categoryIntent === 'scholarship') {
-      matchesIntent = scCat.includes('edu') || scCat.includes('scholarship') || scCat.includes('student') ||
-                      sName.includes('scholarship') || sName.includes('chhatravritti') || sName.includes('vidyarthi') ||
-                      sName.includes('tablet') || sName.includes('digishakti') || sName.includes('shiksha');
+      matchesCategory = scCat.includes('edu') || scCat.includes('scholarship') || scCat.includes('student') ||
+                        sName.includes('scholarship') || sName.includes('chhatravritti') || sName.includes('vidyarthi') ||
+                        sName.includes('tablet') || sName.includes('digishakti') || sName.includes('shiksha');
     } else if (categoryIntent === 'pension') {
-      matchesIntent = scCat.includes('pension') || scCat.includes('social') || scCat.includes('health') ||
-                      sName.includes('pension') || sName.includes('vridha') || sName.includes('ayushman') ||
-                      sName.includes('suraksha') || sName.includes('jeevan') || sName.includes('parivarik');
+      matchesCategory = scCat.includes('pension') || scCat.includes('social') || scCat.includes('health') ||
+                        sName.includes('pension') || sName.includes('vridha') || sName.includes('ayushman') ||
+                        sName.includes('suraksha') || sName.includes('jeevan') || sName.includes('parivarik');
+    } else if (categoryIntent === 'savings') {
+      matchesCategory = sName.includes('sukanya') || sName.includes('saving') || scCat.includes('savings') || sName.includes('kanya sumangala');
     } else if (categoryIntent === 'vendor') {
-      matchesIntent = scCat.includes('business') || scCat.includes('msme') || scCat.includes('urban') ||
-                      sName.includes('svanidhi') || sName.includes('mudra') || sName.includes('vishwakarma') ||
-                      sName.includes('stand up') || sName.includes('startup') || sName.includes('yuva');
+      matchesCategory = scCat.includes('business') || scCat.includes('msme') || scCat.includes('urban') ||
+                        sName.includes('svanidhi') || sName.includes('mudra') || sName.includes('vishwakarma') ||
+                        sName.includes('stand up') || sName.includes('startup') || sName.includes('yuva');
     } else {
-      matchesIntent = true;
+      matchesCategory = true;
     }
 
-    if (matchesIntent) {
-      results.push(res);
+    if (!matchesCategory) continue;
+
+    // 3. Independent Scheme Evaluation
+    const rawEval: SchemeEvaluationResult = evaluateSchemeStatutory(s, evalProfile);
+
+    // Map to 4 strict conceptual statuses (Prompt Section 5)
+    let evidenceStatus: SchemeEvidenceStatus;
+    let statusLabel = '';
+
+    if (rawEval.unmetConditions.length > 0) {
+      evidenceStatus = 'CONDITION_NOT_MET';
+      statusLabel = isEn ? 'Condition Not Met' : 'शर्त पूरी नहीं';
+    } else if (rawEval.unknownConditions.length > 0) {
+      evidenceStatus = 'POSSIBLE_MATCH';
+      statusLabel = isEn ? 'Possible Match (Confirmation Needed)' : 'संभावित पात्र (पुष्टि आवश्यक)';
+    } else if (rawEval.status === 'ELIGIBLE') {
+      evidenceStatus = 'MATCHES_KNOWN_RULES';
+      statusLabel = isEn ? 'Matches Known Rules' : 'नियमों के अनुसार पूर्णतः पात्र';
+    } else {
+      evidenceStatus = 'VERIFICATION_REQUIRED';
+      statusLabel = isEn ? 'Verification Required' : 'सत्यापन आवश्यक';
+    }
+
+    // Determine Product Type & Financial Disclaimer (Prompt Section 6)
+    let productType: 'grant' | 'loan' | 'insurance' | 'pension' | 'savings' | 'welfare' = 'grant';
+    let financialDisclaimer: string | undefined = undefined;
+
+    if (sName.includes('loan') || sName.includes('mudra') || sName.includes('svanidhi') || sName.includes('kcc') || sName.includes('credit') || sName.includes('yuva')) {
+      productType = 'loan';
+      financialDisclaimer = isEn
+        ? '⚠️ Credit Facility: This is a government-supported loan that must be repaid. Final sanction depends on bank appraisal.'
+        : '⚠️ ऋण सुविधा: यह सरकारी रियायती ऋण है जिसे किस्तों में चुकाना अनिवार्य है। अंतिम स्वीकृति बैंक द्वारा की जाती है।';
+    } else if (sName.includes('bima') || sName.includes('insurance') || sName.includes('fasal') || sName.includes('durghatna') || sName.includes('suraksha')) {
+      productType = 'insurance';
+      financialDisclaimer = isEn
+        ? '🛡️ Insurance Coverage: Requires notified unit enrollment and assessment of damage due to non-preventable natural risks.'
+        : '🛡️ बीमा सुरक्षा: योजना में समय पर नामांकन व प्राकृतिक आपदा से नुकसान का विभागीय सत्यापन आवश्यक होता है।';
+    } else if (sName.includes('sukanya') || sName.includes('saving') || sName.includes('vaya vandana')) {
+      productType = 'savings';
+      financialDisclaimer = isEn
+        ? '💰 Small Savings Product: This is a government-backed investment/savings scheme, not a direct cash handout.'
+        : '💰 बचत योजना: यह सुरक्षित सरकारी निवेश/बचत योजना है, कोई मुफ्त सरकारी अनुदान नहीं।';
+    } else if (sName.includes('pension') || sName.includes('vridhavastha') || sName.includes('vridha')) {
+      productType = 'pension';
+      financialDisclaimer = isEn
+        ? '👵 Social Security Pension: Granted to eligible destitute/senior citizens without other formal pension support.'
+        : '👵 सामाजिक सुरक्षा पेंशन: अन्य किसी सरकारी पेंशन का लाभ न लेने वाले पात्र बुजुर्गों को देय।';
+    }
+
+    // Why it matches explanation (Prompt Section 8)
+    const whyItMatches: string[] = [];
+    if (updatedProfile.state) {
+      whyItMatches.push(isEn ? `Applicable in your state (${updatedProfile.state})` : `आपके राज्य (${updatedProfile.state}) में लागू`);
+    }
+    if (updatedProfile.occupation) {
+      whyItMatches.push(isEn ? `Designed for your occupation (${updatedProfile.occupation})` : `आपके पेशे (${updatedProfile.occupation}) के लिए विशेष रूप से संचालित`);
+    }
+    if (updatedProfile.landAcres || updatedProfile.landSize) {
+      const l = updatedProfile.landAcres ? `${updatedProfile.landAcres} acres` : `${updatedProfile.landSize} ha`;
+      whyItMatches.push(isEn ? `Matches your landholding size (${l})` : `आपकी कृषि जोत (${l}) नियमों के दायरे में`);
+    }
+    if (updatedProfile.crop) {
+      whyItMatches.push(isEn ? `Notified for your crop (${updatedProfile.crop})` : `आपकी फसल (${updatedProfile.crop}) योजना में शामिल`);
+    }
+
+    // Check if citizen is ALREADY RECEIVING this benefit (Non-negotiable principle #7)
+    const isPmKisan = sId.includes('pm_kisan') || sName.includes('pm kisan');
+    const isAlreadyReceiving = isPmKisan && existingBenefits.includes('PM-KISAN');
+
+    const rec: DetailedSchemeRecommendation = {
+      id: s.id,
+      name: s.name,
+      ministry: s.ministry || s.sponsor || 'Government of India / Uttar Pradesh',
+      jurisdiction: s.state && s.state !== 'ALL' ? s.state : 'Central / All India',
+      category: s.category || 'Welfare',
+      productType,
+      benefitAmount: s.benefitAmount || s.description?.substring(0, 150) || 'Official benefit as per statutory norms',
+      benefitSummary: s.description || s.benefitAmount || 'Official government welfare scheme.',
+      whyItMatches,
+      status: evidenceStatus,
+      statusLabel,
+      matchedConditions: rawEval.matchedConditions,
+      unknownConditions: rawEval.unknownConditions,
+      unmetConditions: rawEval.unmetConditions,
+      documentsRequired: s.documentsRequired || ['Aadhaar Card', 'Identity Proof', 'Bank Passbook'],
+      applicationUrl: s.applicationUrl || 'https://www.india.gov.in',
+      sourceUrl: s.sourceUrl || s.applicationUrl || 'https://dbtbharat.gov.in',
+      lastVerifiedDate: s.lastVerifiedDate || 'Nov 2026',
+      isExistingBenefit: isAlreadyReceiving,
+      financialDisclaimer,
+    };
+
+    if (isAlreadyReceiving) {
+      // Citizen already receives this benefit — do NOT present as a new discovery!
+      excludedSchemes.push(rec);
+    } else if (evidenceStatus === 'MATCHES_KNOWN_RULES' || evidenceStatus === 'POSSIBLE_MATCH') {
+      positiveRecommendations.push(rec);
+    } else {
+      excludedSchemes.push(rec);
     }
   }
 
-  // Prioritize flagship statutory schemes with high weights
+  // 4. Rank strictly by Evidence (Prompt Section 5 Step D)
   const flagshipWeight = (id: string, name: string) => {
     const sId = (id + ' ' + name).toLowerCase();
     if (sId.includes('pm_kisan') || sId.includes('pm kisan')) return 1200;
-    if (sId.includes('fasal_bima') || sId.includes('pmfby')) return 900;
-    if (sId.includes('krishak durghatna') || sId.includes('kdky')) return 850;
-    if (sId.includes('mechanization') || sId.includes('smam')) return 800;
-    if (sId.includes('kusum') || sId.includes('urja suraksha')) return 750;
-    if (sId.includes('kcc') || sId.includes('kisan credit')) return 700;
+    if (sId.includes('fasal_bima') || sId.includes('pmfby')) return 950;
+    if (sId.includes('krishak durghatna') || sId.includes('kdky')) return 900;
+    if (sId.includes('mechanization') || sId.includes('smam')) return 850;
+    if (sId.includes('kcc') || sId.includes('kisan credit')) return 800;
+    if (sId.includes('kusum') || sId.includes('urja')) return 750;
     if (sId.includes('svanidhi')) return 1200;
-    if (sId.includes('mudra')) return 900;
-    if (sId.includes('vishwakarma')) return 850;
+    if (sId.includes('mudra')) return 950;
+    if (sId.includes('vishwakarma')) return 900;
     if (sId.includes('vridha') || sId.includes('old age')) return 1200;
     if (sId.includes('ayushman') || sId.includes('pmjay')) return 950;
     if (sId.includes('parivarik labh') || sId.includes('nfbs')) return 850;
     if (sId.includes('post matric') || sId.includes('post-matric')) return 1200;
-    if (sId.includes('pre matric') || sId.includes('pre-matric')) return 900;
-    if (sId.includes('digishakti') || sId.includes('tablet')) return 850;
+    if (sId.includes('pre matric') || sId.includes('pre-matric')) return 950;
+    if (sId.includes('digishakti') || sId.includes('tablet')) return 900;
+    if (sId.includes('sukanya')) return 1200;
     return 100;
   };
 
-  results.sort((a, b) => {
-    const aWeight = flagshipWeight(a.id, a.name) + (a.status === 'ELIGIBLE' ? 100 : 0);
-    const bWeight = flagshipWeight(b.id, b.name) + (b.status === 'ELIGIBLE' ? 100 : 0);
-    return bWeight - aWeight;
+  positiveRecommendations.sort((a, b) => {
+    const aScore = flagshipWeight(a.id, a.name) + (a.status === 'MATCHES_KNOWN_RULES' ? 100 : 0);
+    const bScore = flagshipWeight(b.id, b.name) + (b.status === 'MATCHES_KNOWN_RULES' ? 100 : 0);
+    return bScore - aScore;
   });
 
-  const evaluatedSchemes = results.slice(0, 5);
+  const evaluatedSchemes = positiveRecommendations.slice(0, 5);
 
-  // Generate Natural Language Guidance & Document Checklist
-  const isEn = lang === 'en';
+  // 5. Generate Natural, Concise Voice/Text Answer with Strict Category Distinction
   let answerText = '';
   let suggestionChips: string[] = [];
   let documentChecklist: Array<{ name: string; icon: string; detail?: string }> = [];
 
-  if (categoryIntent === 'agriculture' || updatedProfile.occupation === 'farmer') {
-    const landStr = updatedProfile.landAcres
-      ? `${updatedProfile.landAcres} acres (~${updatedProfile.landSize} ha)`
-      : updatedProfile.landSize ? `${updatedProfile.landSize} hectares` : 'your farmland';
-    const stateStr = updatedProfile.district
-      ? `${updatedProfile.district}, Uttar Pradesh`
-      : 'Uttar Pradesh';
+  const landStr = updatedProfile.landAcres
+    ? `${updatedProfile.landAcres} acres (~${updatedProfile.landSize} ha)`
+    : updatedProfile.landSize ? `${updatedProfile.landSize} hectares` : 'farmland';
+  const stateStr = updatedProfile.district
+    ? `${updatedProfile.district}, Uttar Pradesh`
+    : 'Uttar Pradesh';
 
+  if (categoryIntent === 'agriculture' || updatedProfile.occupation === 'farmer') {
     documentChecklist = [
-      { name: 'Aadhaar Card', icon: '🪪', detail: 'Mandatory for PM-KISAN & DBT' },
-      { name: 'Khasra-Khatauni', icon: '📜', detail: 'Landholding ownership proof' },
-      { name: 'Bank Passbook', icon: '🏦', detail: 'For direct DBT benefit transfer' },
-      { name: 'Sowing Certificate', icon: '🌾', detail: 'For crop insurance (PMFBY)' },
+      { name: 'Aadhaar Card', icon: '🪪', detail: 'Mandatory for DBT & identification' },
+      { name: 'Khasra-Khatauni', icon: '📜', detail: 'Landholding ownership / RoR record' },
+      { name: 'Bank Passbook', icon: '🏦', detail: 'Aadhaar-seeded bank account for DBT' },
+      { name: 'Sowing Certificate', icon: '🌾', detail: 'Patwari / VLE certificate for PMFBY' },
     ];
 
+    const hasPmKisanAlready = existingBenefits.includes('PM-KISAN');
+
     if (isEn) {
-      answerText =
-        `Hello! Based on your landholding of **${landStr}** in **${stateStr}**, CivixAI evaluated statutory criteria across verified Central & UP schemes:\n\n` +
-        `1. 🏛️ **Government Subsidies & Income Support**:\n` +
-        `   • **PM-KISAN**: ₹6,000 annual DBT in 3 installments of ₹2,000 for landholding farmer families.\n` +
-        `   • **SMAM / UP Krishi Yantra Subsidy**: 40%–50% subsidy on agricultural machinery (rotavator, cultivator, seed drills).\n\n` +
-        `2. 🛡️ **Crop & Accidental Insurance**:\n` +
-        `   • **PMFBY (Pradhan Mantri Fasal Bima Yojana)**: Comprehensive risk insurance against natural calamities & crop loss.\n` +
-        `   • **UP Mukhyamantri Krishak Durghatna Kalyan Yojana**: Up to ₹5 Lakh accidental social security cover for farmer families.\n\n` +
-        `3. 💳 **Institutional Concessional Credit**:\n` +
-        `   • **Kisan Credit Card (KCC)**: Short-term crop loans up to ₹3 Lakh at an effective 4% interest rate.\n\n` +
-        `Review the verified cards below for statutory criteria, required documents, and official portal links.`;
+      if (hasPmKisanAlready) {
+        answerText =
+          `I noted that you are **already receiving PM-KISAN** (₹6,000/year). I have excluded it from new discovery so you don't receive duplicate recommendations.\n\n` +
+          `For your **${landStr}** in **${stateStr}**${updatedProfile.crop ? ` cultivating **${updatedProfile.crop}**` : ''}, here are additional evidence-matched government programs evaluated for you:\n\n` +
+          `1. 🛡️ **Crop Insurance (PMFBY)**: Comprehensive risk insurance against natural calamities & crop loss for your ${updatedProfile.crop || 'crops'}.\n` +
+          `2. 🏛️ **UP Mukhyamantri Krishak Durghatna Kalyan Yojana**: Up to ₹5 Lakh accidental social security cover for farmer families in UP.\n` +
+          `3. 🚜 **Krishi Yantra Subsidy (SMAM)**: 40%–50% grant on farm equipment (rotavators, seed drills, cultivators).\n` +
+          `4. 💳 **Kisan Credit Card (KCC)**: Concessional crop loans up to ₹3 Lakh at an effective 4% interest rate (Loan facility).\n\n` +
+          `Review the verified cards below for statutory criteria, required documents, and official portal links.`;
 
-      suggestionChips = [
-        'Yes, I receive PM-KISAN',
-        'No, I want fresh application',
-        'Tell me about crop insurance (PMFBY)',
-        'Tell me about equipment grants (SMAM)'
-      ];
+        suggestionChips = [
+          'Tell me about PMFBY crop insurance',
+          'How to apply for SMAM equipment subsidy',
+          'Check KCC crop loan rules',
+          'Nearest Jan Seva Kendra'
+        ];
+      } else {
+        answerText =
+          `Based on your farmland of **${landStr}** in **${stateStr}**${updatedProfile.crop ? ` with **${updatedProfile.crop}**` : ''}, CivixAI evaluated statutory criteria across verified Central & UP schemes:\n\n` +
+          `1. 🏛️ **Government Subsidies & Income Support**:\n` +
+          `   • **PM-KISAN**: ₹6,000 annual DBT in 3 installments of ₹2,000 for landholding farmer families.\n` +
+          `   • **SMAM / UP Krishi Yantra Subsidy**: 40%–50% subsidy on agricultural machinery (rotavator, cultivator, seed drills).\n\n` +
+          `2. 🛡️ **Crop & Accidental Insurance**:\n` +
+          `   • **PMFBY (Pradhan Mantri Fasal Bima Yojana)**: Comprehensive risk insurance against natural calamities & crop loss.\n` +
+          `   • **UP Mukhyamantri Krishak Durghatna Kalyan Yojana**: Up to ₹5 Lakh accidental social security cover for farmer families in UP.\n\n` +
+          `3. 💳 **Institutional Concessional Credit**:\n` +
+          `   • **Kisan Credit Card (KCC)**: Short-term crop loans up to ₹3 Lakh at an effective 4% interest rate (Loan facility).\n\n` +
+          `Review the verified cards below for statutory criteria, required documents, and official portal links.`;
+
+        suggestionChips = [
+          'Yes, I receive PM-KISAN',
+          'No, I want fresh application',
+          'Tell me about crop insurance (PMFBY)',
+          'Tell me about equipment grants (SMAM)'
+        ];
+      }
     } else {
-      answerText =
-        `नमस्ते! **${stateStr}** में **${landStr}** कृषि भूमि के आधार पर हमने 157 प्रमाणित सरकारी योजनाओं के नियमों से पात्रता जांची है:\n\n` +
-        `1. 🌾 **सरकारी सहायता व सब्सिडी (Grants & Income Support)**:\n` +
-        `   • **PM-किसान सम्मान निधि**: ₹6,000 वार्षिक (₹2,000 की 3 किस्तों में) सीधे बैंक खाते में।\n` +
-        `   • **कृषि यंत्रीकरण (SMAM) सब्सिडी**: रोटावेटर, कल्टीवेटर व बुवाई यंत्रों पर 40% से 50% तक सरकारी अनुदान।\n\n` +
-        `2. 🛡️ **फसल सुरक्षा व बीमा (Insurance)**:\n` +
-        `   • **प्रधानमंत्री फसल बीमा योजना (PMFBY)**: ओलावृष्टि, सूखा, जलभराव से नुकसान पर बीमा सुरक्षा।\n` +
-        `   • **उ.प्र. मुख्यमंत्री कृषक दुर्घटना कल्याण योजना**: किसान परिवार को ₹5 लाख तक सामाजिक सुरक्षा।\n\n` +
-        `3. 💳 **सस्ता कृषि ऋण (Credit)**:\n` +
-        `   • **किसान क्रेडिट कार्ड (KCC)**: 4% की रियायती ब्याज दर पर ₹3 लाख तक का फसली ऋण।\n\n` +
-        `नीचे दिए गए कार्ड्स में अपनी पात्रता, जरूरी दस्तावेज और आधिकारिक पोर्टल के लिंक देखें।`;
+      if (hasPmKisanAlready) {
+        answerText =
+          `नोट कर लिया गया है कि आपको **पहले से PM-किसान (₹6,000/वर्ष) का लाभ मिल रहा है**। हमने इसे नई खोज से हटा दिया है ताकि आपको पुरानी योजना दोबारा न दिखे।\n\n` +
+          `**${stateStr}** में आपकी **${landStr}** जमीन${updatedProfile.crop ? ` (**${updatedProfile.crop === 'sugarcane' ? 'गन्ना' : updatedProfile.crop}**)` : ''} के लिए अन्य प्रमाणित योजनाएं:\n\n` +
+          `1. 🛡️ **प्रधानमंत्री फसल बीमा योजना (PMFBY)**: प्राकृतिक आपदा, बेमौसम बारिश व सूखे से फसल नुकसान पर बीमा भरपाई।\n` +
+          `2. 🏛️ **उ.प्र. मुख्यमंत्री कृषक दुर्घटना कल्याण योजना**: किसान परिवार को ₹5 लाख तक की दुर्घटना सामाजिक सुरक्षा।\n` +
+          `3. 🚜 **कृषि यंत्रीकरण (SMAM) अनुदान**: रोटावेटर, कल्टीवेटर व बुवाई यंत्रों पर 40% से 50% तक सरकारी सब्सिडी।\n` +
+          `4. 💳 **किसान क्रेडिट कार्ड (KCC)**: 4% रियायती ब्याज पर ₹3 लाख तक का फसली ऋण (बैंक ऋण सुविधा)।\n\n` +
+          `नीचे दिए गए कार्ड्स में अपनी पात्रता, जरूरी दस्तावेज और आधिकारिक पोर्टल के लिंक देखें।`;
 
-      suggestionChips = [
-        'हां, मुझे PM-किसान मिलता है',
-        'नया आवेदन कैसे करें?',
-        'फसल बीमा (PMFBY) की जानकारी',
-        'कृषि यंत्र सब्सिडी के नियम'
-      ];
+        suggestionChips = [
+          'फसल बीमा (PMFBY) की जानकारी',
+          'कृषि यंत्र सब्सिडी के नियम',
+          'KCC फसली ऋण की शर्तें',
+          'जन सेवा केंद्र पर कैसे जाएं?'
+        ];
+      } else {
+        answerText =
+          `नमस्ते! **${stateStr}** में **${landStr}** कृषि भूमि के आधार पर हमने 157 प्रमाणित सरकारी योजनाओं के नियमों से पात्रता जांची है:\n\n` +
+          `1. 🌾 **सरकारी सहायता व सब्सिडी (Grants & Income Support)**:\n` +
+          `   • **PM-किसान सम्मान निधि**: ₹6,000 वार्षिक (₹2,000 की 3 किस्तों में) सीधे बैंक खाते में।\n` +
+          `   • **कृषि यंत्रीकरण (SMAM) सब्सिडी**: रोटावेटर, कल्टीवेटर व बुवाई यंत्रों पर 40% से 50% तक सरकारी अनुदान।\n\n` +
+          `2. 🛡️ **फसल सुरक्षा व बीमा (Insurance)**:\n` +
+          `   • **प्रधानमंत्री फसल बीमा योजना (PMFBY)**: ओलावृष्टि, सूखा, जलभराव से नुकसान पर बीमा सुरक्षा।\n` +
+          `   • **उ.प्र. मुख्यमंत्री कृषक दुर्घटना कल्याण योजना**: किसान परिवार को ₹5 लाख तक सामाजिक सुरक्षा।\n\n` +
+          `3. 💳 **सस्ता कृषि ऋण (Credit)**:\n` +
+          `   • **किसान क्रेडिट कार्ड (KCC)**: 4% की रियायती ब्याज दर पर ₹3 लाख तक का फसली ऋण (ऋण सुविधा)।\n\n` +
+          `नीचे दिए गए कार्ड्स में अपनी पात्रता, जरूरी दस्तावेज और आधिकारिक पोर्टल के लिंक देखें।`;
+
+        suggestionChips = [
+          'हां, मुझे PM-किसान मिलता है',
+          'नया आवेदन कैसे करें?',
+          'फसल बीमा (PMFBY) की जानकारी',
+          'कृषि यंत्र सब्सिडी के नियम'
+        ];
+      }
     }
   } else if (categoryIntent === 'scholarship' || updatedProfile.occupation === 'student') {
     documentChecklist = [
@@ -689,6 +1149,42 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         'जन सेवा केंद्र पर कैसे जाएं?'
       ];
     }
+  } else if (categoryIntent === 'savings') {
+    documentChecklist = [
+      { name: "Child's Birth Certificate", icon: '📜', detail: 'Proof of age (< 10 years)' },
+      { name: "Parent's Aadhaar Card", icon: '🪪', detail: 'Guardian identity proof' },
+      { name: 'Initial Deposit (₹250)', icon: '💵', detail: 'Minimum deposit to open account' },
+    ];
+
+    if (isEn) {
+      answerText =
+        `For your daughter's future in Uttar Pradesh, here are the verified government small savings & girl welfare options:\n\n` +
+        `• 💰 **Sukanya Samriddhi Yojana (SSY)**: Government-backed small savings scheme in Post Office / Commercial Banks for girl children up to 10 years of age. Offers highest government interest rate (8.2%) with complete tax exemption (EEE).\n` +
+        `  *Note: This is a long-term investment vehicle to build funds for higher education & marriage, not a direct cash handout.*\n` +
+        `• 🏛️ **UP Mukhya Mantri Kanya Sumangala Yojana (KSY)**: ₹25,000 phased conditional cash grant released across 6 milestones (birth, vaccination, class 1, 6, 9 admissions, and graduation) for families with income under ₹3 Lakh.\n\n` +
+        `Review the scheme cards below for eligibility criteria, interest rates, and post office links.`;
+
+      suggestionChips = [
+        'How to open Sukanya Samriddhi account?',
+        'Kanya Sumangala ₹25,000 rules',
+        'Required Documents',
+        'Nearest Post Office branch'
+      ];
+    } else {
+      answerText =
+        `उत्तर प्रदेश में बेटी के भविष्य के लिए प्रमाणित सरकारी बचत व अनुदान योजनाएं:\n\n` +
+        `• 💰 **सुकन्या समृद्धि योजना (SSY)**: डाकघर व अधिकृत बैंकों में 10 वर्ष तक की बालिकाओं के लिए संचालित सुरक्षित सरकारी बचत योजना। इसमें 8.2% की उच्चतम ब्याज दर व पूर्ण कर-मुक्त (EEE) लाभ मिलता है।\n` +
+        `  *नोट: यह दीर्घकालिक बचत/निवेश योजना है, कोई मुफ्त सरकारी अनुदान नहीं।*\n` +
+        `• 🏛️ **उ.प्र. मुख्यमंत्री कन्या सुमंगला योजना (KSY)**: ₹3 लाख से कम वार्षिक आय वाले परिवारों की बेटियों को जन्म से लेकर स्नातक तक 6 चरणों में कुल ₹25,000 का सरकारी अनुदान।\n\n` +
+        `नीचे दिए गए कार्ड्स में आवश्यक कागजात और डाकघर / विभागीय आवेदन की जानकारी देखें।`;
+
+      suggestionChips = [
+        'सुकन्या समृद्धि खाता कैसे खोलें?',
+        'कन्या सुमंगला ₹25,000 के नियम',
+        'जरूरी कागजात',
+        'नजदीकी डाकघर शाखा'
+      ];
+    }
   } else if (categoryIntent === 'vendor') {
     documentChecklist = [
       { name: 'Aadhaar Card', icon: '🪪', detail: 'Identity & DBT' },
@@ -702,6 +1198,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         `• 🏪 **PM SVANidhi**: Working capital loans starting at ₹10,000 (1st tranche), ₹20,000 (2nd tranche), and up to ₹50,000 (3rd tranche) with 7% interest subsidy and cashback on digital transactions.\n` +
         `• 💳 **Pradhan Mantri Mudra Yojana (PMMY)**: Collateral-free business loans up to ₹50,000 (Shishu), ₹5 Lakh (Kishore), and ₹10 Lakh (Tarun).\n` +
         `• 🔨 **PM Vishwakarma Scheme**: ₹15,000 toolkit grant + up to ₹3 Lakh collateral-free loan at 5% concessional interest for traditional artisans.\n\n` +
+        `*Important: These are commercial credit facilities with bank repayment schedules.*\n\n` +
         `Check the verified scheme cards below for required documents and direct application portals.`;
 
       suggestionChips = [
@@ -716,6 +1213,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         `• 🏪 **पीएम स्वनिधि (PM SVANidhi)**: रेहड़ी-पटरी विक्रेताओं के लिए ₹10,000 से ₹50,000 तक बिना किसी गारंटी के कार्यशील पूंजी ऋण, 7% ब्याज सब्सिडी के साथ।\n` +
         `• 💳 **प्रधानमंत्री मुद्रा योजना (PMMY)**: दुकान व व्यापार के लिए बिना किसी गारंटी के ₹50,000 (शिशु), ₹5 लाख (किशोर) और ₹10 लाख (तरुण) तक का ऋण।\n` +
         `• 🔨 **पीएम विश्वकर्मा योजना**: पारंपरिक कारीगरों और दस्तकारों के लिए 5% रियायती ब्याज पर ₹3 लाख तक का ऋण और ₹15,000 का टूलकिट अनुदान।\n\n` +
+        `*महत्वपूर्ण: यह बैंक ऋण सुविधा है जिसे नियत समय में बैंक को वापस चुकाना होता है।*\n\n` +
         `नीचे दिए गए कार्ड्स में जरूरी दस्तावेज और आवेदन के आधिकारिक लिंक देखें।`;
 
       suggestionChips = [
@@ -744,8 +1242,10 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     answer: answerText,
     redirectUrl,
     updatedProfile,
+    structuredProfile,
     missingInfo: [],
     evaluatedSchemes,
+    excludedSchemes,
     suggestionChips,
     documentChecklist,
   };

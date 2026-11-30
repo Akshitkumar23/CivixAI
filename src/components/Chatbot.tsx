@@ -16,16 +16,20 @@ import {
   Building2,
   ArrowRight,
   Mic,
-  MicOff,
+  Smartphone,
+  Keyboard,
   HelpCircle,
   FolderCheck,
+  ShieldCheck,
+  Info,
 } from 'lucide-react';
 import { getChatbotResponse } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ReadAloudButton } from '@/components/voice/ReadAloudButton';
 import { WisprFlowGuideModal } from '@/components/voice/WisprFlowGuideModal';
-import type { SchemeEvaluationResult } from '@/lib/eligibility-engine';
+import { CivixLiveVoiceModal } from '@/components/voice/CivixLiveVoiceModal';
+import type { DetailedSchemeRecommendation, StructuredCitizenProfile } from '@/lib/civix-chat-service';
 import {
   Sheet,
   SheetContent,
@@ -44,7 +48,7 @@ type Message = {
   role: 'user' | 'bot';
   text: string;
   redirectUrl?: string;
-  evaluatedSchemes?: SchemeEvaluationResult[];
+  evaluatedSchemes?: DetailedSchemeRecommendation[];
   missingInfo?: string[];
   suggestionChips?: string[];
   documentChecklist?: Array<{ name: string; icon: string; detail?: string }>;
@@ -52,13 +56,14 @@ type Message = {
 
 export default function Chatbot({ context }: { context?: any[] }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [isLiveVoiceOpen, setIsLiveVoiceOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isListening, setIsListening] = useState(false);
   const [userProfile, setUserProfile] = useState<Record<string, any>>({});
+  const [activeVoiceMode, setActiveVoiceMode] = useState<'wispr' | 'type'>('wispr');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<any>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (messages.length) {
@@ -70,63 +75,6 @@ export default function Chatbot({ context }: { context?: any[] }) {
       }, 100);
     }
   }, [messages]);
-
-  const startListening = () => {
-    if (typeof window === 'undefined') return;
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      alert('In-browser speech recognition is not supported in this browser. Please use Chrome, Edge, Safari, or use Wispr Flow.');
-      return;
-    }
-
-    if (isListening) {
-      try {
-        recognitionRef.current?.stop();
-      } catch (e) {
-        console.warn(e);
-      }
-      setIsListening(false);
-      return;
-    }
-
-    try {
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'en-IN';
-      recognition.continuous = false;
-      recognition.interimResults = true;
-
-      recognition.onstart = () => {
-        setIsListening(true);
-      };
-
-      recognition.onresult = (event: any) => {
-        let transcript = '';
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          transcript += event.results[i][0].transcript;
-        }
-        if (transcript) {
-          setInput(transcript);
-        }
-      };
-
-      recognition.onerror = (event: any) => {
-        console.warn('Speech recognition notice:', event.error);
-        setIsListening(false);
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-      };
-
-      recognitionRef.current = recognition;
-      recognition.start();
-    } catch (err) {
-      console.error('Speech recognition start failed:', err);
-      setIsListening(false);
-    }
-  };
 
   const sendQuery = async (queryText: string) => {
     if (!queryText.trim()) return;
@@ -161,7 +109,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
       let text = typeof botResponse === 'string' ? (botResponse as any) : botResponse.answer;
       let redirectUrl = typeof botResponse === 'object' && botResponse !== null ? botResponse.redirectUrl : undefined;
-      let evaluatedSchemes = typeof botResponse === 'object' && botResponse !== null ? (botResponse.evaluatedSchemes as SchemeEvaluationResult[]) : undefined;
+      let evaluatedSchemes = typeof botResponse === 'object' && botResponse !== null ? (botResponse.evaluatedSchemes as DetailedSchemeRecommendation[]) : undefined;
       let missingInfo = typeof botResponse === 'object' && botResponse !== null ? botResponse.missingInfo : undefined;
 
       if (botResponse && typeof botResponse === 'object' && botResponse.updatedProfile) {
@@ -229,19 +177,29 @@ export default function Chatbot({ context }: { context?: any[] }) {
             </Magnetic>
           </div>
         </SheetTrigger>
-        <SheetContent className="flex flex-col p-0">
-          <SheetHeader className="p-4 border-b flex flex-row items-center justify-between">
+        <SheetContent className="flex flex-col p-0 w-full sm:max-w-md md:max-w-lg bg-[#070712] border-white/10 text-slate-100">
+          {/* Header */}
+          <SheetHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between">
             <SheetTitle className="font-headline flex items-center gap-2 text-white text-base">
               <Bot className="text-blue-400 w-5 h-5" />
-              CivixAI Voice Assistant
+              CivixAI Civic Assistant
             </SheetTitle>
             <div className="flex items-center gap-2 mr-6">
-              <Badge variant="outline" className="text-[10px] text-blue-300 border-blue-500/30 bg-blue-500/10">
-                Wispr Flow Ready
-              </Badge>
+              {/* Live Voice Launcher Button */}
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setIsLiveVoiceOpen(true)}
+                className="h-7 px-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-lg text-xs font-semibold gap-1 shadow-sm"
+              >
+                <Sparkles className="w-3 h-3 text-blue-200" />
+                <span>Live Voice</span>
+              </Button>
               <WisprFlowGuideModal />
             </div>
           </SheetHeader>
+
+          {/* Messages Scroll Area */}
           <ScrollArea className="flex-grow p-4" ref={scrollAreaRef}>
             <div className="space-y-4">
               {messages.length === 0 && (
@@ -249,9 +207,9 @@ export default function Chatbot({ context }: { context?: any[] }) {
                   <div className="w-12 h-12 rounded-full bg-blue-600/20 text-blue-400 flex items-center justify-center mx-auto">
                     <Bot className="w-6 h-6" />
                   </div>
-                  <h3 className="font-semibold text-white text-base">Welcome to CivixAI Voice Assistant</h3>
+                  <h3 className="font-semibold text-white text-base">CivixAI Civic Assistant</h3>
                   <p className="text-xs text-slate-300 leading-relaxed max-w-sm mx-auto">
-                    Speak or type your requirement below. CivixAI evaluates statutory eligibility across 157 verified Central & Uttar Pradesh Government schemes.
+                    Explain your situation in Hindi, Hinglish, or English. CivixAI checks statutory rules across 157 verified Central & Uttar Pradesh Government schemes.
                   </p>
                   <div className="pt-2 flex flex-col gap-1.5 text-left text-xs">
                     <p className="text-slate-400 text-[11px] font-medium uppercase tracking-wider">Tap to test prompt:</p>
@@ -288,9 +246,21 @@ export default function Chatbot({ context }: { context?: any[] }) {
                     >
                       👵 62-year-old senior citizen in UP looking for pension & Ayushman card
                     </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        sendQuery(
+                          'Mujhe beti ke future ke liye post office ya sarkari bachat yojana bataiye.'
+                        )
+                      }
+                      className="p-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 text-left transition-all"
+                    >
+                      👧 Daughter welfare & small savings schemes (Sukanya Samriddhi & KSY)
+                    </button>
                   </div>
                 </div>
               )}
+
               <AnimatePresence>
                 {messages.map((message) => (
                   <motion.div
@@ -321,7 +291,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                         </div>
                       )}
 
-                      {/* Visual Document Checklist (UPCST Synopsis Page 5 & 7) */}
+                      {/* Visual Document Checklist */}
                       {message.documentChecklist && message.documentChecklist.length > 0 && (
                         <div className="mt-3 p-2.5 rounded-xl bg-blue-950/40 border border-blue-500/20 space-y-2">
                           <p className="text-[11px] font-semibold text-blue-200 flex items-center gap-1.5">
@@ -347,7 +317,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                         </div>
                       )}
 
-                      {/* Interactive Conversational Suggestion Chips (UPCST Synopsis Page 5) */}
+                      {/* Interactive Conversational Suggestion Chips */}
                       {message.suggestionChips && message.suggestionChips.length > 0 && (
                         <div className="mt-3 pt-2 border-t border-white/10 space-y-1.5">
                           <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider flex items-center gap-1">
@@ -369,12 +339,12 @@ export default function Chatbot({ context }: { context?: any[] }) {
                         </div>
                       )}
 
-                      {/* Evaluated Scheme Cards */}
+                      {/* Evaluated Scheme Cards (Prompt Section 5 & 8: Strict Evidence Grounding) */}
                       {message.evaluatedSchemes && message.evaluatedSchemes.length > 0 && (
                         <div className="mt-3 space-y-2.5 pt-2 border-t border-white/10">
                           <p className="text-xs font-semibold text-white flex items-center gap-1.5">
-                            <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-                            Verified Statutory Schemes ({message.evaluatedSchemes.length}):
+                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                            Verified Evidence-Based Recommendations ({message.evaluatedSchemes.length}):
                           </p>
 
                           {message.evaluatedSchemes.map((scheme) => (
@@ -387,28 +357,51 @@ export default function Chatbot({ context }: { context?: any[] }) {
                                   <h4 className="font-bold text-white text-xs sm:text-sm">{scheme.name}</h4>
                                   <p className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
                                     <Building2 className="w-2.5 h-2.5 text-slate-500" />
-                                    {scheme.ministry}
+                                    <span>{scheme.ministry} ({scheme.jurisdiction})</span>
                                   </p>
                                 </div>
                                 <Badge
                                   className={
-                                    scheme.status === 'ELIGIBLE'
+                                    scheme.status === 'MATCHES_KNOWN_RULES'
                                       ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30 shrink-0 text-[10px] px-1.5 py-0'
-                                      : scheme.status === 'NEEDS_INFO'
+                                      : scheme.status === 'POSSIBLE_MATCH'
                                       ? 'bg-amber-500/20 text-amber-300 border-amber-500/30 shrink-0 text-[10px] px-1.5 py-0'
-                                      : 'bg-red-500/20 text-red-300 border-red-500/30 shrink-0 text-[10px] px-1.5 py-0'
+                                      : 'bg-slate-500/20 text-slate-300 border-slate-500/30 shrink-0 text-[10px] px-1.5 py-0'
                                   }
                                 >
-                                  {scheme.status === 'ELIGIBLE' ? '✅ Statutorily Eligible' : scheme.status === 'NEEDS_INFO' ? '⚠️ Confirm Details' : '❌ Ineligible'}
+                                  {scheme.statusLabel || (scheme.status === 'MATCHES_KNOWN_RULES' ? '✅ Statutorily Eligible' : '⚠️ Possible Match')}
                                 </Badge>
                               </div>
 
+                              {/* Verified Benefit Summary */}
                               <div className="rounded bg-blue-950/30 border border-blue-900/30 px-2 py-1 text-[11px] text-blue-200">
-                                <strong>Benefit:</strong> {scheme.benefitAmount}
+                                <strong>Verified Benefit:</strong> {scheme.benefitAmount}
                               </div>
 
+                              {/* Financial Product Disclaimer (Loans vs Insurance vs Savings vs Grants) */}
+                              {scheme.financialDisclaimer && (
+                                <div className="rounded bg-amber-500/10 border border-amber-500/20 px-2 py-1 text-[10px] text-amber-200">
+                                  {scheme.financialDisclaimer}
+                                </div>
+                              )}
+
+                              {/* Why it matches */}
+                              {scheme.whyItMatches && scheme.whyItMatches.length > 0 && (
+                                <div className="space-y-0.5">
+                                  <span className="text-[10px] font-semibold text-blue-300 uppercase tracking-wider flex items-center gap-1">
+                                    <Info className="w-2.5 h-2.5 text-blue-400" />
+                                    Why this matches your situation:
+                                  </span>
+                                  <ul className="space-y-0.5 text-[11px] text-slate-300 list-disc list-inside">
+                                    {scheme.whyItMatches.map((why, i) => (
+                                      <li key={i}>{why}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+
                               {/* Matched Conditions */}
-                              {scheme.matchedConditions.length > 0 && (
+                              {scheme.matchedConditions && scheme.matchedConditions.length > 0 && (
                                 <div className="space-y-0.5">
                                   <span className="text-[10px] font-semibold text-emerald-400 uppercase tracking-wider">
                                     Matched Criteria:
@@ -425,7 +418,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                               )}
 
                               {/* Unknown Conditions */}
-                              {scheme.unknownConditions.length > 0 && (
+                              {scheme.unknownConditions && scheme.unknownConditions.length > 0 && (
                                 <div className="space-y-0.5">
                                   <span className="text-[10px] font-semibold text-amber-400 uppercase tracking-wider">
                                     Confirmation Needed:
@@ -442,7 +435,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                               )}
 
                               {/* Documents Required */}
-                              {scheme.documentsRequired.length > 0 && (
+                              {scheme.documentsRequired && scheme.documentsRequired.length > 0 && (
                                 <div className="pt-1 border-t border-white/5">
                                   <span className="text-[10px] text-slate-400 font-medium block mb-1">
                                     Required Documents:
@@ -461,7 +454,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                                 </div>
                               )}
 
-                              {/* Links */}
+                              {/* Official Links */}
                               <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
                                 <a
                                   href={scheme.applicationUrl}
@@ -469,7 +462,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                                   rel="noopener noreferrer"
                                   className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-400 hover:text-blue-300 transition-colors"
                                 >
-                                  <span>Apply on Official Portal</span>
+                                  <span>Official Portal</span>
                                   <ExternalLink className="w-2.5 h-2.5" />
                                 </a>
 
@@ -477,7 +470,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                                   href={`/programmes/${scheme.id}`}
                                   className="inline-flex items-center gap-0.5 text-[10px] text-slate-400 hover:text-white"
                                 >
-                                  <span>Details</span>
+                                  <span>Full Details</span>
                                   <ArrowRight className="w-2.5 h-2.5" />
                                 </Link>
                               </div>
@@ -493,7 +486,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                             href={message.redirectUrl}
                             className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 font-semibold"
                           >
-                            <span>View All Recommendations</span>
+                            <span>View All Recommendations in Directory</span>
                             <ArrowRight className="w-3 h-3" />
                           </Link>
                         </div>
@@ -506,31 +499,85 @@ export default function Chatbot({ context }: { context?: any[] }) {
                     )}
                   </motion.div>
                 ))}
+
                 {isLoading && (
                   <motion.div
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.3 }}
                     className="flex items-end gap-2 justify-start"
                   >
                     <Avatar className="h-8 w-8 shrink-0">
                       <AvatarFallback className="bg-blue-600 text-white"><Bot className="w-4 h-4" /></AvatarFallback>
                     </Avatar>
-                    <div className="rounded-xl px-4 py-2.5 bg-white/10 border border-white/10 text-slate-300 text-xs flex items-center gap-2">
+                    <div className="bg-white/10 border border-white/10 rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs text-slate-300">
                       <Loader2 className="h-4 w-4 animate-spin text-blue-400" />
-                      <span>Evaluating statutory eligibility across 157 schemes...</span>
+                      <span>Checking statutory rules across 157 schemes...</span>
                     </div>
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
           </ScrollArea>
+
+          {/* Bottom Composer & Voice Input Selector */}
           <div className="p-3 border-t border-white/10 bg-[#070712]">
+            {/* Input Mode Selector */}
+            <div className="flex items-center justify-between px-1 mb-1.5 text-[11px] text-slate-400">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveVoiceMode('wispr');
+                    textareaRef.current?.focus();
+                  }}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded transition-all ${
+                    activeVoiceMode === 'wispr'
+                      ? 'bg-blue-600/20 text-blue-300 border border-blue-500/30'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Smartphone className="w-3 h-3 text-blue-400" />
+                  <span>Wispr Flow Dictation</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveVoiceMode('type');
+                    textareaRef.current?.focus();
+                  }}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded transition-all ${
+                    activeVoiceMode === 'type'
+                      ? 'bg-white/10 text-white border border-white/20'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Keyboard className="w-3 h-3" />
+                  <span>Type</span>
+                </button>
+              </div>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsLiveVoiceOpen(true)}
+                className="h-5 px-1.5 text-[10px] text-blue-400 hover:text-blue-300 gap-1"
+              >
+                <Sparkles className="w-2.5 h-2.5" />
+                <span>Open Live Voice</span>
+              </Button>
+            </div>
+
             <form onSubmit={handleSubmit} className="flex flex-col gap-2">
               <label htmlFor="chatbot-voice-textarea" className="sr-only">
-                Type or speak via Wispr Flow
+                Type or use Wispr Flow
               </label>
               <div className="relative rounded-xl bg-white/5 border border-white/10 focus-within:border-blue-500/60 p-2">
                 <textarea
+                  ref={textareaRef}
                   id="chatbot-voice-textarea"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -540,36 +587,18 @@ export default function Chatbot({ context }: { context?: any[] }) {
                       handleSubmit();
                     }
                   }}
-                  placeholder="Type or speak via Wispr Flow / Mic..."
+                  placeholder={
+                    activeVoiceMode === 'wispr'
+                      ? 'Tap your Wispr Flow bubble to speak, or type here...'
+                      : 'Type your question in Hindi, Hinglish, or English...'
+                  }
                   rows={2}
-                  className="w-full resize-none bg-transparent text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none"
+                  className="w-full resize-none bg-transparent text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
                   autoComplete="off"
                 />
                 <div className="flex items-center justify-between pt-1 border-t border-white/5 text-[11px] text-slate-400">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={startListening}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
-                        isListening
-                          ? 'bg-red-500/20 text-red-400 border border-red-500/40 animate-pulse'
-                          : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10'
-                      }`}
-                      title="Direct In-Browser Voice Input"
-                    >
-                      {isListening ? (
-                        <>
-                          <MicOff className="w-3 h-3 text-red-400" />
-                          <span>Listening...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Mic className="w-3 h-3 text-blue-400" />
-                          <span>Speak</span>
-                        </>
-                      )}
-                    </button>
-                    {input.length > 0 && (
+                  <span>
+                    {input.length > 0 ? (
                       <button
                         type="button"
                         onClick={() => setInput('')}
@@ -577,8 +606,12 @@ export default function Chatbot({ context }: { context?: any[] }) {
                       >
                         <X className="w-3 h-3" /> Clear
                       </button>
+                    ) : activeVoiceMode === 'wispr' ? (
+                      '🎙️ Ready for Wispr Flow dictation'
+                    ) : (
+                      '⌨️ Standard keyboard input'
                     )}
-                  </div>
+                  </span>
                   <Button
                     type="submit"
                     size="sm"
@@ -594,6 +627,26 @@ export default function Chatbot({ context }: { context?: any[] }) {
           </div>
         </SheetContent>
       </Sheet>
+
+      {/* Synchronized Realtime Live Voice Modal */}
+      <CivixLiveVoiceModal
+        isOpen={isLiveVoiceOpen}
+        onClose={() => setIsLiveVoiceOpen(false)}
+        currentProfile={userProfile}
+        onProfileUpdate={(p) => setUserProfile((prev) => ({ ...prev, ...p }))}
+        conversationHistory={messages.map((m) => ({ role: m.role, text: m.text }))}
+        onNewMessage={(msg) => {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: Date.now() + Math.random(),
+              role: msg.role,
+              text: msg.text,
+              evaluatedSchemes: msg.evaluatedSchemes,
+            },
+          ]);
+        }}
+      />
     </>
   );
 }

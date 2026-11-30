@@ -12,3 +12,27 @@ CivixAI Conversational Assistant Progress Log
    * Query 'kheti ki sahayata chahiye': Evaluates 0 scheme cards, asks targeted landholding and district qualifying question with chips.
    * Query 'I am a small farmer with 2 acres of land in Uttar Pradesh...': Evaluates 5 top statutory schemes (PM-KISAN at top, UP Krishak Durghatna Kalyan Yojana, SMAM machinery grants, PMFBY crop insurance), document checklist (Aadhaar, Khasra-Khatauni, Passbook, Sowing certificate), and interactive follow-up chips.
    * All TypeScript checks pass with zero errors.
+
+[2026-11-30 08:50] PHASE 18: Real Wispr Flow Integration + CivixAI Live Voice + Evidence-Based Scheme Matching Completed:
+ - Removed deceptive WisprFloatingBubble.tsx that pretended browser SpeechRecognition was Wispr Flow.
+ - Truthfully implemented real external Wispr Flow dictation model: user focuses composer and uses installed Wispr Flow (Android bubble or desktop hotkey) to dictate; text is fully editable and reviewable before submission.
+ - Built separate, genuine CivixAI Live Voice experience (src/components/voice/CivixLiveVoiceModal.tsx) with:
+   * ChatGPT-style reactive voice orb driven by Web Audio API analyser.
+   * Active voice states: Listening, Understanding, Checking statutory rules, Speaking, Muted.
+   * Realtime Voice Activity Detection (VAD) and turn-taking.
+   * Instant barge-in interruption: user speaking immediately cancels assistant audio playback and transitions back to listening.
+   * Live scrollable transcript synchronized with main chat history.
+   * Clean permission error recovery and text fallback.
+ - Re-engineered Scheme Matching Engine (src/lib/civix-chat-service.ts) to adhere strictly to non-negotiable principles:
+   * 4 conceptual statuses: MATCHES_KNOWN_RULES, POSSIBLE_MATCH, CONDITION_NOT_MET, VERIFICATION_REQUIRED.
+   * Non-negotiable Principle #7: If citizen already receives a benefit (e.g. PM-KISAN), it is acknowledged and excluded from new recommendations, investigating other statutory schemes (PMFBY, KCC, KDKY, SMAM).
+   * Strict separation of financial products: loans (commercial repayment obligation), insurance (calamity assessment & premium terms), savings/investment (Sukanya Samriddhi vs grants), and DBT grants.
+   * Multi-turn structured profile memory preserving confirmed vs inferred fields and handling user corrections (e.g. "Bijnor nahi, Meerut hai").
+ - Comprehensive automated test suite (tests/phase18-civix-voice-engine.test.ts) passing 14/14 tests:
+   * Journey 1: Farmer from Bijnor (multi-turn follow-ups, existing PM-KISAN exclusion, PMFBY/KDKY recommendations).
+   * Journey 2: UP College student (Post-Matric scholarship & DigiShakti).
+   * Journey 3: Senior citizen age 62 (Vridhavastha pension & Ayushman PM-JAY).
+   * Journey 4: Small shopkeeper (PM SVANidhi & Mudra loans with commercial repayment disclaimer).
+   * Journey 5: Parent exploring daughter savings (Sukanya & Kanya Sumangala).
+   * Adversarial tests: Inactive scheme exclusion, statutory age boundary, location boundary, and profile correction.
+ - Production build ('npm run build') and typecheck ('tsc --noEmit') verified with exit code 0.
