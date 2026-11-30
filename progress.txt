@@ -1,15 +1,14 @@
-[2026-11-29T18:05:03Z] Phase 16: Live Staging Deployment Reconciliation & Public Edge Verification
-- Root cause diagnosed: Remote Cloudflare D1 was updated to 157 schemes in Phase 15, but Cloudflare Worker script `civix-ai-staging` was stale from Phase 12.
-- Worker code refined in `scripts/deploy_staging_worker.js`:
-  * Citizen-first Hindi copy ("सरकारी मदद ढूंढना अब आसान है")
-  * Wispr Flow Voice Discovery Guide (Floating bubble, natural speech in Hindi/Hinglish/English, transcription review/edit, keyboard fallback)
-  * Clean stats: 157 Active Verified Schemes (133 Central, 24 UP State), 157 Certified Rules Modules
-  * In-memory cache TTL set to 2s, anti-cache headers on all edge responses
-  * 0 technical jargon
-- Uploaded and deployed worker script to Cloudflare Workers via API:
-  * Deployment ID: 00eb8229dc5b443eb8ecfaa80b309ad0
-  * Status: success: true, active on https://civix-ai-staging.civix-ai.workers.dev
-- Verified d1_migrations table on remote D1 and locally in d1/civix_d1.db and data/civix.db.
-- Reconciled statement count discrepancy: 301 expanded UP statements + 3 PMFBY document statements = 304 total statements.
-- Executed `scripts/audit_live_endpoints.mjs` against public URL:
-  * 42 passed, 0 failed across GET /, GET /api/programmes/filters, GET /programmes, GET /api/programmes, and statutory scheme details (PM-KISAN, PMFBY, Kanya Sumangala ₹25k, Samuhik Vivah ₹1.01L, Shadi Anudan ₹20k).
+CivixAI Conversational Assistant Progress Log
+============================================
+[2026-11-30 08:21] Initialized UPCST Conversational Assistant Transformation plan.
+[2026-11-30 08:21] Identified root cause of premature scheme dump on 'HII' input.
+
+[2026-11-30 08:32] Root cause of 'Maaf kijiye abhi server se judne mein takleef ho rahi hai' diagnosed:
+ - Legacy Next.js Server Action 'getChatbotResponse' was invoking Genkit flows which attempted to reach external Gemini endpoints with invalid credentials, hanging and triggering the client error catch block.
+ - Solved by creating unified, robust statutory service 'src/lib/civix-chat-service.ts'.
+ - Both Route Handler '/api/chat' and Server Action 'getChatbotResponse' now execute the deterministic UPCST 4-stage conversational state machine.
+ - Verified via automated HTTP testing:
+   * Query 'HII': Evaluates 0 scheme cards, responds with digital village helper greeting, and surfaces 4 category suggestion chips.
+   * Query 'kheti ki sahayata chahiye': Evaluates 0 scheme cards, asks targeted landholding and district qualifying question with chips.
+   * Query 'I am a small farmer with 2 acres of land in Uttar Pradesh...': Evaluates 5 top statutory schemes (PM-KISAN at top, UP Krishak Durghatna Kalyan Yojana, SMAM machinery grants, PMFBY crop insurance), document checklist (Aadhaar, Khasra-Khatauni, Passbook, Sowing certificate), and interactive follow-up chips.
+   * All TypeScript checks pass with zero errors.

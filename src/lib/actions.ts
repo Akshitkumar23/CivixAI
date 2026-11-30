@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { generateSchemeDetails } from '@/ai/flows/generate-scheme-details';
-import { provideChatbotAssistance } from '@/ai/flows/provide-chatbot-assistance';
+import { handleCivixChatQuery } from '@/lib/civix-chat-service';
 import type { UserProfile, Scheme } from '@/lib/types';
 
 export async function findSchemes(profile: UserProfile) {
@@ -41,9 +41,9 @@ export async function getChatbotResponse(
   currentProfile?: Record<string, any>,
   conversationHistory?: Array<{ role: 'user' | 'bot'; text: string }>
 ) {
-  const result = await provideChatbotAssistance({
+  const result = await handleCivixChatQuery({
     query,
-    schemeDetails: context,
+    context,
     currentProfile,
     conversationHistory,
   });
@@ -54,5 +54,7 @@ export async function getChatbotResponse(
     updatedProfile: result.updatedProfile,
     missingInfo: result.missingInfo,
     evaluatedSchemes: result.evaluatedSchemes,
+    suggestionChips: result.suggestionChips,
+    documentChecklist: result.documentChecklist,
   };
 }
