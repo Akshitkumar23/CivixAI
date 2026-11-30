@@ -1,9 +1,9 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useRef } from 'react';
-import { Send, Sparkles, X, Mic, ArrowRight, Volume2, Square, Smartphone, Globe, Keyboard, HelpCircle } from 'lucide-react';
+import { ArrowRight, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+
 import { WisprFlowGuideModal } from './WisprFlowGuideModal';
 
 interface WisprFlowComposerProps {
@@ -14,43 +14,38 @@ interface WisprFlowComposerProps {
   autoFocus?: boolean;
   minRows?: number;
   showChips?: boolean;
-  compact?: boolean;
 }
 
 const SAMPLE_PROMPTS = [
   {
-    label: '🌾 Small Farmer Subsidies',
-    query: 'I am a small farmer with 2 acres of land in Uttar Pradesh. What agricultural subsidies, equipment grants, and crop insurance schemes can I apply for?',
+    label: '🌾 किसान (2 एकड़ जमीन)',
+    query: 'मैं उत्तर प्रदेश में 2 एकड़ जमीन वाला किसान हूँ, कौन सी सरकारी योजनाएं और सब्सिडी मिल सकती हैं?',
   },
   {
-    label: '🎓 Student Scholarships',
-    query: 'I am an undergraduate college student from Uttar Pradesh looking for pre-matric or post-matric government fee reimbursement scholarships.',
+    label: '🎓 छात्र (स्कॉलरशिप)',
+    query: 'मैं उत्तर प्रदेश का कॉलेज छात्र हूँ, मुझे फीस प्रतिपूर्ति और छात्रवृत्ति योजनाएं बताएं',
   },
   {
-    label: '👵 Senior Citizen Pension',
-    query: 'What are the eligibility criteria and monthly financial assistance under the Old Age / Vridhavastha Pension Yojana?',
+    label: '👵 वरिष्ठ नागरिक (पेंशन)',
+    query: 'उत्तर प्रदेश में 60 वर्ष से अधिक उम्र के वरिष्ठ नागरिकों के लिए वृद्धावस्था पेंशन योजना की पात्रता क्या है?',
   },
   {
-    label: '🏪 MSME & Business Loans',
-    query: 'I want to establish a small retail enterprise in UP. Are there subsidized or interest-free government loans like CM-YUVA available?',
+    label: '🏪 स्वरोजगार / दुकान लोन',
+    query: 'मैं उत्तर प्रदेश में छोटी दुकान या व्यापार शुरू करना चाहता हूँ, सरकारी लोन योजनाएं बताएं',
   },
 ];
 
-type VoiceMode = 'wispr_dictation' | 'type';
-
 export function WisprFlowComposer({
   id = 'civix-voice-composer',
-  placeholder = 'Speak or type your requirement... (e.g. "I am a small farmer with 2 acres of land in Uttar Pradesh looking for agricultural subsidies")',
+  placeholder = 'Wispr Flow से बोलें या यहाँ लिखें (उदा. मैं बिजनौर का किसान हूँ, 2 एकड़ जमीन है)...',
   onSubmit,
   className = '',
   autoFocus = false,
   minRows = 3,
   showChips = true,
-  compact = false,
 }: WisprFlowComposerProps) {
   const [text, setText] = useState('');
   const [isFocused, setIsFocused] = useState(false);
-  const [activeMode, setActiveMode] = useState<VoiceMode>('wispr_dictation');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleSubmit = (e?: React.FormEvent) => {
@@ -78,57 +73,16 @@ export function WisprFlowComposer({
 
   return (
     <div className={`w-full ${className}`}>
-      {/* Voice Mode Selector & Actions Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
-        <div className="flex items-center gap-1.5 text-xs">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveMode('wispr_dictation');
-              textareaRef.current?.focus();
-            }}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-all ${
-              activeMode === 'wispr_dictation'
-                ? 'bg-blue-600/20 text-blue-300 border border-blue-500/30'
-                : 'text-slate-400 hover:text-white bg-transparent'
-            }`}
-          >
-            <Smartphone className="w-3.5 h-3.5 text-blue-400" />
-            <span>Wispr Flow Dictation</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveMode('type');
-              textareaRef.current?.focus();
-            }}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-all ${
-              activeMode === 'type'
-                ? 'bg-white/10 text-white border border-white/20'
-                : 'text-slate-400 hover:text-white bg-transparent'
-            }`}
-          >
-            <Keyboard className="w-3.5 h-3.5" />
-            <span>Text Mode</span>
-          </button>
-
-          <WisprFlowGuideModal />
+      {/* Header Info */}
+      <div className="flex items-center justify-between mb-2 px-1">
+        <div className="flex items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-600/10 border border-blue-500/20 text-blue-300 font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span>Wispr Flow Ready</span>
+          </span>
         </div>
 
-        {/* Separate Realtime Live Voice Launch Action */}
-        <Button
-          type="button"
-          onClick={() => {
-            if (typeof window !== 'undefined') {
-              window.dispatchEvent(new CustomEvent('civix:open-live-voice'));
-            }
-          }}
-          className="h-7 px-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold rounded-lg shadow-sm gap-1.5"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-blue-200" />
-          <span>CivixAI Live Voice</span>
-        </Button>
+        <WisprFlowGuideModal />
       </div>
 
       {/* Main Composer Box */}
@@ -140,17 +94,6 @@ export function WisprFlowComposer({
               : 'border-white/10 hover:border-white/20'
           }`}
         >
-          {/* External Dictation Status Badge */}
-          {activeMode === 'wispr_dictation' && (
-            <div className="px-3 py-1.5 border-b border-white/5 flex items-center justify-between text-[11px] text-slate-400 bg-white/[0.02]">
-              <span className="flex items-center gap-1.5 text-blue-300">
-                <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping inline-block" />
-                <span>Ready for Wispr Flow dictation: Focus box & speak via Android bubble or desktop hotkey</span>
-              </span>
-              <span className="text-[10px] text-slate-500">Edit text before submitting</span>
-            </div>
-          )}
-
           <label htmlFor={id} className="sr-only">
             Describe your situation or civic query
           </label>
@@ -193,7 +136,7 @@ export function WisprFlowComposer({
                 disabled={!text.trim()}
                 className="h-8 sm:h-9 px-4 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 shadow-md disabled:opacity-40"
               >
-                <span>Search Schemes</span>
+                <span>योजनाएं खोजें</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Button>
             </div>
@@ -204,7 +147,6 @@ export function WisprFlowComposer({
       {/* Suggestion Chips */}
       {showChips && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs text-slate-400 font-medium">Popular topics to explore:</span>
           {SAMPLE_PROMPTS.map((prompt, idx) => (
             <button
               key={idx}

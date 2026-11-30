@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ReadAloudButton } from '@/components/voice/ReadAloudButton';
 import { WisprFlowGuideModal } from '@/components/voice/WisprFlowGuideModal';
-import { CivixLiveVoiceModal } from '@/components/voice/CivixLiveVoiceModal';
 import type { DetailedSchemeRecommendation } from '@/lib/civix-chat-service';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -118,7 +117,6 @@ const PERSONAS = [
 
 export default function Chatbot({ context }: { context?: any[] }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [isLiveVoiceOpen, setIsLiveVoiceOpen] = useState(false);
   const [wisprInstruction, setWisprInstruction] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -170,7 +168,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
     };
     const handleLiveVoiceEvent = () => {
       setIsOpen(true);
-      setIsLiveVoiceOpen(true);
+      setTimeout(() => textareaRef.current?.focus(), 100);
     };
     window.addEventListener('civix:open-voice-chat', handleVoiceEvent as EventListener);
     window.addEventListener('civix:open-live-voice', handleLiveVoiceEvent);
@@ -419,38 +417,22 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
   return (
     <>
-      {/* ── 1. PROMINENT FLOATING WISPR FLOW LAUNCHER (Bottom-Right, above Chat Icon) ── */}
-      <div className="fixed bottom-24 right-4 sm:right-6 z-50">
+      {/* ── PROMINENT FLOATING WISPR FLOW DISCOVERY LAUNCHER (Bottom-Right) ── */}
+      <div className="fixed bottom-6 right-4 sm:right-6 z-50">
         <Magnetic>
           <button
             type="button"
             onClick={handleWisprLauncherClick}
-            title="Dictate with Wispr Flow: Opens chat and focuses composer"
+            title="Wispr Flow: बोलकर सरकारी योजनाएं खोजें"
             aria-label="Open CivixAI chat to dictate with Wispr Flow"
-            className="group flex items-center gap-2 px-3.5 py-2 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-xs shadow-xl shadow-blue-500/25 border border-white/20 backdrop-blur-xl transition-all duration-200 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-black"
+            className="group flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-sm shadow-2xl shadow-blue-500/30 border border-white/20 backdrop-blur-xl transition-all duration-200 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-black"
           >
-            <div className="flex items-center justify-center w-5 h-5 rounded-full bg-white/20 group-hover:bg-white/30 transition-colors">
-              <Mic className="w-3 h-3 text-white" />
+            <div className="flex items-center justify-center w-7 h-7 rounded-full bg-white/20 group-hover:bg-white/30 transition-colors">
+              <Bot className="w-4 h-4 text-white" />
             </div>
             <span className="tracking-wide">Wispr Flow</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           </button>
-        </Magnetic>
-      </div>
-
-      {/* ── 2. FLOATING CHAT LAUNCHER (Bottom-Right) ── */}
-      <div className="fixed bottom-6 right-4 sm:right-6 z-50">
-        <Magnetic>
-          <Button
-            onClick={() => {
-              setIsOpen(true);
-              setWisprInstruction(null);
-            }}
-            className="h-14 w-14 rounded-full bg-blue-600 hover:bg-blue-500 text-white shadow-xl shadow-blue-600/30 flex items-center justify-center focus:ring-2 focus:ring-blue-400 transition-transform active:scale-95"
-            aria-label="Open CivixAI Chat"
-          >
-            <MessageCircle className="h-6 w-6" />
-          </Button>
         </Magnetic>
       </div>
 
@@ -1113,25 +1095,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
     </div>
   )}
 
-      {/* Synchronized Realtime Live Voice Modal */}
-      <CivixLiveVoiceModal
-        isOpen={isLiveVoiceOpen}
-        onClose={() => setIsLiveVoiceOpen(false)}
-        currentProfile={userProfile}
-        onProfileUpdate={(p) => setUserProfile((prev) => ({ ...prev, ...p }))}
-        conversationHistory={messages.map((m) => ({ role: m.role, text: m.text }))}
-        onNewMessage={(msg) => {
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: Date.now() + Math.random(),
-              role: msg.role,
-              text: msg.text,
-              evaluatedSchemes: msg.evaluatedSchemes,
-            },
-          ]);
-        }}
-      />
+      
     </>
   );
 }
