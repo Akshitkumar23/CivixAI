@@ -155,81 +155,16 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const [isLoading, setIsLoading] = useState(false);
   const [userProfile, setUserProfile] = useState<Record<string, any>>({});
   const [showMobileForm, setShowMobileForm] = useState(false);
-  const [isListening, setIsListening] = useState(false);
+  const [expandedSchemes, setExpandedSchemes] = useState<Record<string, boolean>>({});
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const recognitionRef = useRef<any>(null);
 
-  const toggleBrowserSpeech = () => {
-    if (isListening) {
-      if (recognitionRef.current) {
-        try {
-          recognitionRef.current.stop();
-        } catch (e) {}
-      }
-      setIsListening(false);
-      return;
-    }
-
-    const SpeechRecognition =
-      typeof window !== 'undefined'
-        ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-        : null;
-
-    if (!SpeechRecognition) {
-      setWisprInstruction(
-        'Direct browser mic not supported here. Focus composer & dictate with Wispr Flow or keyboard.'
-      );
-      return;
-    }
-
-    try {
-      const recognition = new SpeechRecognition();
-      recognition.continuous = false;
-      recognition.interimResults = true;
-      recognition.lang = 'hi-IN';
-
-      recognition.onstart = () => {
-        setIsListening(true);
-        setWisprInstruction('Listening... Bolna shuru kijiye (Hindi / Hinglish / English)');
-      };
-
-      recognition.onresult = (event: any) => {
-        let transcript = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
-        }
-        if (transcript) {
-          setInput(transcript);
-        }
-      };
-
-      recognition.onerror = (event: any) => {
-        console.warn('Speech recognition notice:', event.error);
-        setIsListening(false);
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-      };
-
-      recognitionRef.current = recognition;
-      recognition.start();
-    } catch (e) {
-      console.warn('Failed to start speech recognition:', e);
-      setIsListening(false);
-    }
+  const toggleScheme = (schemeId: string) => {
+    setExpandedSchemes((prev) => ({
+      ...prev,
+      [schemeId]: !prev[schemeId],
+    }));
   };
-
-  // Stop recognition when modal closes
-  useEffect(() => {
-    if (!isOpen && isListening && recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch (e) {}
-      setIsListening(false);
-    }
-  }, [isOpen, isListening]);
 
   // Auto-scroll to bottom of chat
   useEffect(() => {
@@ -426,7 +361,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
         label: 'कृषि भूमि (Landholding)',
         value: userProfile.landAcres ? `${userProfile.landAcres} एकड़ (~${userProfile.landSize} हे.)` : userProfile.landSize !== undefined ? `${userProfile.landSize} ${userProfile.landUnit || 'हेक्टेयर'}` : 'पुष्टि आवश्यक',
         isFilled: userProfile.landSize !== undefined,
-        badge: userProfile.landSize !== undefined ? '✓ Confirmed' : '⏳ PM-Kisan जरूरी',
+        badge: userProfile.landSize !== undefined ? '✓ Confirmed' : '⏳ बोलें (कितने एकड़)',
       },
       {
         id: 'landOwnership',
@@ -434,7 +369,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
         value: userProfile.landOwnership === 'self_owned' ? 'स्वयं के नाम (Self-owned)' :
                userProfile.landOwnership === 'tenant' ? 'बटाई / ठेका (Tenant)' : 'पुष्टि आवश्यक',
         isFilled: Boolean(userProfile.landOwnership),
-        badge: userProfile.landOwnership ? '✓ Confirmed' : '⏳ PM-Kisan जरूरी',
+        badge: userProfile.landOwnership ? '✓ Confirmed' : '⏳ बोलें (अपने नाम / बटाई)',
       },
       {
         id: 'crop',
@@ -445,7 +380,20 @@ export default function Chatbot({ context }: { context?: any[] }) {
           userProfile.crop === 'paddy' ? 'धान (Paddy)' : userProfile.crop
         ) : 'सामान्य फसलें',
         isFilled: Boolean(userProfile.crop),
-        badge: userProfile.crop ? '✓ Confirmed' : 'फसल बीमा हेतु',
+        badge: userProfile.crop ? '✓ Confirmed' : '⏳ बोलें (मुख्य फसल)',
+      },
+      {
+        id: 'existingBenefits',
+        label: 'पूर्व लाभ (PM-KISAN)',
+        value: userProfile.existingBenefits?.includes('PM-KISAN')
+          ? 'हाँ, प्राप्त हो रहा है'
+          : userProfile.hasPmKisan === false
+          ? 'नहीं मिल रहा (नया लाभ संभव)'
+          : 'पुष्टि आवश्यक',
+        isFilled: Boolean(userProfile.existingBenefits?.includes('PM-KISAN') || userProfile.hasPmKisan === false),
+        badge: (userProfile.existingBenefits?.includes('PM-KISAN') || userProfile.hasPmKisan === false)
+          ? '✓ Confirmed'
+          : '⏳ बोलें (हाँ / नहीं)',
       },
     ] : userProfile.occupation === 'student' ? [
       {
@@ -595,34 +543,11 @@ export default function Chatbot({ context }: { context?: any[] }) {
                 </button>
               )}
 
-              {/* Free Direct Mic Button (Zero API Key Needed) */}
-              <Button
-                type="button"
-                size="sm"
-                onClick={toggleBrowserSpeech}
-                className={`h-8 px-3 rounded-lg text-xs font-medium gap-1.5 shadow-sm transition-all ${
-                  isListening
-                    ? 'bg-rose-600 hover:bg-rose-500 text-white animate-pulse'
-                    : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30'
-                }`}
-                title="Free in-browser microphone dictation (Zero API key needed)"
-              >
-                <Mic className={`w-3.5 h-3.5 ${isListening ? 'text-white' : 'text-emerald-400'}`} />
-                <span>{isListening ? 'Listening...' : 'Direct Mic'}</span>
-              </Button>
-
-              {/* Optional OpenAI Realtime Live Voice button */}
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => setIsLiveVoiceOpen(true)}
-                variant="ghost"
-                className="h-8 px-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg text-xs font-medium gap-1"
-                title="OpenAI Realtime WebRTC Voice (Optional - Requires API Key)"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-                <span className="hidden md:inline">OpenAI Voice</span>
-              </Button>
+              {/* Wispr Flow Status Badge */}
+              <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-600/10 border border-blue-500/20 text-xs font-medium text-blue-300">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>Wispr Flow Ready</span>
+              </div>
 
               <WisprFlowGuideModal />
 
@@ -925,159 +850,169 @@ export default function Chatbot({ context }: { context?: any[] }) {
                         </div>
                       )}
 
-                      {/* Verified Evidence-Based Scheme Cards */}
+                      {/* Verified Evidence-Based Scheme Names (Click to reveal details) */}
                       {message.evaluatedSchemes && message.evaluatedSchemes.length > 0 && (
-                        <div className="mt-3 space-y-2.5 pt-2 border-t border-white/10">
-                          <p className="text-xs font-semibold text-white flex items-center gap-1.5">
-                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                            Verified Evidence Recommendations ({message.evaluatedSchemes.length}):
-                          </p>
+                        <div className="mt-3 space-y-2 pt-2 border-t border-white/10">
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-semibold text-white flex items-center gap-1.5">
+                              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                              <span>पात्र सरकारी योजनाएं ({message.evaluatedSchemes.length})</span>
+                            </p>
+                            <span className="text-[10px] text-slate-400">विस्तार देखने के लिए नाम पर क्लिक करें</span>
+                          </div>
 
-                          {message.evaluatedSchemes.map((scheme) => (
-                            <div
-                              key={scheme.id}
-                              className="rounded-xl bg-black/50 border border-white/10 p-2.5 space-y-2 text-xs transition-all hover:border-blue-500/30"
-                            >
-                              <div className="flex items-start justify-between gap-1.5">
-                                <div>
-                                  <h4 className="font-bold text-white text-xs sm:text-sm">{scheme.name}</h4>
-                                  <p className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
-                                    <Building2 className="w-2.5 h-2.5 text-slate-500" />
-                                    <span>
-                                      {scheme.ministry} ({scheme.jurisdiction})
-                                    </span>
-                                  </p>
-                                </div>
-                                <Badge
-                                  className={
-                                    scheme.status === 'MATCHES_KNOWN_RULES'
-                                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30 shrink-0 text-[10px] px-1.5 py-0'
-                                      : scheme.status === 'POSSIBLE_MATCH'
-                                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/30 shrink-0 text-[10px] px-1.5 py-0'
-                                      : 'bg-slate-500/20 text-slate-300 border-slate-500/30 shrink-0 text-[10px] px-1.5 py-0'
-                                  }
+                          <div className="space-y-1.5">
+                            {message.evaluatedSchemes.map((scheme) => {
+                              const isExpanded = Boolean(expandedSchemes[scheme.id]);
+                              return (
+                                <div
+                                  key={scheme.id}
+                                  className={`rounded-xl border transition-all duration-200 overflow-hidden ${
+                                    isExpanded
+                                      ? 'bg-black/60 border-blue-500/40 shadow-lg shadow-blue-500/10'
+                                      : 'bg-white/[0.04] border-white/10 hover:border-white/20 hover:bg-white/[0.07]'
+                                  }`}
                                 >
-                                  {scheme.statusLabel ||
-                                    (scheme.status === 'MATCHES_KNOWN_RULES'
-                                      ? '✅ Eligible'
-                                      : '⚠️ Possible Match')}
-                                </Badge>
-                              </div>
+                                  {/* Clickable Header: Scheme Name + Ministry + Badge + Expand Icon */}
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleScheme(scheme.id)}
+                                    className="w-full p-2.5 sm:p-3 text-left flex items-center justify-between gap-2.5 transition-colors focus:outline-none"
+                                  >
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-xs font-bold ${
+                                        scheme.status === 'MATCHES_KNOWN_RULES'
+                                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                          : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                                      }`}>
+                                        <Sparkles className="w-3.5 h-3.5" />
+                                      </div>
+                                      <div className="min-w-0">
+                                        <h4 className="font-semibold text-white text-xs sm:text-sm truncate">
+                                          {scheme.name}
+                                        </h4>
+                                        <p className="text-[10px] text-slate-400 truncate flex items-center gap-1 mt-0.5">
+                                          <Building2 className="w-2.5 h-2.5 text-slate-500" />
+                                          <span>{scheme.ministry} ({scheme.jurisdiction})</span>
+                                        </p>
+                                      </div>
+                                    </div>
 
-                              {/* Verified Benefit */}
-                              {scheme.benefitAmount && (
-                                <div className="rounded bg-blue-950/40 border border-blue-900/40 px-2 py-1 text-[11px] text-blue-200">
-                                  <strong>Verified Benefit:</strong> {scheme.benefitAmount}
-                                </div>
-                              )}
-
-                              {/* Financial Disclaimer */}
-                              {scheme.financialDisclaimer && (
-                                <div className="rounded bg-amber-500/10 border border-amber-500/20 px-2 py-1 text-[10px] text-amber-200">
-                                  {scheme.financialDisclaimer}
-                                </div>
-                              )}
-
-                              {/* Why it matches */}
-                              {scheme.whyItMatches && scheme.whyItMatches.length > 0 && (
-                                <div className="space-y-0.5">
-                                  <span className="text-[10px] font-semibold text-blue-300 uppercase tracking-wider flex items-center gap-1">
-                                    <Info className="w-2.5 h-2.5 text-blue-400" />
-                                    Why it matches:
-                                  </span>
-                                  <ul className="space-y-0.5 text-[11px] text-slate-300 list-disc list-inside">
-                                    {scheme.whyItMatches.map((why, i) => (
-                                      <li key={i}>{why}</li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              )}
-
-                              {/* Conditions Satisfied */}
-                              {scheme.matchedConditions && scheme.matchedConditions.length > 0 && (
-                                <div className="space-y-0.5">
-                                  <span className="text-[10px] font-semibold text-emerald-400 uppercase tracking-wider">
-                                    Conditions Satisfied:
-                                  </span>
-                                  <ul className="space-y-0.5 text-[11px] text-slate-300">
-                                    {scheme.matchedConditions.slice(0, 3).map((cond, i) => (
-                                      <li key={i} className="flex items-start gap-1">
-                                        <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0 mt-0.5" />
-                                        <span>{cond}</span>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              )}
-
-                              {/* Conditions Not Satisfied */}
-                              {scheme.unmetConditions && scheme.unmetConditions.length > 0 && (
-                                <div className="space-y-0.5">
-                                  <span className="text-[10px] font-semibold text-rose-400 uppercase tracking-wider">
-                                    Conditions Not Satisfied:
-                                  </span>
-                                  <ul className="space-y-0.5 text-[11px] text-slate-400">
-                                    {scheme.unmetConditions.map((cond, i) => (
-                                      <li key={i} className="flex items-start gap-1">
-                                        <X className="w-3 h-3 text-rose-400 shrink-0 mt-0.5" />
-                                        <span>{cond}</span>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              )}
-
-                              {/* Unknown/Missing Conditions */}
-                              {scheme.unknownConditions && scheme.unknownConditions.length > 0 && (
-                                <div className="space-y-0.5">
-                                  <span className="text-[10px] font-semibold text-amber-400 uppercase tracking-wider">
-                                    Unknown / Needs Confirmation:
-                                  </span>
-                                  <ul className="space-y-0.5 text-[11px] text-slate-400">
-                                    {scheme.unknownConditions.slice(0, 2).map((cond, i) => (
-                                      <li key={i} className="flex items-start gap-1">
-                                        <AlertCircle className="w-3 h-3 text-amber-400 shrink-0 mt-0.5" />
-                                        <span>{cond}</span>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              )}
-
-                              {/* Required Documents */}
-                              {scheme.documentsRequired && scheme.documentsRequired.length > 0 && (
-                                <div className="pt-1 border-t border-white/5">
-                                  <span className="text-[10px] text-slate-400 font-medium block mb-1">
-                                    Required Documents:
-                                  </span>
-                                  <div className="flex flex-wrap gap-1">
-                                    {scheme.documentsRequired.slice(0, 3).map((doc, i) => (
-                                      <span
-                                        key={i}
-                                        className="inline-flex items-center gap-1 text-[10px] bg-white/5 border border-white/10 px-1.5 py-0.5 rounded text-slate-300"
+                                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                                      <Badge
+                                        className={
+                                          scheme.status === 'MATCHES_KNOWN_RULES'
+                                            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-[10px] px-2 py-0.5'
+                                            : scheme.status === 'POSSIBLE_MATCH'
+                                            ? 'bg-amber-500/20 text-amber-300 border-amber-500/30 text-[10px] px-2 py-0.5'
+                                            : 'bg-slate-500/20 text-slate-300 border-slate-500/30 text-[10px] px-2 py-0.5'
+                                        }
                                       >
-                                        <FileText className="w-2.5 h-2.5 text-blue-400" />
-                                        {doc}
-                                      </span>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
+                                        {scheme.statusLabel ||
+                                          (scheme.status === 'MATCHES_KNOWN_RULES'
+                                            ? '✅ Eligible'
+                                            : '⚠️ Match')}
+                                      </Badge>
+                                      <div className="w-6 h-6 rounded-md bg-white/5 flex items-center justify-center text-slate-400">
+                                        {isExpanded ? (
+                                          <ChevronUp className="w-3.5 h-3.5 text-blue-400" />
+                                        ) : (
+                                          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                                        )}
+                                      </div>
+                                    </div>
+                                  </button>
 
-                              {/* Official Government Portal Link */}
-                              <div className="pt-1.5 border-t border-white/10 flex items-center justify-between">
-                                <a
-                                  href={scheme.applicationUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-[11px] text-blue-400 hover:text-blue-300 font-medium inline-flex items-center gap-1"
-                                >
-                                  <span>Official Portal</span>
-                                  <ExternalLink className="w-3 h-3" />
-                                </a>
-                              </div>
-                            </div>
-                          ))}
+                                  {/* Expanded Details (Shown on click) */}
+                                  {isExpanded && (
+                                    <div className="p-3 pt-1 border-t border-white/5 space-y-2.5 text-xs animate-in slide-in-from-top-1 duration-150">
+                                      {/* Verified Benefit */}
+                                      {scheme.benefitAmount && (
+                                        <div className="rounded-lg bg-blue-950/40 border border-blue-900/40 p-2 text-[11px] text-blue-200">
+                                          <strong className="text-blue-300 font-semibold block mb-0.5">Verified Benefit:</strong>
+                                          {scheme.benefitAmount}
+                                        </div>
+                                      )}
+
+                                      {/* Financial Disclaimer */}
+                                      {scheme.financialDisclaimer && (
+                                        <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-2 text-[10px] text-amber-200">
+                                          {scheme.financialDisclaimer}
+                                        </div>
+                                      )}
+
+                                      {/* Why it matches */}
+                                      {scheme.whyItMatches && scheme.whyItMatches.length > 0 && (
+                                        <div className="space-y-1">
+                                          <span className="text-[10px] font-semibold text-blue-300 uppercase tracking-wider flex items-center gap-1">
+                                            <Info className="w-2.5 h-2.5 text-blue-400" />
+                                            Why it matches:
+                                          </span>
+                                          <ul className="space-y-0.5 text-[11px] text-slate-300 list-disc list-inside">
+                                            {scheme.whyItMatches.map((why, i) => (
+                                              <li key={i}>{why}</li>
+                                            ))}
+                                          </ul>
+                                        </div>
+                                      )}
+
+                                      {/* Conditions Satisfied */}
+                                      {scheme.matchedConditions && scheme.matchedConditions.length > 0 && (
+                                        <div className="space-y-1">
+                                          <span className="text-[10px] font-semibold text-emerald-400 uppercase tracking-wider">
+                                            Conditions Satisfied:
+                                          </span>
+                                          <ul className="space-y-0.5 text-[11px] text-slate-300">
+                                            {scheme.matchedConditions.slice(0, 3).map((cond, i) => (
+                                              <li key={i} className="flex items-start gap-1">
+                                                <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0 mt-0.5" />
+                                                <span>{cond}</span>
+                                              </li>
+                                            ))}
+                                          </ul>
+                                        </div>
+                                      )}
+
+                                      {/* Required Documents */}
+                                      {scheme.documentsRequired && scheme.documentsRequired.length > 0 && (
+                                        <div className="pt-1.5 border-t border-white/5">
+                                          <span className="text-[10px] text-slate-400 font-semibold block mb-1">
+                                            Required Documents:
+                                          </span>
+                                          <div className="flex flex-wrap gap-1">
+                                            {scheme.documentsRequired.map((doc, i) => (
+                                              <span
+                                                key={i}
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/5 border border-white/5 text-[10px] text-slate-300"
+                                              >
+                                                <FileText className="w-2.5 h-2.5 text-blue-400" />
+                                                {doc}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        </div>
+                                      )}
+
+                                      {/* Official Government Portal Link */}
+                                      {scheme.applicationUrl && (
+                                        <div className="pt-2 border-t border-white/5">
+                                          <a
+                                            href={scheme.applicationUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs transition-colors"
+                                          >
+                                            <span>Apply on Official Portal</span>
+                                            <ExternalLink className="w-3 h-3" />
+                                          </a>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
                       )}
 
@@ -1183,39 +1118,22 @@ export default function Chatbot({ context }: { context?: any[] }) {
                         <X className="w-3 h-3" /> Clear
                       </button>
                     ) : (
-                      <span className="text-[10px] text-slate-500">
-                        🎙️ Dictate with Wispr Flow or Direct Mic
+                      <span className="text-[11px] text-blue-300/80 flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        <span>Wispr Flow Dictation: Shortcut ya Bubble se bolen</span>
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={toggleBrowserSpeech}
-                      variant="outline"
-                      className={`h-7 px-2.5 rounded-lg text-xs font-medium gap-1 border-white/10 transition-all ${
-                        isListening
-                          ? 'bg-rose-600 text-white border-rose-500 animate-pulse'
-                          : 'bg-white/5 hover:bg-white/10 text-slate-300'
-                      }`}
-                      title="Speak using free browser mic (Zero API key needed)"
-                    >
-                      <Mic className={`w-3 h-3 ${isListening ? 'text-white' : 'text-emerald-400'}`} />
-                      <span className="hidden sm:inline">{isListening ? 'Stop' : 'Speak'}</span>
-                    </Button>
-
-                    <Button
-                      type="submit"
-                      size="sm"
-                      disabled={!input.trim() || isLoading}
-                      className="h-7 px-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold gap-1 transition-all"
-                    >
-                      <span>Send</span>
-                      <Send className="w-3 h-3" />
-                    </Button>
-                  </div>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={!input.trim() || isLoading}
+                    className="h-7 px-3.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold gap-1.5 transition-all shadow-sm"
+                  >
+                    <span>Send</span>
+                    <Send className="w-3 h-3" />
+                  </Button>
                 </div>
               </div>
             </form>

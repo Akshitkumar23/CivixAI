@@ -373,8 +373,9 @@ export function extractAndMergeProfile(
       existingBenefits.push('PM-KISAN');
       addConfirmed('existingBenefits.PM-KISAN');
     }
-  } else if (lastBotAskedPmKisan && isNegative) {
+  } else if ((isPmKisanContext && isNegative) || (lastBotAskedPmKisan && isNegative)) {
     addConfirmed('existingBenefits.PM-KISAN_NO');
+    profile.hasPmKisan = false;
   }
 
   // Check other benefits
@@ -720,6 +721,8 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
       updatedProfile.crop !== undefined &&
       updatedProfile.landOwnership !== undefined &&
       !updatedProfile.existingBenefits?.includes('PM-KISAN') &&
+      !updatedProfile.confirmedFields?.includes('existingBenefits.PM-KISAN_NO') &&
+      updatedProfile.hasPmKisan !== false &&
       !history.some(m => m.text.includes('PM-KISAN') || m.text.includes('PM-किसान'))
     ) {
       const followUp = isEn
