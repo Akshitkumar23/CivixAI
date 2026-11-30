@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import React, { useState, useRef } from 'react';
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight, X, Mic } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 import { WisprFlowGuideModal } from './WisprFlowGuideModal';
@@ -46,10 +46,71 @@ export function WisprFlowComposer({
 }: WisprFlowComposerProps) {
   const [text, setText] = useState('');
   const [isFocused, setIsFocused] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const toggleListening = () => {
+    if (typeof window === 'undefined') return;
+
+    if (isListening) {
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch (e) {}
+      }
+      setIsListening(false);
+      return;
+    }
+
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      alert('ब्राउज़र में डायरेक्ट माइक उपलब्ध नहीं है। कृपया Google Chrome इस्तेमाल करें या Wispr Flow ऐप का उपयोग करें।');
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'hi-IN';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        setIsListening(true);
+      };
+
+      recognition.onresult = (event: any) => {
+        let currentTranscript = '';
+        for (let i = 0; i < event.results.length; i++) {
+          currentTranscript += event.results[i][0].transcript;
+        }
+        if (currentTranscript) {
+          setText(currentTranscript);
+        }
+      };
+
+      recognition.onerror = () => {
+        setIsListening(false);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (err) {
+      console.error('Error starting speech recognition:', err);
+      setIsListening(false);
+    }
+  };
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (isListening && recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch (e) {}
+      setIsListening(false);
+    }
     const trimmed = text.trim();
     if (!trimmed) return;
 
@@ -131,6 +192,20 @@ export function WisprFlowComposer({
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleListening}
+                className={`h-8 sm:h-9 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all shadow-sm ${
+                  isListening
+                    ? 'bg-red-600 hover:bg-red-500 text-white animate-pulse shadow-red-500/30'
+                    : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-500/20 hover:scale-105 active:scale-95'
+                }`}
+                title={isListening ? 'बोलना बंद करें' : 'माइक से बोलें (Click to Speak / Dictate)'}
+              >
+                <Mic className={`w-3.5 h-3.5 ${isListening ? 'animate-bounce text-white' : 'text-blue-100'}`} />
+                <span>{isListening ? 'सुन रहा हूँ...' : 'बोलें (Speak)'}</span>
+              </button>
+
               <Button
                 type="submit"
                 disabled={!text.trim()}

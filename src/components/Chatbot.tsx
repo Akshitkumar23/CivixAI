@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Bot, MessageCircle, Send, User, Loader2, Sparkles, X, CheckCircle2, ExternalLink, FileText, Building2, Mic, FolderCheck, ShieldCheck, Info, Smartphone, HelpCircle, RotateCcw, Check, ClipboardList, ChevronDown, ChevronUp, Layers } from 'lucide-react';
+import { Bot, Send, User, Loader2, Sparkles, X, CheckCircle2, ExternalLink, FileText, Building2, Mic, FolderCheck, ShieldCheck, Info, Smartphone, HelpCircle, RotateCcw, Check, ClipboardList, ChevronDown, ChevronUp, Layers } from 'lucide-react';
 import { getChatbotResponse } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -136,8 +136,67 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const [expandedSchemes, setExpandedSchemes] = useState<Record<string, boolean>>({});
   const [selectedCscSlip, setSelectedCscSlip] = useState<CscSlipData | null>(null);
   const [copiedSlip, setCopiedSlip] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
+  const sendQueryRef = useRef<(query: string) => Promise<void>>(async () => {});
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const toggleListening = () => {
+    if (typeof window === 'undefined') return;
+
+    if (isListening) {
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch (e) {}
+      }
+      setIsListening(false);
+      return;
+    }
+
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      alert('ब्राउज़र में डायरेक्ट माइक उपलब्ध नहीं है। कृपया Google Chrome इस्तेमाल करें या Wispr Flow ऐप का उपयोग करें।');
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'hi-IN';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        setIsListening(true);
+      };
+
+      recognition.onresult = (event: any) => {
+        let currentTranscript = '';
+        for (let i = 0; i < event.results.length; i++) {
+          currentTranscript += event.results[i][0].transcript;
+        }
+        if (currentTranscript) {
+          setInput(currentTranscript);
+        }
+      };
+
+      recognition.onerror = (event: any) => {
+        console.warn('Speech recognition notice:', event.error);
+        setIsListening(false);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (err) {
+      console.error('Error starting speech recognition:', err);
+      setIsListening(false);
+    }
+  };
 
   const toggleScheme = (schemeId: string) => {
     setExpandedSchemes((prev) => ({
@@ -175,7 +234,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
       const customEvent = e as CustomEvent<{ query: string }>;
       if (customEvent.detail?.query) {
         setIsOpen(true);
-        sendQuery(customEvent.detail.query);
+        void sendQueryRef.current(customEvent.detail.query);
       }
     };
     const handleLiveVoiceEvent = () => {
@@ -187,6 +246,17 @@ export default function Chatbot({ context }: { context?: any[] }) {
     return () => {
       window.removeEventListener('civix:open-voice-chat', handleVoiceEvent as EventListener);
       window.removeEventListener('civix:open-live-voice', handleLiveVoiceEvent);
+    };
+  }, []);
+
+  // Release the microphone if the component unmounts mid-dictation
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // recognition already stopped
+      }
     };
   }, []);
 
@@ -214,6 +284,16 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
       if (res.ok) {
         botResponse = await res.json();
+      } else if (res.status === 429) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: Date.now() + 1,
+            role: 'bot',
+            text: 'थोड़ा इंतज़ार करें — बहुत ज़्यादा अनुरोध हो गए हैं। एक मिनट बाद फिर भेजें।',
+          },
+        ]);
+        return;
       } else {
         const contextStr = context ? JSON.stringify(context) : '[]';
         const history = messages.map((m) => ({ role: m.role, text: m.text }));
@@ -259,6 +339,10 @@ export default function Chatbot({ context }: { context?: any[] }) {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    sendQueryRef.current = sendQuery;
+  });
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -1175,7 +1259,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                       handleSubmit();
                     }
                   }}
-                  placeholder="Type or use Wispr Flow bubble to dictate..."
+                  placeholder="यहाँ बोलें (🎙️ बोलें दबाकर) या Wispr Flow शॉर्टकट/बबल से बोलें..."
                   rows={2}
                   className="w-full resize-none bg-transparent text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
                   autoComplete="off"
@@ -1199,15 +1283,32 @@ export default function Chatbot({ context }: { context?: any[] }) {
                     )}
                   </div>
 
-                  <Button
-                    type="submit"
-                    size="sm"
-                    disabled={!input.trim() || isLoading}
-                    className="h-7 px-3.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold gap-1.5 transition-all shadow-sm"
-                  >
-                    <span>Send</span>
-                    <Send className="w-3 h-3" />
-                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    {/* Direct Speak / Dictate Button */}
+                    <button
+                      type="button"
+                      onClick={toggleListening}
+                      className={`h-7 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm ${
+                        isListening
+                          ? 'bg-red-600 hover:bg-red-500 text-white animate-pulse shadow-red-500/30'
+                          : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-500/20 hover:scale-105 active:scale-95'
+                      }`}
+                      title={isListening ? 'बोलना बंद करें (Stop Listening)' : 'माइक से बोलें (Click to Speak / Dictate)'}
+                    >
+                      <Mic className={`w-3.5 h-3.5 ${isListening ? 'animate-bounce text-white' : 'text-blue-100'}`} />
+                      <span>{isListening ? 'सुन रहा हूँ... बोलिए' : 'बोलें (Speak)'}</span>
+                    </button>
+
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={!input.trim() || isLoading}
+                      className="h-7 px-3.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold gap-1.5 transition-all shadow-sm"
+                    >
+                      <span>Send</span>
+                      <Send className="w-3 h-3" />
+                    </Button>
+                  </div>
                 </div>
               </div>
             </form>
