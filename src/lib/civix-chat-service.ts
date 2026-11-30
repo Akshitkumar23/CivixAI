@@ -1,4 +1,4 @@
-import { evaluateSchemeStatutory, normalizeState, SchemeEvaluationResult } from '@/lib/eligibility-engine';
+import { evaluateSchemeStatutory, SchemeEvaluationResult } from '@/lib/eligibility-engine';
 import schemesData from '@/lib/schemes.json';
 
 export type SchemeEvidenceStatus =
@@ -1066,7 +1066,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
           `2. 🏛️ **UP Mukhyamantri Krishak Durghatna Kalyan Yojana**: Up to ₹5 Lakh accidental social security cover for farmer families in UP.\n` +
           `3. 🚜 **Krishi Yantra Subsidy (SMAM)**: 40%–50% grant on farm equipment (rotavators, seed drills, cultivators).\n` +
           `4. 💳 **Kisan Credit Card (KCC)**: Concessional crop loans up to ₹3 Lakh at an effective 4% interest rate (Loan facility).\n\n` +
-          `Review the verified cards below for statutory criteria, required documents, and official portal links.`;
+          `Click on any scheme name below to view full benefits, required documents, and official application links:`;
 
         suggestionChips = [
           'Tell me about PMFBY crop insurance',
@@ -1085,7 +1085,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
           `   • **UP Mukhyamantri Krishak Durghatna Kalyan Yojana**: Up to ₹5 Lakh accidental social security cover for farmer families in UP.\n\n` +
           `3. 💳 **Institutional Concessional Credit**:\n` +
           `   • **Kisan Credit Card (KCC)**: Short-term crop loans up to ₹3 Lakh at an effective 4% interest rate (Loan facility).\n\n` +
-          `Review the verified cards below for statutory criteria, required documents, and official portal links.`;
+          `Click on any scheme name below to view full benefits, required documents, and official application links:`;
 
         suggestionChips = [
           'Yes, I receive PM-KISAN',
@@ -1103,7 +1103,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
           `2. 🏛️ **उ.प्र. मुख्यमंत्री कृषक दुर्घटना कल्याण योजना**: किसान परिवार को ₹5 लाख तक की दुर्घटना सामाजिक सुरक्षा।\n` +
           `3. 🚜 **कृषि यंत्रीकरण (SMAM) अनुदान**: रोटावेटर, कल्टीवेटर व बुवाई यंत्रों पर 40% से 50% तक सरकारी सब्सिडी।\n` +
           `4. 💳 **किसान क्रेडिट कार्ड (KCC)**: 4% रियायती ब्याज पर ₹3 लाख तक का फसली ऋण (बैंक ऋण सुविधा)।\n\n` +
-          `नीचे दिए गए कार्ड्स में अपनी पात्रता, जरूरी दस्तावेज और आधिकारिक पोर्टल के लिंक देखें।`;
+          `नीचे दी गई योजनाओं के नाम पर क्लिक करके पात्रता, लाभ व आवेदन लिंक देखें:`;
 
         suggestionChips = [
           'फसल बीमा (PMFBY) की जानकारी',
@@ -1122,7 +1122,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
           `   • **उ.प्र. मुख्यमंत्री कृषक दुर्घटना कल्याण योजना**: किसान परिवार को ₹5 लाख तक सामाजिक सुरक्षा।\n\n` +
           `3. 💳 **सस्ता कृषि ऋण (Credit)**:\n` +
           `   • **किसान क्रेडिट कार्ड (KCC)**: 4% की रियायती ब्याज दर पर ₹3 लाख तक का फसली ऋण (ऋण सुविधा)।\n\n` +
-          `नीचे दिए गए कार्ड्स में अपनी पात्रता, जरूरी दस्तावेज और आधिकारिक पोर्टल के लिंक देखें।`;
+          `नीचे दी गई योजनाओं के नाम पर क्लिक करके पात्रता, लाभ व आवेदन लिंक देखें:`;
 
         suggestionChips = [
           'हां, मुझे PM-किसान मिलता है',
@@ -1182,7 +1182,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         `1. 👵 **UP Vridhavastha Pension (Old Age Pension)**: ₹1,000 per month (₹3,000 per quarter) transferred directly to citizens aged 60+ living below poverty line.\n` +
         `2. 🏥 **Ayushman Bharat Pradhan Mantri Jan Arogya Yojana (PM-JAY)**: Up to ₹5 Lakh per year free hospital treatment per family.\n` +
         `3. 🛡️ **PM Vaya Vandana Yojana / Senior Savings**: Guaranteed retirement interest support.\n\n` +
-        `Review the verified scheme cards below for statutory criteria and nearest Jan Seva Kendra links.`;
+        `Click on any scheme name below for eligibility criteria, required documents, and official links.`;
 
       suggestionChips = [
         'Old Age Pension ₹1,000 application process',
@@ -1196,7 +1196,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         `1. 👵 **उ.प्र. वृद्धावस्था पेंशन योजना**: 60 वर्ष या उससे अधिक आयु के बीपीएल नागरिकों को ₹1,000 प्रतिमाह (प्रत्येक तिमाही ₹3,000) सीधे बैंक खाते में।\n` +
         `2. 🏥 **आयुष्मान भारत (PM-JAY)**: परिवार को हर साल ₹5 लाख तक का सरकारी व निजी अस्पतालों में कैशलेस इलाज।\n` +
         `3. 🛡️ **राष्ट्रीय पारिवारिक लाभ योजना**: परिवार के मुख्य कमाऊ मुखिया की मृत्यु पर ₹30,000 की एकमुश्त सहायता।\n\n` +
-        `नीचे दिए गए कार्ड्स में जरूरी दस्तावेज और आवेदन प्रक्रिया देखें।`;
+        `नीचे दी गई योजनाओं के नाम पर क्लिक करके पात्रता, जरूरी दस्तावेज और आवेदन प्रक्रिया देखें।`;
 
       suggestionChips = [
         'वृद्धावस्था पेंशन ₹1,000 का फॉर्म कैसे भरें?',
@@ -1218,7 +1218,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         `• 💰 **Sukanya Samriddhi Yojana (SSY)**: Government-backed small savings scheme in Post Office / Commercial Banks for girl children up to 10 years of age. Offers highest government interest rate (8.2%) with complete tax exemption (EEE).\n` +
         `  *Note: This is a long-term investment vehicle to build funds for higher education & marriage, not a direct cash handout.*\n` +
         `• 🏛️ **UP Mukhya Mantri Kanya Sumangala Yojana (KSY)**: ₹25,000 phased conditional cash grant released across 6 milestones (birth, vaccination, class 1, 6, 9 admissions, and graduation) for families with income under ₹3 Lakh.\n\n` +
-        `Review the scheme cards below for eligibility criteria, interest rates, and post office links.`;
+        `Click on any scheme name below for eligibility criteria, interest rates, and post office links.`;
 
       suggestionChips = [
         'How to open Sukanya Samriddhi account?',

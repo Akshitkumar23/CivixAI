@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, PlayCircle, ShieldCheck } from 'lucide-react';
-import Magnetic from '../Magnetic';
+import { ArrowRight } from 'lucide-react';
+
 import { WisprFlowComposer } from '@/components/voice/WisprFlowComposer';
 
 export function HeroSection() {
@@ -35,7 +35,7 @@ export function HeroSection() {
             </h1>
 
             <p className="max-w-xl mx-auto lg:mx-0 text-base sm:text-lg text-slate-300 leading-relaxed">
-              Describe your situation, occupation, or family needs by voice or text. CivixAI checks your statutory eligibility and guides your next steps.
+              Describe your situation, occupation, or family needs by voice or text. CivixAI checks your eligibility and guides your next steps.
             </p>
 
             {/* Voice & Text Discovery Composer */}

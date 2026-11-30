@@ -1,32 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import {
-  Bot,
-  MessageCircle,
-  Send,
-  User,
-  Loader2,
-  Sparkles,
-  X,
-  CheckCircle2,
-  AlertCircle,
-  ExternalLink,
-  FileText,
-  Building2,
-  Mic,
-  FolderCheck,
-  ShieldCheck,
-  Info,
-  Smartphone,
-  HelpCircle,
-  RotateCcw,
-  Check,
-  ClipboardList,
-  ChevronDown,
-  ChevronUp,
-  Layers,
-} from 'lucide-react';
+import { Bot, MessageCircle, Send, User, Loader2, Sparkles, X, CheckCircle2, ExternalLink, FileText, Building2, Mic, FolderCheck, ShieldCheck, Info, Smartphone, HelpCircle, RotateCcw, Check, ClipboardList, ChevronDown, ChevronUp, Layers } from 'lucide-react';
 import { getChatbotResponse } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -34,12 +9,7 @@ import { ReadAloudButton } from '@/components/voice/ReadAloudButton';
 import { WisprFlowGuideModal } from '@/components/voice/WisprFlowGuideModal';
 import { CivixLiveVoiceModal } from '@/components/voice/CivixLiveVoiceModal';
 import type { DetailedSchemeRecommendation } from '@/lib/civix-chat-service';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
+
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -504,11 +474,11 @@ export default function Chatbot({ context }: { context?: any[] }) {
                     CivixAI Voice & Scheme Discovery
                   </h2>
                   <Badge className="hidden sm:inline-flex bg-emerald-500/15 text-emerald-300 border-emerald-500/30 text-[10px] px-2 py-0">
-                    Live Form Grounding
+                    सत्यापित पात्रता (Verified Eligibility)
                   </Badge>
                 </div>
                 <p className="text-[11px] text-slate-400 leading-tight">
-                  Official Welfare Schemes & Statutory Eligibility Engine
+                  आधिकारिक सरकारी योजनाएं एवं पात्रता खोज
                 </p>
               </div>
             </div>
@@ -572,14 +542,14 @@ export default function Chatbot({ context }: { context?: any[] }) {
                 <div className="flex items-center justify-between">
                   <h3 className="font-bold text-white text-sm flex items-center gap-2">
                     <ClipboardList className="w-4 h-4 text-blue-400" />
-                    <span>Eligibility Form Reference</span>
+                    <span>पात्रता फॉर्म रेफरेंस (Eligibility Form)</span>
                   </h3>
                   <Badge className="bg-blue-600/20 text-blue-300 border-blue-500/30 text-[10px]">
                     {progressPercent}% Complete
                   </Badge>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Form fields update dynamically as you dictate with Wispr Flow.
+                  Wispr Flow से बोलें — आपके विवरण लाइव दर्ज होते जाएंगे।
                 </p>
 
                 {/* Progress Bar */}
@@ -681,10 +651,10 @@ export default function Chatbot({ context }: { context?: any[] }) {
               <div className="mt-auto p-3 rounded-xl bg-blue-950/30 border border-blue-500/20 text-xs text-blue-200">
                 <p className="font-semibold text-blue-300 flex items-center gap-1 mb-1">
                   <Info className="w-3.5 h-3.5" />
-                  <span>How Wispr Flow Works</span>
+                  <span>Wispr Flow का उपयोग कैसे करें</span>
                 </p>
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Focus the composer and dictate with Wispr Flow. CivixAI checks your details against real eligibility criteria and returns genuine schemes.
+                  चैट कंपोजर पर टैप करें और Wispr Flow शॉर्टकट या फ्लोटिंग बबल से बोलें। आपके विवरण लाइव दर्ज होंगे।
                 </p>
               </div>
             </aside>
@@ -697,7 +667,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                   <div className="flex items-center justify-between text-xs pb-1 border-b border-white/5">
                     <span className="font-bold text-white flex items-center gap-1.5">
                       <ClipboardList className="w-3.5 h-3.5 text-blue-400" />
-                      <span>Live Eligibility Form ({filledCount}/{totalCount} Filled)</span>
+                      <span>पात्रता फॉर्म ({filledCount}/{totalCount} पूर्ण)</span>
                     </span>
                     <button
                       type="button"
@@ -730,10 +700,10 @@ export default function Chatbot({ context }: { context?: any[] }) {
                     </div>
                     <div>
                       <h3 className="font-semibold text-white text-sm sm:text-base">
-                        Step 1: Pehle Batayein Aap Kaun Hain?
+                        पहले चुनें: आप किस वर्ग से हैं?
                       </h3>
                       <p className="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed mt-0.5">
-                        Apna varg chunein, fir <strong>Wispr Flow</strong> se apni zaroorat bolein. Hum verified schemes se cross-check karenge.
+                        अपना वर्ग चुनें, फिर <strong>Wispr Flow</strong> से बोलकर अपनी ज़रूरत बताएं।
                       </p>
                     </div>
                   </div>

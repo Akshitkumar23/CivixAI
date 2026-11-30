@@ -3,12 +3,12 @@ import { CheckCircle, FileText, BarChart, User, ShieldCheck, ExternalLink } from
 import { ScrollWrapper } from '@/components/animations/ScrollWrapper';
 
 const steps = [
-  { icon: <User />, phase: 'Discover', title: 'Adaptive Profile Discovery', text: 'Answer a few high-impact questions. Irrelevant questions are automatically omitted using next-best-question logic.' },
-  { icon: <ShieldCheck />, phase: 'Verify', title: 'Deterministic Statutory Rules', text: 'Official Gazette rules evaluate your exact eligibility (ELIGIBLE, NEEDS_INFO, NEEDS_VERIFICATION). No LLM guesses.' },
-  { icon: <FileText />, phase: 'Explain', title: 'Grounded Evidence Citations', text: 'Inspect exact reason codes backed by verifiable .gov.in official Gazette and ministry sources.' },
-  { icon: <BarChart />, phase: 'Compare', title: 'Domain-Aware Comparison', text: 'Compare welfare subsidies, government loans, and credit terms side-by-side with transparent scoring.' },
-  { icon: <CheckCircle />, phase: 'Prepare', title: 'Document Readiness (0–100%)', text: 'Track your preparation progress with clear document checklists and safe offline autofill assistance.' },
-  { icon: <ExternalLink />, phase: 'Apply', title: 'Safe Official Portal Redirection', text: 'Apply directly through verified .gov.in department portals with zero third-party submission risks.' },
+  { icon: <User />, phase: 'Discover', title: 'Easy Citizen Profiling', text: 'Answer a few simple questions or speak your situation naturally to find matching schemes.' },
+  { icon: <ShieldCheck />, phase: 'Verify', title: 'Official Welfare Rules', text: 'Eligibility is evaluated against verified Central and State government department criteria with 100% accuracy.' },
+  { icon: <FileText />, phase: 'Explain', title: 'Clear Transparent Reasons', text: 'See exactly why you qualify for each scheme, with transparent conditions and benefits.' },
+  { icon: <BarChart />, phase: 'Compare', title: 'Compare Benefits', text: 'Compare welfare subsidies, grants, and loan terms side-by-side to choose the best option.' },
+  { icon: <CheckCircle />, phase: 'Prepare', title: 'Document Readiness', text: 'Know which documents (Aadhaar, income certificate, land records) you need before applying.' },
+  { icon: <ExternalLink />, phase: 'Apply', title: 'Apply on Official Portals', text: 'Apply directly through verified .gov.in department portals with zero middlemen.' },
 ];
 
 export function HowItWorksSection() {
@@ -18,13 +18,13 @@ export function HowItWorksSection() {
         <ScrollWrapper>
           <div className="text-center max-w-3xl mx-auto mb-20 gsap-animate">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-semibold backdrop-blur-md mb-4">
-              End-to-End Citizen Decision Lifecycle
+              Citizen Decision Lifecycle
             </div>
             <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white drop-shadow-md">
               How CivixAI Works
             </h2>
             <p className="mt-4 text-base sm:text-lg text-slate-300 font-medium tracking-wide drop-shadow-sm">
-              From discovering hidden government benefits to statutory verification, evidence explanation, and safe application.
+              Discover eligible government schemes, verify requirements, and apply safely on official portals.
             </p>
           </div>
         </ScrollWrapper>
