@@ -5,7 +5,6 @@ import { Send, Sparkles, X, Mic, ArrowRight, Volume2, Square, Smartphone, Globe,
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { WisprFlowGuideModal } from './WisprFlowGuideModal';
-import { CivixLiveVoiceModal } from './CivixLiveVoiceModal';
 
 interface WisprFlowComposerProps {
   id?: string;
@@ -52,7 +51,6 @@ export function WisprFlowComposer({
   const [text, setText] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [activeMode, setActiveMode] = useState<VoiceMode>('wispr_dictation');
-  const [isLiveVoiceOpen, setIsLiveVoiceOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleSubmit = (e?: React.FormEvent) => {
@@ -121,7 +119,11 @@ export function WisprFlowComposer({
         {/* Separate Realtime Live Voice Launch Action */}
         <Button
           type="button"
-          onClick={() => setIsLiveVoiceOpen(true)}
+          onClick={() => {
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('civix:open-live-voice'));
+            }
+          }}
           className="h-7 px-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold rounded-lg shadow-sm gap-1.5"
         >
           <Sparkles className="w-3.5 h-3.5 text-blue-200" />
@@ -215,17 +217,6 @@ export function WisprFlowComposer({
           ))}
         </div>
       )}
-
-      {/* Live Voice Modal */}
-      <CivixLiveVoiceModal
-        isOpen={isLiveVoiceOpen}
-        onClose={() => setIsLiveVoiceOpen(false)}
-        onNewMessage={(msg) => {
-          if (msg.role === 'user') {
-            setText(msg.text);
-          }
-        }}
-      />
     </div>
   );
 }

@@ -21,29 +21,25 @@ import {
   Radio,
   Keyboard,
   KeyRound,
-  RefreshCw,
+  RotateCcw,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { handleCivixChatQuery, DetailedSchemeRecommendation } from '@/lib/civix-chat-service';
 
+/**
+ * Exact, honest UI states as mandated by specification:
+ * idle | requesting_permission | connecting | listening | processing | speaking | error
+ */
 export type LiveVoiceState =
   | 'idle'
+  | 'requesting_permission'
   | 'connecting'
-  | 'reconnecting'
   | 'listening'
-  | 'understanding'
-  | 'checking_schemes'
+  | 'processing'
   | 'speaking'
-  | 'muted'
-  | 'permission_required'
-  | 'unavailable'
   | 'error';
 
-export type ConnectionMode =
-  | 'connecting'
-  | 'realtime_webrtc'
-  | 'browser_voice_fallback'
-  | 'unavailable';
+export type VoiceMode = 'realtime_webrtc' | 'browser_speech_fallback';
 
 interface CivixLiveVoiceModalProps {
   isOpen: boolean;
@@ -63,10 +59,9 @@ export function CivixLiveVoiceModal({
   onNewMessage,
 }: CivixLiveVoiceModalProps) {
   const [state, setState] = useState<LiveVoiceState>('idle');
-  const [connectionMode, setConnectionMode] = useState<ConnectionMode>('connecting');
-  const [isRealtimeConnected, setIsRealtimeConnected] = useState(false);
+  const [voiceMode, setVoiceMode] = useState<VoiceMode | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [setupGuideMessage, setSetupGuideMessage] = useState<string | null>(null);
+  const [isCredentialMissing, setIsCredentialMissing] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [interimTranscript, setInterimTranscript] = useState('');
   const [assistantSpokenText, setAssistantSpokenText] = useState('');
@@ -85,19 +80,19 @@ export function CivixLiveVoiceModal({
   const analyserRef = useRef<AnalyserNode | null>(null);
   const animFrameRef = useRef<number | null>(null);
 
-  // Speech Recognition & Synthesis Fallback References
+  // Speech Recognition & Local Synthesis References
   const recognitionRef = useRef<any>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isSpeakingRef = useRef<boolean>(false);
   const profileRef = useRef<Record<string, any>>(currentProfile);
 
-  // Update profile ref
+  // Sync profile ref
   useEffect(() => {
     profileRef.current = currentProfile;
   }, [currentProfile]);
 
-  // Keep local history in sync
+  // Sync conversation history
   useEffect(() => {
     if (conversationHistory.length > 0 && localHistory.length === 0) {
       setLocalHistory(conversationHistory);
@@ -112,7 +107,6 @@ export function CivixLiveVoiceModal({
     if (remoteAudioRef.current) {
       remoteAudioRef.current.pause();
     }
-    // If connected to Realtime via data channel, signal cancellation
     if (dataChannelRef.current && dataChannelRef.current.readyState === 'open') {
       try {
         dataChannelRef.current.send(JSON.stringify({ type: 'response.cancel' }));
@@ -149,7 +143,7 @@ export function CivixLiveVoiceModal({
         const normalized = Math.min(100, Math.round((avg / 128) * 100));
         setAudioLevel(normalized);
 
-        // ── BARGE-IN INTERRUPTION ──
+        // Barge-in: if assistant is speaking and user voice level crosses threshold
         if (isSpeakingRef.current && normalized > 18) {
           stopAssistantSpeech();
           setState('listening');
@@ -165,7 +159,7 @@ export function CivixLiveVoiceModal({
     }
   }, [stopAssistantSpeech]);
 
-  // Teardown Visualizer & Media Streams
+  // Comprehensive Resource Teardown
   const teardownAudio = useCallback(() => {
     if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     if (mediaStreamRef.current) {
@@ -186,15 +180,21 @@ export function CivixLiveVoiceModal({
       } catch (e) {}
       audioContextRef.current = null;
     }
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch (e) {}
+      recognitionRef.current = null;
+    }
     if (silenceTimerRef.current) {
       clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = null;
     }
-    setIsRealtimeConnected(false);
     setAudioLevel(0);
+    setVoiceMode(null);
   }, []);
 
-  // Text-To-Speech Playback for Interactive Browser Fallback
+  // Text-To-Speech Playback for Browser Fallback
   const speakLocalAssistant = useCallback((text: string) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       setState('listening');
@@ -242,14 +242,14 @@ export function CivixLiveVoiceModal({
     window.speechSynthesis.speak(utterance);
   }, [stopAssistantSpeech]);
 
-  // Process User Query Through Conversational Engine (Interactive Browser Fallback Mode)
+  // Process User Query Through Conversational Statutory Engine
   const processUserSpeech = useCallback(async (userText: string) => {
     if (!userText.trim()) {
       setState('listening');
       return;
     }
 
-    setState('checking_schemes');
+    setState('processing');
     const newHistory = [...localHistory, { role: 'user' as const, text: userText }];
     setLocalHistory(newHistory);
     onNewMessage?.({ role: 'user', text: userText });
@@ -286,7 +286,7 @@ export function CivixLiveVoiceModal({
   // Setup WebRTC Data Channel Events for OpenAI Realtime
   const setupDataChannelEvents = useCallback((dc: RTCDataChannel) => {
     dc.onopen = () => {
-      setIsRealtimeConnected(true);
+      setVoiceMode('realtime_webrtc');
       setState('listening');
     };
 
@@ -294,20 +294,20 @@ export function CivixLiveVoiceModal({
       try {
         const msg = JSON.parse(event.data);
 
-        // Speech Started: Barge-in interruption
+        // Barge-in: user started speaking
         if (msg.type === 'input_audio_buffer.speech_started') {
           stopAssistantSpeech();
           setState('listening');
           setAssistantSpokenText('');
         }
 
-        // Assistant Audio Streaming Subtitle
+        // Assistant streaming text
         if (msg.type === 'response.audio_transcript.delta') {
           setState('speaking');
           setAssistantSpokenText((prev) => prev + msg.delta);
         }
 
-        // Assistant Audio Done
+        // Assistant speech completed
         if (msg.type === 'response.audio_transcript.done') {
           setState('listening');
           if (msg.transcript) {
@@ -316,7 +316,7 @@ export function CivixLiveVoiceModal({
           }
         }
 
-        // User Whisper Transcription Completed
+        // User speech transcription completed
         if (msg.type === 'conversation.item.input_audio_transcription.completed') {
           const userQuery = msg.transcript?.trim();
           if (userQuery) {
@@ -326,9 +326,9 @@ export function CivixLiveVoiceModal({
           }
         }
 
-        // Realtime Function Call Arguments Done -> Invoke Deterministic Scheme Tools
+        // Realtime Function Call: execute private CivixAI tools
         if (msg.type === 'response.function_call_arguments.done') {
-          setState('checking_schemes');
+          setState('processing');
           const callId = msg.call_id;
           const functionName = msg.name;
           const parsedArgs = JSON.parse(msg.arguments || '{}');
@@ -353,7 +353,6 @@ export function CivixLiveVoiceModal({
               onProfileUpdate?.(toolData.updatedProfile);
             }
 
-            // Return tool output to Realtime model to generate conversational voice reply
             dc.send(
               JSON.stringify({
                 type: 'conversation.item.create',
@@ -375,8 +374,8 @@ export function CivixLiveVoiceModal({
     };
   }, [localHistory, onNewMessage, onProfileUpdate, stopAssistantSpeech]);
 
-  // Initialize Speech Recognition for Interactive Browser Fallback
-  const startSpeechRecognition = useCallback(() => {
+  // Start Browser Speech Recognition Fallback
+  const startBrowserSpeechRecognition = useCallback(() => {
     if (typeof window === 'undefined') return;
 
     const SpeechRecognition =
@@ -384,7 +383,7 @@ export function CivixLiveVoiceModal({
 
     if (!SpeechRecognition) {
       setErrorMessage(
-        'Browser Speech recognition is not supported in this browser. Please use Chrome, Edge, or Wispr Flow dictation.'
+        'Speech recognition is not supported in this browser. Please use Google Chrome, Edge, or use Wispr Flow external dictation.'
       );
       setState('error');
       return;
@@ -426,7 +425,7 @@ export function CivixLiveVoiceModal({
         if (final) {
           setTranscript(final);
           setInterimTranscript('');
-          setState('understanding');
+          setState('processing');
 
           if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
           silenceTimerRef.current = setTimeout(() => {
@@ -437,13 +436,13 @@ export function CivixLiveVoiceModal({
 
       recognition.onerror = (event: any) => {
         if (event.error === 'not-allowed') {
-          setState('permission_required');
-          setErrorMessage('Microphone access was denied. Please allow microphone access in your browser settings.');
+          setErrorMessage('Microphone access was denied. Please allow microphone permissions in your browser address bar.');
+          setState('error');
         }
       };
 
       recognition.onend = () => {
-        if (isOpen && state !== 'error' && state !== 'muted' && state !== 'unavailable' && state !== 'permission_required') {
+        if (isOpen && state !== 'error' && !isMuted) {
           try {
             recognition.start();
           } catch (e) {}
@@ -452,18 +451,20 @@ export function CivixLiveVoiceModal({
 
       recognitionRef.current = recognition;
       recognition.start();
+      setVoiceMode('browser_speech_fallback');
+      setState('listening');
+      setErrorMessage(null);
     } catch (err: any) {
       console.warn('Speech recognition start failed:', err);
       setState('error');
     }
   }, [isOpen, processUserSpeech, state, stopAssistantSpeech]);
 
-  // Activate Browser Fallback Mode Manually
-  const activateBrowserFallback = useCallback(async () => {
-    setConnectionMode('browser_voice_fallback');
-    setState('connecting');
+  // Activate Browser Speech Fallback on demand
+  const handleActivateFallback = useCallback(async () => {
+    setState('requesting_permission');
     setErrorMessage(null);
-    setSetupGuideMessage(null);
+    setIsCredentialMissing(false);
 
     try {
       if (!mediaStreamRef.current && navigator.mediaDevices?.getUserMedia) {
@@ -471,115 +472,110 @@ export function CivixLiveVoiceModal({
         mediaStreamRef.current = stream;
         setupAudioVisualizer(stream);
       }
-      setState('listening');
-      startSpeechRecognition();
+      startBrowserSpeechRecognition();
     } catch (err: any) {
-      if (err.name === 'NotAllowedError') {
-        setState('permission_required');
-        setErrorMessage('Microphone access was denied. Please allow microphone access in your browser site settings.');
-      } else {
-        setState('error');
-        setErrorMessage('Unable to access your microphone hardware.');
-      }
+      setState('error');
+      setErrorMessage(
+        err.name === 'NotAllowedError'
+          ? 'Microphone permission was denied. Please allow microphone access in your browser settings.'
+          : 'Unable to access your microphone hardware.'
+      );
     }
-  }, [setupAudioVisualizer, startSpeechRecognition]);
+  }, [setupAudioVisualizer, startBrowserSpeechRecognition]);
 
-  // Main Session Initialization Workflow
+  // Main Live Voice Initialization Routine
   useEffect(() => {
     if (!isOpen) {
       stopAssistantSpeech();
       teardownAudio();
-      if (recognitionRef.current) {
-        try {
-          recognitionRef.current.stop();
-        } catch (e) {}
-        recognitionRef.current = null;
-      }
       setState('idle');
       return;
     }
 
     let active = true;
-    setState('connecting');
     setErrorMessage(null);
-    setSetupGuideMessage(null);
+    setIsCredentialMissing(false);
 
-    async function initSession() {
+    // 1. Secure context check
+    if (
+      typeof window !== 'undefined' &&
+      !window.isSecureContext &&
+      location.hostname !== 'localhost' &&
+      location.hostname !== '127.0.0.1'
+    ) {
+      setState('error');
+      setErrorMessage('Microphone access requires a secure HTTPS or localhost context.');
+      return;
+    }
+
+    async function initLiveVoice() {
       try {
-        // 1. Query backend Realtime session endpoint to check configuration
+        // 2. Request microphone permission
+        setState('requesting_permission');
+        if (!navigator.mediaDevices?.getUserMedia) {
+          setState('error');
+          setErrorMessage('Microphone hardware is not available on this device.');
+          return;
+        }
+
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!active) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        mediaStreamRef.current = stream;
+        setupAudioVisualizer(stream);
+
+        // 3. Connect to backend Realtime session
+        setState('connecting');
         const sessionRes = await fetch('/api/realtime/session', { method: 'POST' });
         const sessionData = await sessionRes.json();
 
-        // 2. If OPENAI_API_KEY is not configured on the server:
+        // 4. Handle unconfigured or missing credentials
         if (!sessionData.ok) {
           if (active) {
-            setConnectionMode('unavailable');
-            setState('unavailable');
-            setIsRealtimeConnected(false);
-            setSetupGuideMessage(
-              sessionData.message ||
-                'Live AI Voice is currently unavailable because OPENAI_API_KEY is not configured in the server environment.'
+            setState('error');
+            setIsCredentialMissing(true);
+            setErrorMessage(
+              'OpenAI Realtime API is not configured on the server (OPENAI_API_KEY is missing in .env). You can use Browser Speech Fallback right now without any key.'
             );
           }
           return;
         }
 
-        // 3. If OpenAI Realtime API session is active with ephemeral secret, connect WebRTC
+        // 5. Connect WebRTC if ephemeral client secret exists
         if (sessionData.ok && sessionData.client_secret) {
-          if (!navigator.mediaDevices?.getUserMedia) {
-            setErrorMessage('Microphone hardware is not available on this device.');
-            setState('error');
-            return;
-          }
-
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          if (!active) {
-            stream.getTracks().forEach((t) => t.stop());
-            return;
-          }
-          mediaStreamRef.current = stream;
-          setupAudioVisualizer(stream);
-
           const pc = new RTCPeerConnection();
           peerConnectionRef.current = pc;
 
-          // Monitor WebRTC Connection State
           pc.onconnectionstatechange = () => {
             if (!active) return;
             if (pc.connectionState === 'connected') {
-              setIsRealtimeConnected(true);
-              setConnectionMode('realtime_webrtc');
+              setVoiceMode('realtime_webrtc');
               setState('listening');
             } else if (pc.connectionState === 'connecting') {
               setState('connecting');
-            } else if (pc.connectionState === 'disconnected') {
-              setState('reconnecting');
-            } else if (pc.connectionState === 'failed') {
-              setIsRealtimeConnected(false);
-              activateBrowserFallback();
+            } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+              setState('error');
+              setErrorMessage('WebRTC connection failed. You can use Browser Speech Fallback.');
             }
           };
 
-          // Connect remote audio track
           pc.ontrack = (event) => {
             if (remoteAudioRef.current) {
               remoteAudioRef.current.srcObject = event.streams[0];
             }
           };
 
-          // Add microphone audio track
           stream.getTracks().forEach((track) => pc.addTrack(track, stream));
 
-          // Set up data channel
           const dc = pc.createDataChannel('oai-events');
           dataChannelRef.current = dc;
           setupDataChannelEvents(dc);
 
-          // Create WebRTC Offer
           const offer = await pc.createOffer();
           await pc.setLocalDescription(offer);
 
-          // Negotiate SDP with OpenAI Realtime endpoint
           const model = sessionData.model || 'gpt-4o-realtime-preview-2024-12-17';
           const sdpRes = await fetch(`https://api.openai.com/v1/realtime?model=${model}`, {
             method: 'POST',
@@ -595,32 +591,33 @@ export function CivixLiveVoiceModal({
             await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
             return;
           } else {
-            console.warn('Realtime SDP negotiation failed, activating fallback.');
-            activateBrowserFallback();
+            if (active) {
+              setState('error');
+              setErrorMessage('Realtime SDP handshake failed. You can switch to Browser Voice Fallback.');
+            }
           }
         }
       } catch (err: any) {
-        console.warn('Live voice session initialization error:', err);
+        console.warn('Live voice session initialization notice:', err);
         if (active) {
-          if (err.name === 'NotAllowedError') {
-            setState('permission_required');
-            setErrorMessage('Microphone access was denied. Please allow microphone access in your browser site settings.');
-          } else {
-            setErrorMessage('Unable to connect to Realtime service.');
-            setState('error');
-          }
+          setState('error');
+          setErrorMessage(
+            err.name === 'NotAllowedError'
+              ? 'Microphone permission was denied. Please allow microphone access in your browser address bar.'
+              : 'Unable to access microphone or connect to voice services.'
+          );
         }
       }
     }
 
-    initSession();
+    initLiveVoice();
 
     return () => {
       active = false;
       stopAssistantSpeech();
       teardownAudio();
     };
-  }, [isOpen, activateBrowserFallback, setupAudioVisualizer, setupDataChannelEvents, stopAssistantSpeech, teardownAudio]);
+  }, [isOpen, setupAudioVisualizer, setupDataChannelEvents, stopAssistantSpeech, teardownAudio]);
 
   // Toggle Mute
   const toggleMute = () => {
@@ -635,7 +632,7 @@ export function CivixLiveVoiceModal({
       } catch (e) {}
     } else {
       setIsMuted(true);
-      setState('muted');
+      setState('idle');
       stopAssistantSpeech();
       if (mediaStreamRef.current) {
         mediaStreamRef.current.getAudioTracks().forEach((t) => (t.enabled = false));
@@ -646,22 +643,22 @@ export function CivixLiveVoiceModal({
     }
   };
 
-  // State Labels & Styling
+  // State Labels & Visual Badges
   const getStateInfo = () => {
     switch (state) {
-      case 'connecting':
+      case 'requesting_permission':
         return {
-          label: 'Connecting...',
-          badge: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
-          orbColor: 'from-blue-600 via-indigo-500 to-purple-600',
-          glow: 'rgba(59, 130, 246, 0.4)',
-        };
-      case 'reconnecting':
-        return {
-          label: 'Reconnecting...',
+          label: 'Requesting microphone permission...',
           badge: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
           orbColor: 'from-amber-600 via-orange-500 to-yellow-500',
           glow: 'rgba(245, 158, 11, 0.4)',
+        };
+      case 'connecting':
+        return {
+          label: 'Connecting to Realtime...',
+          badge: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
+          orbColor: 'from-blue-600 via-indigo-500 to-purple-600',
+          glow: 'rgba(59, 130, 246, 0.4)',
         };
       case 'listening':
         return {
@@ -670,51 +667,23 @@ export function CivixLiveVoiceModal({
           orbColor: 'from-blue-600 via-emerald-500 to-teal-400',
           glow: 'rgba(16, 185, 129, 0.4)',
         };
-      case 'understanding':
+      case 'processing':
         return {
-          label: 'Understanding your situation...',
-          badge: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-          orbColor: 'from-amber-600 via-orange-500 to-yellow-400',
-          glow: 'rgba(245, 158, 11, 0.4)',
-        };
-      case 'checking_schemes':
-        return {
-          label: 'Checking statutory rules across 157 schemes...',
+          label: 'Checking statutory rules...',
           badge: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
           orbColor: 'from-indigo-600 via-purple-500 to-pink-500',
           glow: 'rgba(168, 85, 247, 0.4)',
         };
       case 'speaking':
         return {
-          label: 'Speaking (Tap or speak to interrupt)...',
+          label: 'Speaking (Tap orb to interrupt)...',
           badge: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
           orbColor: 'from-cyan-500 via-blue-600 to-indigo-700',
           glow: 'rgba(59, 130, 246, 0.4)',
         };
-      case 'muted':
-        return {
-          label: 'Muted',
-          badge: 'bg-slate-500/20 text-slate-300 border-slate-500/30',
-          orbColor: 'from-slate-700 via-slate-600 to-slate-800',
-          glow: 'rgba(100, 116, 139, 0.2)',
-        };
-      case 'permission_required':
-        return {
-          label: 'Microphone permission required',
-          badge: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-          orbColor: 'from-amber-600 via-orange-500 to-red-500',
-          glow: 'rgba(245, 158, 11, 0.4)',
-        };
-      case 'unavailable':
-        return {
-          label: 'Live Voice unavailable',
-          badge: 'bg-slate-500/20 text-slate-300 border-slate-500/30',
-          orbColor: 'from-slate-700 via-slate-600 to-slate-800',
-          glow: 'rgba(100, 116, 139, 0.2)',
-        };
       case 'error':
         return {
-          label: 'Connection Notice',
+          label: isCredentialMissing ? 'Live Voice Unavailable' : 'Connection Notice',
           badge: 'bg-red-500/20 text-red-300 border-red-500/30',
           orbColor: 'from-red-600 via-rose-500 to-pink-600',
           glow: 'rgba(239, 68, 68, 0.4)',
@@ -722,9 +691,9 @@ export function CivixLiveVoiceModal({
       default:
         return {
           label: 'Ready',
-          badge: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
-          orbColor: 'from-blue-600 to-indigo-600',
-          glow: 'rgba(59, 130, 246, 0.3)',
+          badge: 'bg-slate-500/20 text-slate-300 border-slate-500/30',
+          orbColor: 'from-slate-700 via-slate-600 to-slate-800',
+          glow: 'rgba(100, 116, 139, 0.2)',
         };
     }
   };
@@ -741,23 +710,22 @@ export function CivixLiveVoiceModal({
           <div className="flex items-center gap-2 flex-wrap">
             <DialogTitle className="text-base font-bold text-white flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-blue-400" />
-              CivixAI Voice
+              CivixAI Live Voice
             </DialogTitle>
             <Badge className={`text-xs ${stateInfo.badge}`}>
               {stateInfo.label}
             </Badge>
 
-            {/* STRICT NON-NEGOTIABLE: Only show Live AI Voice connected when genuine WebRTC is active */}
-            {connectionMode === 'realtime_webrtc' && isRealtimeConnected && (
+            {voiceMode === 'realtime_webrtc' && (
               <Badge className="text-[10px] bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
                 <Radio className="w-2.5 h-2.5 animate-pulse text-emerald-400" />
-                <span>Live AI Voice connected</span>
+                <span>WebRTC Connected</span>
               </Badge>
             )}
 
-            {connectionMode === 'browser_voice_fallback' && (
+            {voiceMode === 'browser_speech_fallback' && (
               <Badge className="text-[10px] bg-blue-500/10 text-blue-300 border border-blue-500/30">
-                Browser Voice Fallback
+                Browser Speech Active
               </Badge>
             )}
           </div>
@@ -778,14 +746,13 @@ export function CivixLiveVoiceModal({
               className="text-xs text-slate-400 hover:text-white h-7 px-2 gap-1"
             >
               <MessageSquare className="w-3.5 h-3.5" />
-              <span>{showTranscript ? 'Hide History' : 'Show History'}</span>
+              <span>{showTranscript ? 'Hide' : 'Transcript'}</span>
             </Button>
           </div>
         </DialogHeader>
 
-        {/* Central Voice Experience */}
+        {/* Central Voice Display */}
         <div className="p-6 flex flex-col items-center justify-center text-center relative min-h-[360px]">
-          {/* Subtle Ambient Glow */}
           <div
             className="absolute inset-0 pointer-events-none transition-all duration-700"
             style={{
@@ -793,34 +760,33 @@ export function CivixLiveVoiceModal({
             }}
           />
 
-          {/* If Live Voice is unavailable because OPENAI_API_KEY is not configured: display configuration card */}
-          {state === 'unavailable' ? (
+          {/* Error / Credentials Missing Card */}
+          {state === 'error' && isCredentialMissing ? (
             <div className="max-w-md w-full bg-white/5 border border-white/10 rounded-2xl p-5 text-left z-10 space-y-4 my-4">
               <div className="flex items-start gap-3">
                 <KeyRound className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="text-sm font-semibold text-white">Live Voice unavailable</h4>
+                  <h4 className="text-sm font-semibold text-white">OpenAI Realtime Key Unconfigured</h4>
                   <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                    {setupGuideMessage ||
-                      'OpenAI Realtime API is not configured on the server. Permanent keys are never included in the browser build.'}
+                    OpenAI Realtime WebRTC requires an <code>OPENAI_API_KEY</code> on the server. Permanent API keys are never stored in client code.
                   </p>
                 </div>
               </div>
 
-              <div className="bg-black/40 border border-white/5 rounded-xl p-3 text-[11px] text-slate-300 space-y-1 font-mono">
-                <p className="text-slate-400 font-sans font-semibold mb-1">To activate Live AI Voice:</p>
-                <p className="text-blue-300">1. Add OPENAI_API_KEY=sk-... to your local .env</p>
-                <p className="text-slate-400">2. Verify Realtime model access</p>
-                <p className="text-slate-400">3. Restart server: npm run dev</p>
+              <div className="bg-black/40 border border-white/5 rounded-xl p-3 text-[11px] text-slate-300 space-y-1">
+                <p className="text-slate-400 font-semibold mb-1">Options Available Right Now:</p>
+                <p className="text-blue-300">• <strong>Browser Voice Fallback</strong>: Speak right now using browser speech recognition without any paid API key.</p>
+                <p className="text-emerald-300">• <strong>Wispr Flow</strong>: Dictate using external Wispr Flow app.</p>
+                <p className="text-slate-400">• <strong>Text Chat</strong>: Type questions directly in the chat composer.</p>
               </div>
 
               <div className="flex flex-col sm:flex-row items-center gap-2 pt-1">
                 <Button
-                  onClick={activateBrowserFallback}
+                  onClick={handleActivateFallback}
                   className="w-full sm:w-auto h-8 text-xs bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-xl gap-1.5"
                 >
                   <Mic className="w-3.5 h-3.5" />
-                  <span>Browser Voice Fallback</span>
+                  <span>Start Browser Voice Fallback</span>
                 </Button>
                 <Button
                   variant="outline"
@@ -828,15 +794,14 @@ export function CivixLiveVoiceModal({
                   className="w-full sm:w-auto h-8 text-xs border-white/10 text-slate-300 hover:bg-white/10 rounded-xl gap-1.5"
                 >
                   <Keyboard className="w-3.5 h-3.5" />
-                  <span>Switch to Text Mode</span>
+                  <span>Switch to Text Chat</span>
                 </Button>
               </div>
             </div>
           ) : (
             <>
-              {/* Central Reactive Voice Orb */}
+              {/* Reactive Voice Orb */}
               <div className="relative my-6 flex items-center justify-center">
-                {/* Outer Soundwave Ripples */}
                 {state === 'listening' && audioLevel > 5 && (
                   <motion.div
                     className="absolute w-44 h-44 rounded-full border border-emerald-400/40"
@@ -852,7 +817,6 @@ export function CivixLiveVoiceModal({
                   />
                 )}
 
-                {/* Speaking Pulse */}
                 {state === 'speaking' && (
                   <motion.div
                     className="absolute w-48 h-48 rounded-full border border-blue-400/40"
@@ -868,7 +832,6 @@ export function CivixLiveVoiceModal({
                   />
                 )}
 
-                {/* Core Orb */}
                 <motion.div
                   onClick={() => {
                     if (state === 'speaking') {
@@ -895,7 +858,7 @@ export function CivixLiveVoiceModal({
                 </motion.div>
               </div>
 
-              {/* Current Spoken / Subtitle Banner */}
+              {/* Subtitle / Spoken Transcript Banner */}
               <div className="w-full max-w-lg min-h-[56px] flex flex-col items-center justify-center space-y-1 px-4 z-10">
                 {interimTranscript && (
                   <p className="text-sm text-blue-300 italic animate-pulse">
@@ -914,23 +877,37 @@ export function CivixLiveVoiceModal({
                 )}
                 {state === 'listening' && !interimTranscript && (
                   <p className="text-xs text-slate-400">
-                    Speak naturally in Hindi, Hinglish or English... (Or tap orb to interrupt)
+                    Speak naturally in Hindi, Hinglish or English... (Tap orb to interrupt)
+                  </p>
+                )}
+                {state === 'requesting_permission' && (
+                  <p className="text-xs text-amber-300">
+                    Please click &apos;Allow&apos; on your browser microphone prompt...
                   </p>
                 )}
               </div>
 
-              {/* Error Notice */}
-              {errorMessage && (
+              {/* General Error Notice */}
+              {errorMessage && !isCredentialMissing && (
                 <div className="mt-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-300 flex items-start gap-2 max-w-md text-left z-10">
                   <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold text-white">Notice</p>
                     <p>{errorMessage}</p>
+                    {state === 'error' && (
+                      <Button
+                        size="sm"
+                        onClick={handleActivateFallback}
+                        className="mt-2 h-7 px-3 text-xs bg-blue-600 hover:bg-blue-500 text-white"
+                      >
+                        Try Browser Speech Fallback
+                      </Button>
+                    )}
                   </div>
                 </div>
               )}
 
-              {/* Bottom Live Controls */}
+              {/* Controls */}
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3 z-10">
                 <Button
                   variant="outline"
@@ -1010,7 +987,6 @@ export function CivixLiveVoiceModal({
               ))}
             </div>
 
-            {/* Quick Evidence Preview in Voice Mode */}
             {activeSchemes.length > 0 && (
               <div className="pt-2 border-t border-white/5">
                 <p className="text-[11px] font-semibold text-emerald-400 mb-1.5 flex items-center gap-1">
