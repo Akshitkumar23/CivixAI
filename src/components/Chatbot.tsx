@@ -7,7 +7,14 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ReadAloudButton } from '@/components/voice/ReadAloudButton';
 import { WisprFlowGuideModal } from '@/components/voice/WisprFlowGuideModal';
-import type { DetailedSchemeRecommendation } from '@/lib/civix-chat-service';
+import type { DetailedSchemeRecommendation, VoiceExtractionItem, CscSlipData } from '@/lib/civix-chat-service';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -24,6 +31,8 @@ type Message = {
   missingInfo?: string[];
   suggestionChips?: string[];
   documentChecklist?: Array<{ name: string; icon: string; detail?: string }>;
+  voiceExtractions?: VoiceExtractionItem[];
+  cscSlip?: CscSlipData;
 };
 
 const PERSONAS = [
@@ -124,6 +133,8 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const [userProfile, setUserProfile] = useState<Record<string, any>>({});
   const [showMobileForm, setShowMobileForm] = useState(false);
   const [expandedSchemes, setExpandedSchemes] = useState<Record<string, boolean>>({});
+  const [selectedCscSlip, setSelectedCscSlip] = useState<CscSlipData | null>(null);
+  const [copiedSlip, setCopiedSlip] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -226,6 +237,8 @@ export default function Chatbot({ context }: { context?: any[] }) {
         missingInfo,
         suggestionChips: botResponse?.suggestionChips,
         documentChecklist: botResponse?.documentChecklist,
+        voiceExtractions: botResponse?.voiceExtractions,
+        cscSlip: botResponse?.cscSlip,
       };
       setMessages((prev) => [...prev, botMessage]);
     } catch (error: any) {
@@ -353,16 +366,34 @@ export default function Chatbot({ context }: { context?: any[] }) {
       {
         id: 'existingBenefits',
         label: 'पूर्व लाभ (PM-KISAN)',
-        value: userProfile.existingBenefits?.includes('PM-KISAN')
+        value: userProfile.hasPmKisanStalled
+          ? '⚠️ e-KYC लंबित (किस्त रुकी)'
+          : userProfile.existingBenefits?.includes('PM-KISAN')
           ? 'हाँ, प्राप्त हो रहा है'
           : userProfile.hasPmKisan === false
           ? 'नहीं मिल रहा (नया लाभ संभव)'
           : 'पुष्टि आवश्यक',
-        isFilled: Boolean(userProfile.existingBenefits?.includes('PM-KISAN') || userProfile.hasPmKisan === false),
-        badge: (userProfile.existingBenefits?.includes('PM-KISAN') || userProfile.hasPmKisan === false)
+        isFilled: Boolean(userProfile.hasPmKisanStalled || userProfile.existingBenefits?.includes('PM-KISAN') || userProfile.hasPmKisan === false),
+        badge: userProfile.hasPmKisanStalled
+          ? '⚠️ e-KYC आवश्यक'
+          : (userProfile.existingBenefits?.includes('PM-KISAN') || userProfile.hasPmKisan === false)
           ? '✓ Confirmed'
           : '⏳ बोलें (हाँ / नहीं)',
       },
+      ...(userProfile.cropDistress ? [{
+        id: 'cropDistress',
+        label: 'फसल संकट (Distress)',
+        value: 'कीट प्रकोप / नुकसान रिपोर्ट',
+        isFilled: true,
+        badge: '✓ PMFBY दावा पात्र',
+      }] : []),
+      ...(userProfile.dependentStudent ? [{
+        id: 'dependentStudent',
+        label: 'पारिवारिक आश्रित (Family)',
+        value: `पुत्र (${userProfile.dependentStudent.course} छात्र)`,
+        isFilled: true,
+        badge: '✓ छात्रवृत्ति पात्र',
+      }] : []),
     ] : userProfile.occupation === 'student' ? [
       {
         id: 'educationLevel',
@@ -745,6 +776,28 @@ export default function Chatbot({ context }: { context?: any[] }) {
                           : 'bg-white/[0.07] border border-white/10 text-slate-100'
                       }`}
                     >
+                      {/* Wispr Flow Live Voice Extracted Badge Strip */}
+                      {message.voiceExtractions && message.voiceExtractions.length > 0 && (
+                        <div className="mb-2.5 p-2 rounded-xl bg-blue-950/40 border border-blue-500/25">
+                          <p className="text-[10px] font-semibold text-blue-300 flex items-center gap-1 mb-1.5">
+                            <Sparkles className="w-3 h-3 text-blue-400 animate-pulse" />
+                            <span>Wispr Flow आवाज़ से पहचानी गई जानकारी:</span>
+                          </p>
+                          <div className="flex flex-wrap gap-1">
+                            {message.voiceExtractions.map((item, idx) => (
+                              <span
+                                key={idx}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-600/15 border border-blue-500/30 text-blue-200 text-[10px]"
+                              >
+                                <span>{item.icon}</span>
+                                <span className="text-slate-400">{item.label}:</span>
+                                <span className="font-semibold text-white">{item.value}</span>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
                       <p className="whitespace-pre-wrap leading-relaxed">{message.text}</p>
 
                       {/* Read Aloud Button */}
@@ -968,6 +1021,32 @@ export default function Chatbot({ context }: { context?: any[] }) {
                         </div>
                       )}
 
+                      {/* Jan Seva Kendra (CSC) Quick Application Token Slip */}
+                      {message.cscSlip && (
+                        <div className="mt-3 p-3 rounded-xl bg-gradient-to-r from-blue-950/60 via-indigo-950/50 to-purple-950/60 border border-blue-500/40 shadow-lg shadow-blue-500/10">
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                                <span className="text-base">🧾</span>
+                                <span>जन सेवा केंद्र (CSC) आवेदन पर्ची तैयार है</span>
+                              </p>
+                              <p className="text-[10px] text-slate-300 mt-0.5">
+                                टोकन: <span className="font-mono text-blue-300 font-bold">{message.cscSlip.tokenNumber}</span> • तुरंत आवेदन व आवश्यक कागजात
+                              </p>
+                            </div>
+                            <Button
+                              size="sm"
+                              type="button"
+                              onClick={() => setSelectedCscSlip(message.cscSlip!)}
+                              className="h-8 px-3 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg gap-1.5 shadow-md shrink-0"
+                            >
+                              <span>पर्ची देखें / शेयर</span>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
                       {/* Directory Fallback Button */}
                       {message.redirectUrl && (
                         <div className="mt-2.5 pt-2 border-t border-white/10">
@@ -1095,7 +1174,118 @@ export default function Chatbot({ context }: { context?: any[] }) {
     </div>
   )}
 
-      
+      {/* ── 4. JAN SEVA KENDRA (CSC) TOKEN SLIP DIALOG ── */}
+      {selectedCscSlip && (
+        <Dialog open={Boolean(selectedCscSlip)} onOpenChange={(open) => !open && setSelectedCscSlip(null)}>
+          <DialogContent className="max-w-md bg-[#090b17] border border-blue-500/30 text-slate-200 p-5 rounded-2xl shadow-2xl">
+            <DialogHeader className="border-b border-white/10 pb-3 pr-8">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className="bg-blue-600/20 text-blue-300 border-blue-500/30 text-[10px]">
+                  आधिकारिक आवेदन सहायता
+                </Badge>
+                <span className="text-[11px] font-mono font-bold text-slate-300 bg-white/5 px-2 py-0.5 rounded-md border border-white/10">
+                  टोकन सं: {selectedCscSlip.tokenNumber}
+                </span>
+              </div>
+              <DialogTitle className="text-base font-bold text-white flex items-center gap-2 mt-1">
+                <span>🏛️</span>
+                <span>जन सेवा केंद्र (CSC) आवेदन पर्ची</span>
+              </DialogTitle>
+              <DialogDescription className="text-xs text-slate-400">
+                इसे जन सेवा केंद्र / ग्राहक सेवा केंद्र पर दिखाकर तुरंत योजनाएं लागू करवाएं।
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-3.5 py-2 text-xs">
+              {/* Location & Beneficiary */}
+              <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] text-slate-400 block">नागरिक निवास</span>
+                  <span className="font-semibold text-white">{selectedCscSlip.location}</span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-slate-400 block">अनुमानित लाभ</span>
+                  <span className="font-semibold text-emerald-400 text-[11px]">{selectedCscSlip.estimatedDirectBenefit}</span>
+                </div>
+              </div>
+
+              {/* Actions at CSC */}
+              <div>
+                <p className="font-semibold text-blue-300 uppercase tracking-wider text-[10px] mb-1.5 flex items-center gap-1">
+                  <Check className="w-3 h-3 text-emerald-400" />
+                  <span>जन सेवा केंद्र पर करवाने योग्य कार्य (Actions):</span>
+                </p>
+                <ul className="space-y-1 text-slate-300">
+                  {selectedCscSlip.actions.map((act, i) => (
+                    <li key={i} className="flex items-start gap-1.5 p-1.5 rounded-lg bg-black/40 border border-white/5">
+                      <span className="w-4 h-4 rounded-full bg-blue-600/30 text-blue-300 flex items-center justify-center text-[10px] shrink-0 mt-0.5">
+                        {i + 1}
+                      </span>
+                      <span className="text-[11px] leading-snug">{act}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Documents to Carry */}
+              <div>
+                <p className="font-semibold text-slate-300 uppercase tracking-wider text-[10px] mb-1.5 flex items-center gap-1">
+                  <FolderCheck className="w-3 h-3 text-amber-400" />
+                  <span>साथ ले जाने वाले जरूरी कागजात (Documents):</span>
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {selectedCscSlip.documentsToCarry.map((doc, i) => (
+                    <div key={i} className="flex items-center gap-1.5 p-1.5 rounded-lg bg-black/40 border border-white/5 text-[11px]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                      <span className="truncate">{doc}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Actions: WhatsApp Copy & Print */}
+            <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.print();
+                  }
+                }}
+                className="h-8 px-3 text-xs bg-white/5 border-white/10 hover:bg-white/10 text-slate-200"
+              >
+                <span>🖨️ प्रिंट / PDF</span>
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  const shareText = `*CivixAI जन सेवा केंद्र (CSC) आवेदन पर्ची*\nटोकन: ${selectedCscSlip.tokenNumber}\nस्थान: ${selectedCscSlip.location}\n\n*जरूरी कार्य:*\n${selectedCscSlip.actions.map((a, i) => `${i + 1}. ${a}`).join('\n')}\n\n*जरूरी दस्तावेज:*\n${selectedCscSlip.documentsToCarry.map(d => `• ${d}`).join('\n')}\n\n*अनुमानित लाभ:* ${selectedCscSlip.estimatedDirectBenefit}`;
+                  navigator.clipboard.writeText(shareText);
+                  setCopiedSlip(true);
+                  setTimeout(() => setCopiedSlip(false), 2500);
+                }}
+                className="h-8 px-3.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold gap-1.5"
+              >
+                {copiedSlip ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>कॉपी हो गया!</span>
+                  </>
+                ) : (
+                  <>
+                    <span>📱 WhatsApp हेतु कॉपी करें</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 }
