@@ -20,6 +20,7 @@ import {
   Info,
   Smartphone,
   HelpCircle,
+  RotateCcw,
 } from 'lucide-react';
 import { getChatbotResponse } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
@@ -50,6 +51,95 @@ type Message = {
   suggestionChips?: string[];
   documentChecklist?: Array<{ name: string; icon: string; detail?: string }>;
 };
+
+const PERSONAS = [
+  {
+    id: 'farmer',
+    emoji: '🌾',
+    title: 'Kisan (Farmer)',
+    desc: 'Zameen, Fasal Beema, PM-Kisan',
+    profilePatch: { occupation: 'farmer', state: 'Uttar Pradesh' },
+    greeting: `Namaste Kisan Bhai! 🙏 Aapne **Kisan (Farmer)** chuna hai.\n\nAb niche text box mein apne **Wispr Flow bubble** se bolein ya type karein:\n• Aapke paas kitni zameen hai (acre / bigha / hectare)?\n• Zameen khud ke naam par darj hai ya parivar ke?\n• Kaun si fasal ugata hain aur kaisa labh chahiye?`,
+    chips: [
+      'Mere paas 2 acre zameen hai (UP)',
+      'PM-KISAN Samman Nidhi chahiye',
+      'Fasal Beema Yojana ki jankari',
+      'Kisan Credit Card (KCC) loan',
+    ],
+    placeholder: 'Bolein: "Mere paas 2 acre zameen hai aur..."',
+  },
+  {
+    id: 'student',
+    emoji: '🎓',
+    title: 'Chhatra (Student)',
+    desc: 'Scholarship, Free Tablet, Fee',
+    profilePatch: { occupation: 'student', state: 'Uttar Pradesh' },
+    greeting: `Namaste! 🎓 Aapne **Student / Chhatra** chuna hai.\n\nWispr Flow se batayein:\n• Aap school mein hain ya college (course)?\n• Parivar ki annual income kitni hai?\n• Fee scholarship chahiye ya free tablet/laptop?`,
+    chips: [
+      'College Student (Family Income < 2.5 Lakh)',
+      'UP Post-Matric Scholarship',
+      'UP Free Tablet & Smartphone Scheme',
+    ],
+    placeholder: 'Bolein: "Main college student hoon aur family income..."',
+  },
+  {
+    id: 'senior_citizen',
+    emoji: '👵',
+    title: 'Varishth Nagrik (60+)',
+    desc: 'Old Age Pension, Ayushman Card',
+    profilePatch: { age: 62, state: 'Uttar Pradesh', occupation: 'unemployed' },
+    greeting: `Pranam! 👵 Aapne **Varishth Nagrik (Senior Citizen)** chuna hai.\n\nWispr Flow se batayein:\n• Aapki umar (age) kitni hai?\n• Kya aapke paas BPL / Ration card hai?\n• Monthly pension chahiye ya Ayushman 5 Lakh ilaj card?`,
+    chips: [
+      'Umar 62 saal hai aur BPL card hai',
+      'Vridhavastha (Old Age) Pension',
+      'Ayushman 5 Lakh Free Ilaj Card',
+    ],
+    placeholder: 'Bolein: "Meri umar 64 saal hai aur BPL card hai..."',
+  },
+  {
+    id: 'shopkeeper',
+    emoji: '🏪',
+    title: 'Vyapari / MSME',
+    desc: 'Kirana, Street Vendor, Mudra',
+    profilePatch: { occupation: 'business', state: 'Uttar Pradesh' },
+    greeting: `Namaste Vyapari Ji! 🏪 Aapne **Chhota Vyapari / MSME** chuna hai.\n\nWispr Flow se batayein:\n• Aapki dukan ya business kis cheez ka hai?\n• Kitna working capital ya loan chahiye?\n• Dukan shahar (urban) mein hai ya gramin mein?`,
+    chips: [
+      'Kirana / Retail shopkeeper',
+      'PM SVANidhi ₹50,000 Loan',
+      'Pradhan Mantri Mudra Loan',
+      'UP CM-YUVA Swarojgar Loan',
+    ],
+    placeholder: 'Bolein: "Meri choti dukan hai aur loan chahiye..."',
+  },
+  {
+    id: 'woman',
+    emoji: '👩',
+    title: 'Mahila Kalyan / SHG',
+    desc: 'Kanya Sumangala, Vidhwa Pension',
+    profilePatch: { gender: 'female', state: 'Uttar Pradesh' },
+    greeting: `Namaste! 👩 Aapne **Mahila Kalyan / SHG** chuna hai.\n\nWispr Flow se batayein:\n• Kanya Sumangala beti ki sahayata chahiye ya Vidhwa Pension?\n• Mahila SHG loan chahiye ya Free Silai Machine yojana?`,
+    chips: [
+      'Beti ke liye Kanya Sumangala Yojana',
+      'UP Vidhwa (Destitute Women) Pension',
+      'Mahila Self-Help Group (SHG) Madad',
+    ],
+    placeholder: 'Bolein: "Mujhe beti ki padhai ke liye sahayata chahiye..."',
+  },
+  {
+    id: 'youth',
+    emoji: '💼',
+    title: 'Yuva / Berozgar',
+    desc: 'PMKVY, Vishwakarma, Skill',
+    profilePatch: { state: 'Uttar Pradesh', occupation: 'unemployed' },
+    greeting: `Namaste! 💼 Aapne **Yuva / Rozgar Search** chuna hai.\n\nWispr Flow se batayein:\n• Aapki qualification (10th/12th/Graduate/ITI) kya hai?\n• Skill training (PMKVY) chahiye ya apna kaam shuru karne ke liye toolkit/loan?`,
+    chips: [
+      'PMKVY Free Skill Training',
+      'PM Vishwakarma Toolkit & Loan',
+      'One District One Product (ODOP) UP',
+    ],
+    placeholder: 'Bolein: "Maine 12th pass ki hai aur skill training chahiye..."',
+  },
+];
 
 export default function Chatbot({ context }: { context?: any[] }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -168,10 +258,37 @@ export default function Chatbot({ context }: { context?: any[] }) {
     await sendQuery(input);
   };
 
+  const handleSelectPersona = (persona: (typeof PERSONAS)[number]) => {
+    setUserProfile((prev) => ({ ...prev, ...persona.profilePatch }));
+
+    const userMessage: Message = {
+      id: Date.now(),
+      role: 'user',
+      text: `${persona.emoji} Main ek ${persona.title} hoon.`,
+    };
+
+    const botMessage: Message = {
+      id: Date.now() + 1,
+      role: 'bot',
+      text: persona.greeting,
+      suggestionChips: persona.chips,
+    };
+
+    setMessages([userMessage, botMessage]);
+    setWisprInstruction(`Wispr Flow se bolein: ${persona.placeholder}`);
+    setTimeout(() => {
+      textareaRef.current?.focus();
+    }, 150);
+  };
+
   // Handle floating Wispr Flow launcher click
   const handleWisprLauncherClick = () => {
     setIsOpen(true);
-    setWisprInstruction('Use your Wispr Flow shortcut or floating bubble to dictate.');
+    if (messages.length === 0) {
+      setWisprInstruction('Step 1: Pehle apna varg chunein ya Wispr Flow se bolein.');
+    } else {
+      setWisprInstruction('Use your Wispr Flow shortcut or floating bubble to dictate.');
+    }
     setTimeout(() => {
       textareaRef.current?.focus();
     }, 150);
@@ -232,6 +349,23 @@ export default function Chatbot({ context }: { context?: any[] }) {
             </SheetTitle>
 
             <div className="flex items-center gap-1.5 mr-6">
+              {/* Reset / Change Category button */}
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMessages([]);
+                    setUserProfile({});
+                    setWisprInstruction('Step 1: Pehle apna varg chunein ya Wispr Flow se bolein.');
+                  }}
+                  className="h-7 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 text-xs font-medium inline-flex items-center gap-1 transition-all"
+                  title="Start Over / Change Category"
+                >
+                  <RotateCcw className="w-3 h-3 text-slate-400" />
+                  <span>Reset</span>
+                </button>
+              )}
+
               {/* Single honest Live Voice button */}
               <Button
                 type="button"
@@ -251,64 +385,48 @@ export default function Chatbot({ context }: { context?: any[] }) {
           {/* Messages Scroll Area */}
           <ScrollArea className="flex-grow p-4" ref={scrollAreaRef}>
             <div className="space-y-4">
-              {/* Modern Lightweight Empty State */}
+              {/* Step 1: Guided Persona Discovery State */}
               {messages.length === 0 && (
-                <div className="p-5 text-center space-y-3 rounded-2xl bg-white/[0.03] border border-white/10 my-3">
-                  <div className="w-10 h-10 rounded-full bg-blue-600/20 text-blue-400 flex items-center justify-center mx-auto">
-                    <Sparkles className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-white text-sm">How can I help you today?</h3>
-                    <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto leading-relaxed">
-                      Speak via Wispr Flow or type your question. We check statutory rules across verified government schemes.
-                    </p>
+                <div className="p-4 sm:p-5 space-y-3.5 rounded-2xl bg-white/[0.03] border border-white/10 my-2">
+                  <div className="text-center space-y-1.5">
+                    <div className="w-10 h-10 rounded-full bg-blue-600/20 text-blue-400 flex items-center justify-center mx-auto">
+                      <Sparkles className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-white text-sm sm:text-base">
+                        Step 1: Pehle Batayein Aap Kaun Hain?
+                      </h3>
+                      <p className="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed mt-0.5">
+                        Apna varg chunein, fir <strong>Wispr Flow</strong> se apni zaroorat bolein. Hum verified schemes se cross-check karenge.
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="pt-2 flex flex-wrap gap-1.5 justify-center">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        sendQuery(
-                          'I am a small farmer with 2 acres of land in Uttar Pradesh. What agricultural subsidies, equipment grants, and crop insurance schemes can I apply for?'
-                        )
-                      }
-                      className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-blue-600/20 text-slate-300 hover:text-white border border-white/10 text-xs transition-all"
-                    >
-                      🌾 Small Farmer (2 acres UP)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        sendQuery(
-                          'I am a college student in UP from low income family. What scholarships and free tablet schemes can I get?'
-                        )
-                      }
-                      className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-blue-600/20 text-slate-300 hover:text-white border border-white/10 text-xs transition-all"
-                    >
-                      🎓 Student Scholarship & Tablet
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        sendQuery(
-                          'I am 64 years old living in UP with BPL card, what senior citizen pensions and health benefits are available?'
-                        )
-                      }
-                      className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-blue-600/20 text-slate-300 hover:text-white border border-white/10 text-xs transition-all"
-                    >
-                      👵 60+ Senior Citizen Pension
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        sendQuery(
-                          'Kanpur mein meri choti kirana dukan hai. Mujhe 50 hazaar ka working capital loan chahiye.'
-                        )
-                      }
-                      className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-blue-600/20 text-slate-300 hover:text-white border border-white/10 text-xs transition-all"
-                    >
-                      🏪 Small Shopkeeper Loan
-                    </button>
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    {PERSONAS.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => handleSelectPersona(p)}
+                        className="group flex flex-col items-start p-2.5 rounded-xl bg-white/[0.04] hover:bg-blue-600/15 border border-white/10 hover:border-blue-500/40 text-left transition-all hover:scale-[1.02] active:scale-[0.98]"
+                      >
+                        <div className="flex items-center gap-1.5 w-full">
+                          <span className="text-base">{p.emoji}</span>
+                          <span className="font-semibold text-white text-xs group-hover:text-blue-300 truncate">
+                            {p.title}
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-slate-400 mt-0.5 line-clamp-1">
+                          {p.desc}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="text-center pt-1 border-t border-white/5">
+                    <p className="text-[11px] text-slate-500">
+                      Ya seedha niche text box mein <strong>Wispr Flow</strong> se bolein.
+                    </p>
                   </div>
                 </div>
               )}

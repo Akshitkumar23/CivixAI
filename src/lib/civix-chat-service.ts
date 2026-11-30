@@ -291,7 +291,13 @@ export function extractAndMergeProfile(
     lower.includes('self owned') ||
     lower.includes('mera apna') ||
     lower.includes('apni zameen') ||
-    lower.includes('apni jameen')
+    lower.includes('apni jameen') ||
+    lower.includes('अपने नाम') ||
+    lower.includes('मेरे नाम') ||
+    lower.includes('खुद की') ||
+    lower.includes('अपनी जमीन') ||
+    lower.includes('अपनी ज़मीन') ||
+    lower.includes('स्वयं की')
   ) {
     profile.landOwnership = 'self_owned';
     profile.hasLand = true;
@@ -304,7 +310,10 @@ export function extractAndMergeProfile(
     hasWord('tenant') ||
     hasWord('leased') ||
     hasWord('rent') ||
-    lower.includes('किराए')
+    lower.includes('किराए') ||
+    lower.includes('बटाई') ||
+    lower.includes('ठेके') ||
+    lower.includes('ठेका')
   ) {
     profile.landOwnership = 'tenant';
     addConfirmed('landholding.ownership');
@@ -326,18 +335,46 @@ export function extractAndMergeProfile(
   }
 
   // 4. Existing Benefits Detection (Crucial for Non-Negotiable Principle #7)
-  const isAffirmative = lower.includes('haan') || lower.includes('yes') || lower.includes('mil raha') || lower.includes('milta hai') || lower.includes('already receiving') || lower.includes('aata hai');
-  const isPmKisanContext = lower.includes('pm-kisan') || lower.includes('pm kisan') || lower.includes('kisan samman');
+  const isAffirmative =
+    lower.includes('haan') ||
+    lower.includes('yes') ||
+    lower.includes('mil raha') ||
+    lower.includes('milta hai') ||
+    lower.includes('already receiving') ||
+    lower.includes('aata hai') ||
+    lower.includes('हाँ') ||
+    lower.includes('हां') ||
+    lower.includes('मिल रहा') ||
+    lower.includes('मिलता है');
+
+  const isNegative =
+    lower.includes('nahi') ||
+    lower.includes('not receiving') ||
+    lower.includes('pehli baar') ||
+    lower.includes('नहीं') ||
+    lower.includes('नही') ||
+    lower.includes('अभी तक नहीं') ||
+    lower.includes('पहला');
+
+  const isPmKisanContext =
+    lower.includes('pm-kisan') ||
+    lower.includes('pm kisan') ||
+    lower.includes('kisan samman') ||
+    lower.includes('pm-किसान') ||
+    lower.includes('पीएम-किसान') ||
+    lower.includes('किसान सम्मान');
   
   // Check if last bot question was asking about PM-KISAN
   const lastBotMessage = history.length > 0 ? history[history.length - 1] : null;
   const lastBotAskedPmKisan = lastBotMessage && lastBotMessage.role === 'bot' && (lastBotMessage.text.includes('PM-KISAN') || lastBotMessage.text.includes('PM-किसान'));
 
-  if ((isPmKisanContext && isAffirmative) || (lastBotAskedPmKisan && (lower === 'haan' || lower.startsWith('haan') || lower === 'yes' || lower.includes('mil raha')))) {
+  if ((isPmKisanContext && isAffirmative) || (lastBotAskedPmKisan && (lower === 'haan' || lower.startsWith('haan') || lower === 'yes' || lower.includes('mil raha') || lower.includes('हाँ') || lower.includes('हां')))) {
     if (!existingBenefits.includes('PM-KISAN')) {
       existingBenefits.push('PM-KISAN');
       addConfirmed('existingBenefits.PM-KISAN');
     }
+  } else if (lastBotAskedPmKisan && isNegative) {
+    addConfirmed('existingBenefits.PM-KISAN_NO');
   }
 
   // Check other benefits
