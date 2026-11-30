@@ -63,7 +63,7 @@ export function HeroSection() {
                 asChild
               >
                 <Link href="/programmes">
-                  📂 Browse All 157 Schemes
+                  📂 Browse Welfare Schemes
                 </Link>
               </Button>
             </div>

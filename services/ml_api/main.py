@@ -13,6 +13,7 @@ Refactored to use the modular 5-agent pipeline:
 
 import json
 import logging
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -141,12 +142,21 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+_allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CIVIX_ALLOWED_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000",
+    ).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],          # Restrict to specific domains in production
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Accept", "Authorization", "X-Admin-Token"],
 )
 
 # Initialize Prometheus instrumentation
@@ -322,8 +332,8 @@ def recommend(user: UserProfile):
 
     if behavior_svc:
         behavior_svc.log_event("recommendation", {
-            "user_profile":  user.model_dump(),
             "total_results": result.get("summary", {}).get("total", 0),
+            "total_eligible": result.get("summary", {}).get("eligible", 0),
             "timestamp":     datetime.now(timezone.utc).isoformat(),
         })
 
@@ -370,8 +380,7 @@ def check_eligibility(user: UserProfile):
 
     if behavior_svc:
         behavior_svc.log_event("eligibility_check", {
-            "user_profile":  user.model_dump(),
-            "total_eligible":len(result.get("eligible_schemes", [])),
+            "total_eligible": len(result.get("eligible_schemes", [])),
         })
 
     return result
@@ -379,7 +388,10 @@ def check_eligibility(user: UserProfile):
 
 @app.post("/api/feedback")
 def submit_feedback(feedback: Dict[str, Any]):
-    app.state.behavior_service.log_event("click_feedback", feedback)
+    _, behavior_svc = _ensure_services()
+    if behavior_svc is None:
+        raise HTTPException(status_code=503, detail="Feedback logging is not configured on this deployment.")
+    behavior_svc.log_event("click_feedback", feedback)
     return {"status": "recorded"}
 
 

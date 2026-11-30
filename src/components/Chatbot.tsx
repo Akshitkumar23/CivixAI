@@ -21,6 +21,11 @@ import {
   Smartphone,
   HelpCircle,
   RotateCcw,
+  Check,
+  ClipboardList,
+  ChevronDown,
+  ChevronUp,
+  Layers,
 } from 'lucide-react';
 import { getChatbotResponse } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
@@ -149,8 +154,82 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [userProfile, setUserProfile] = useState<Record<string, any>>({});
+  const [showMobileForm, setShowMobileForm] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const recognitionRef = useRef<any>(null);
+
+  const toggleBrowserSpeech = () => {
+    if (isListening) {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch (e) {}
+      }
+      setIsListening(false);
+      return;
+    }
+
+    const SpeechRecognition =
+      typeof window !== 'undefined'
+        ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+        : null;
+
+    if (!SpeechRecognition) {
+      setWisprInstruction(
+        'Direct browser mic not supported here. Focus composer & dictate with Wispr Flow or keyboard.'
+      );
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.lang = 'hi-IN';
+
+      recognition.onstart = () => {
+        setIsListening(true);
+        setWisprInstruction('Listening... Bolna shuru kijiye (Hindi / Hinglish / English)');
+      };
+
+      recognition.onresult = (event: any) => {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        if (transcript) {
+          setInput(transcript);
+        }
+      };
+
+      recognition.onerror = (event: any) => {
+        console.warn('Speech recognition notice:', event.error);
+        setIsListening(false);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (e) {
+      console.warn('Failed to start speech recognition:', e);
+      setIsListening(false);
+    }
+  };
+
+  // Stop recognition when modal closes
+  useEffect(() => {
+    if (!isOpen && isListening && recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch (e) {}
+      setIsListening(false);
+    }
+  }, [isOpen, isListening]);
 
   // Auto-scroll to bottom of chat
   useEffect(() => {
@@ -163,6 +242,17 @@ export default function Chatbot({ context }: { context?: any[] }) {
       }, 100);
     }
   }, [messages]);
+
+  // Escape key closes full-screen modal
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
 
   // Handle external voice query dispatch
   useEffect(() => {
@@ -242,8 +332,8 @@ export default function Chatbot({ context }: { context?: any[] }) {
         id: Date.now() + 1,
         role: 'bot',
         text: isEnglish
-          ? 'I experienced a temporary connection delay. You can directly browse all 157 verified Central & Uttar Pradesh schemes using the directory link below.'
-          : 'माफ कीजिये, कुछ तकनीकी समस्या आई है। आप नीचे दिए गए लिंक से सभी 157 प्रमाणित योजनाएं देख सकते हैं।',
+          ? 'I experienced a temporary connection delay. You can directly browse verified Central & State government schemes using the directory link below.'
+          : 'माफ कीजिये, कुछ तकनीकी समस्या आई है। आप नीचे दिए गए लिंक से सभी प्रमाणित सरकारी योजनाएं देख सकते हैं।',
         redirectUrl: '/programmes',
       };
       setMessages((prev) => [...prev, errorMessage]);
@@ -294,6 +384,121 @@ export default function Chatbot({ context }: { context?: any[] }) {
     }, 150);
   };
 
+  // Dynamic Eligibility Form Fields derived from live speech & chat
+  const formFields = [
+    {
+      id: 'state',
+      label: 'राज्य (State)',
+      value: userProfile.state || 'Uttar Pradesh',
+      isFilled: true,
+      badge: '✓ Confirmed',
+    },
+    {
+      id: 'district',
+      label: 'जिला (District)',
+      value: userProfile.district || 'सभी जिले (All UP)',
+      isFilled: Boolean(userProfile.district),
+      badge: userProfile.district ? '✓ Confirmed' : 'Default',
+    },
+    {
+      id: 'occupation',
+      label: 'पेशा / श्रेणी (Category)',
+      value: userProfile.occupation ? (
+        userProfile.occupation === 'farmer' ? '🌾 किसान (Farmer)' :
+        userProfile.occupation === 'student' ? '🎓 छात्र (Student)' :
+        userProfile.occupation === 'business' ? '🏪 व्यापारी (MSME)' :
+        userProfile.occupation === 'unemployed' ? '💼 युवा / बेरोजगार' :
+        userProfile.occupation
+      ) : 'लक्षित वर्ग चुनें',
+      isFilled: Boolean(userProfile.occupation),
+      badge: userProfile.occupation ? '✓ Confirmed' : '⏳ Pending',
+    },
+    {
+      id: 'age',
+      label: 'आयु (Age)',
+      value: userProfile.age ? `${userProfile.age} वर्ष (Years)` : 'पूछा जाएगा',
+      isFilled: Boolean(userProfile.age),
+      badge: userProfile.age ? '✓ Confirmed' : 'General',
+    },
+    ...(userProfile.occupation === 'farmer' || userProfile.hasLand || userProfile.landSize !== undefined ? [
+      {
+        id: 'landSize',
+        label: 'कृषि भूमि (Landholding)',
+        value: userProfile.landAcres ? `${userProfile.landAcres} एकड़ (~${userProfile.landSize} हे.)` : userProfile.landSize !== undefined ? `${userProfile.landSize} ${userProfile.landUnit || 'हेक्टेयर'}` : 'पुष्टि आवश्यक',
+        isFilled: userProfile.landSize !== undefined,
+        badge: userProfile.landSize !== undefined ? '✓ Confirmed' : '⏳ PM-Kisan जरूरी',
+      },
+      {
+        id: 'landOwnership',
+        label: 'भूमि स्वामित्व (Ownership)',
+        value: userProfile.landOwnership === 'self_owned' ? 'स्वयं के नाम (Self-owned)' :
+               userProfile.landOwnership === 'tenant' ? 'बटाई / ठेका (Tenant)' : 'पुष्टि आवश्यक',
+        isFilled: Boolean(userProfile.landOwnership),
+        badge: userProfile.landOwnership ? '✓ Confirmed' : '⏳ PM-Kisan जरूरी',
+      },
+      {
+        id: 'crop',
+        label: 'मुख्य फसल (Primary Crop)',
+        value: userProfile.crop ? (
+          userProfile.crop === 'sugarcane' ? 'गन्ना (Sugarcane)' :
+          userProfile.crop === 'wheat' ? 'गेहूं (Wheat)' :
+          userProfile.crop === 'paddy' ? 'धान (Paddy)' : userProfile.crop
+        ) : 'सामान्य फसलें',
+        isFilled: Boolean(userProfile.crop),
+        badge: userProfile.crop ? '✓ Confirmed' : 'फसल बीमा हेतु',
+      },
+    ] : userProfile.occupation === 'student' ? [
+      {
+        id: 'educationLevel',
+        label: 'शिक्षा स्तर (Course)',
+        value: userProfile.educationLevel || 'कॉलेज / उच्च शिक्षा',
+        isFilled: true,
+        badge: '✓ Confirmed',
+      },
+      {
+        id: 'annualIncome',
+        label: 'पारिवारिक वार्षिक आय',
+        value: userProfile.annualIncome ? `₹${userProfile.annualIncome.toLocaleString('en-IN')}` : '< ₹2.5 लाख (दायरा)',
+        isFilled: Boolean(userProfile.annualIncome),
+        badge: userProfile.annualIncome ? '✓ Confirmed' : '⏳ दायरा मान्य',
+      },
+    ] : userProfile.age >= 60 || userProfile.occupation === 'retired' ? [
+      {
+        id: 'seniorStatus',
+        label: 'वरिष्ठ नागरिक स्थिति',
+        value: '60+ वर्ष (वरिष्ठ नागरिक)',
+        isFilled: true,
+        badge: '✓ Confirmed',
+      },
+      {
+        id: 'isBPL',
+        label: 'राशन / BPL कार्ड',
+        value: userProfile.isBPL ? 'हाँ (BPL / अंत्योदय)' : 'सामान्य',
+        isFilled: Boolean(userProfile.isBPL),
+        badge: userProfile.isBPL ? '✓ Confirmed' : 'पेंशन हेतु',
+      },
+    ] : userProfile.occupation === 'business' ? [
+      {
+        id: 'businessType',
+        label: 'उद्यम प्रकार',
+        value: 'खुदरा / छोटी दुकान (Vendor/Retail)',
+        isFilled: true,
+        badge: '✓ Confirmed',
+      },
+      {
+        id: 'loanRequirement',
+        label: 'ऋण आवश्यकता',
+        value: '₹10,000 - ₹50,000 (PM SVANidhi/Mudra)',
+        isFilled: true,
+        badge: '✓ Confirmed',
+      },
+    ] : []),
+  ];
+
+  const filledCount = formFields.filter((f) => f.isFilled).length;
+  const totalCount = formFields.length;
+  const progressPercent = Math.round((filledCount / totalCount) * 100);
+
   return (
     <>
       {/* ── 1. PROMINENT FLOATING WISPR FLOW LAUNCHER (Bottom-Right, above Chat Icon) ── */}
@@ -331,25 +536,49 @@ export default function Chatbot({ context }: { context?: any[] }) {
         </Magnetic>
       </div>
 
-      {/* ── 3. CLEAN CONVERSATIONAL CHAT SHEET ── */}
-      <Sheet open={isOpen} onOpenChange={setIsOpen}>
-        <SheetContent className="flex flex-col p-0 w-full sm:max-w-md md:max-w-lg bg-[#070712] border-white/10 text-slate-100 shadow-2xl">
-          {/* Streamlined Header */}
-          <SheetHeader className="p-3.5 border-b border-white/10 flex flex-row items-center justify-between bg-black/40">
-            <SheetTitle className="font-headline flex items-center gap-2 text-white text-sm sm:text-base font-bold">
-              <div className="w-7 h-7 rounded-lg bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
-                <Bot className="w-4 h-4" />
+      {/* ── 3. FULL-SCREEN RESPONSIVE WISPR FLOW & FORM DISCOVERY MODAL ── */}
+      {isOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="CivixAI Voice & Scheme Discovery Assistant"
+          className="fixed inset-0 z-50 bg-[#050713]/98 backdrop-blur-2xl text-slate-100 flex flex-col overflow-hidden animate-in fade-in duration-200"
+        >
+          {/* Top Navigation Bar */}
+          <header className="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-black/60 shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 border border-blue-400/30 flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
+                <Bot className="w-5 h-5" />
               </div>
               <div>
-                <span>CivixAI Assistant</span>
-                <span className="text-[10px] text-emerald-400 block font-normal leading-tight">
-                  157 Verified Central & UP Schemes
-                </span>
+                <div className="flex items-center gap-2">
+                  <h2 className="font-bold text-white text-sm sm:text-base tracking-tight">
+                    CivixAI Voice & Scheme Discovery
+                  </h2>
+                  <Badge className="hidden sm:inline-flex bg-emerald-500/15 text-emerald-300 border-emerald-500/30 text-[10px] px-2 py-0">
+                    Live Form Grounding
+                  </Badge>
+                </div>
+                <p className="text-[11px] text-slate-400 leading-tight">
+                  Official Welfare Schemes & Statutory Eligibility Engine
+                </p>
               </div>
-            </SheetTitle>
+            </div>
 
-            <div className="flex items-center gap-1.5 mr-6">
-              {/* Reset / Change Category button */}
+            <div className="flex items-center gap-2">
+              {/* Mobile Form Reference Toggle */}
+              <button
+                type="button"
+                onClick={() => setShowMobileForm((prev) => !prev)}
+                className="lg:hidden h-8 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 text-xs font-medium inline-flex items-center gap-1.5 transition-all"
+                title="Toggle Form Reference"
+              >
+                <ClipboardList className="w-3.5 h-3.5 text-blue-400" />
+                <span>Form ({filledCount}/{totalCount})</span>
+                {showMobileForm ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              </button>
+
+              {/* Reset Category button */}
               {messages.length > 0 && (
                 <button
                   type="button"
@@ -358,29 +587,211 @@ export default function Chatbot({ context }: { context?: any[] }) {
                     setUserProfile({});
                     setWisprInstruction('Step 1: Pehle apna varg chunein ya Wispr Flow se bolein.');
                   }}
-                  className="h-7 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 text-xs font-medium inline-flex items-center gap-1 transition-all"
+                  className="h-8 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 text-xs font-medium inline-flex items-center gap-1.5 transition-all"
                   title="Start Over / Change Category"
                 >
-                  <RotateCcw className="w-3 h-3 text-slate-400" />
-                  <span>Reset</span>
+                  <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
+                  <span className="hidden sm:inline">Reset</span>
                 </button>
               )}
 
-              {/* Single honest Live Voice button */}
+              {/* Free Direct Mic Button (Zero API Key Needed) */}
+              <Button
+                type="button"
+                size="sm"
+                onClick={toggleBrowserSpeech}
+                className={`h-8 px-3 rounded-lg text-xs font-medium gap-1.5 shadow-sm transition-all ${
+                  isListening
+                    ? 'bg-rose-600 hover:bg-rose-500 text-white animate-pulse'
+                    : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30'
+                }`}
+                title="Free in-browser microphone dictation (Zero API key needed)"
+              >
+                <Mic className={`w-3.5 h-3.5 ${isListening ? 'text-white' : 'text-emerald-400'}`} />
+                <span>{isListening ? 'Listening...' : 'Direct Mic'}</span>
+              </Button>
+
+              {/* Optional OpenAI Realtime Live Voice button */}
               <Button
                 type="button"
                 size="sm"
                 onClick={() => setIsLiveVoiceOpen(true)}
-                className="h-7 px-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-lg text-xs font-medium gap-1 shadow-sm"
+                variant="ghost"
+                className="h-8 px-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg text-xs font-medium gap-1"
+                title="OpenAI Realtime WebRTC Voice (Optional - Requires API Key)"
               >
-                <Sparkles className="w-3 h-3 text-blue-200" />
-                <span>Live Voice</span>
+                <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+                <span className="hidden md:inline">OpenAI Voice</span>
               </Button>
 
-              {/* Wispr Flow guide */}
               <WisprFlowGuideModal />
+
+              {/* Close Full Screen Button */}
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white border border-white/10 flex items-center justify-center transition-all ml-1"
+                aria-label="Close full-screen discovery"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-          </SheetHeader>
+          </header>
+
+          {/* Main 12-Column Responsive Body */}
+          <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+            {/* ── LEFT COLUMN: LIVE ELIGIBILITY FORM REFERENCE (4 cols on lg+) ── */}
+            <aside className="hidden lg:flex lg:col-span-4 xl:col-span-4 border-r border-white/10 flex-col bg-[#04050d]/90 p-5 overflow-y-auto space-y-4">
+              {/* Form Card Header */}
+              <div className="space-y-1.5 pb-3 border-b border-white/10">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-bold text-white text-sm flex items-center gap-2">
+                    <ClipboardList className="w-4 h-4 text-blue-400" />
+                    <span>Eligibility Form Reference</span>
+                  </h3>
+                  <Badge className="bg-blue-600/20 text-blue-300 border-blue-500/30 text-[10px]">
+                    {progressPercent}% Complete
+                  </Badge>
+                </div>
+                <p className="text-xs text-slate-400">
+                  Form fields update dynamically as you dictate with Wispr Flow.
+                </p>
+
+                {/* Progress Bar */}
+                <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden mt-2">
+                  <div
+                    className="bg-gradient-to-r from-blue-500 to-emerald-400 h-full rounded-full transition-all duration-500"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Core Demographics Fields */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-blue-400" />
+                  <span>नागरिक विवरण (Demographics)</span>
+                </p>
+                <div className="space-y-1.5">
+                  {formFields.slice(0, 4).map((f) => (
+                    <div
+                      key={f.id}
+                      className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:border-white/10 flex items-center justify-between text-xs transition-colors"
+                    >
+                      <div>
+                        <span className="text-[10px] text-slate-400 block">{f.label}</span>
+                        <span className="font-medium text-white block mt-0.5">{f.value}</span>
+                      </div>
+                      <Badge
+                        className={`text-[10px] px-2 py-0 border ${
+                          f.isFilled
+                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                            : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                        }`}
+                      >
+                        {f.badge}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Sector Specific Fields (Agriculture / Education / Business) */}
+              {formFields.length > 4 && (
+                <div className="space-y-2 pt-2 border-t border-white/5">
+                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>क्षेत्रीय विवरण (Sector Criteria)</span>
+                  </p>
+                  <div className="space-y-1.5">
+                    {formFields.slice(4).map((f) => (
+                      <div
+                        key={f.id}
+                        className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:border-white/10 flex items-center justify-between text-xs transition-colors"
+                      >
+                        <div>
+                          <span className="text-[10px] text-slate-400 block">{f.label}</span>
+                          <span className="font-medium text-white block mt-0.5">{f.value}</span>
+                        </div>
+                        <Badge
+                          className={`text-[10px] px-2 py-0 border ${
+                            f.isFilled
+                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                          }`}
+                        >
+                          {f.badge}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Document Status */}
+              <div className="space-y-2 pt-2 border-t border-white/5">
+                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <FolderCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>सत्यापन कागजात (Documents)</span>
+                </p>
+                <div className="space-y-1 text-[11px] text-slate-300">
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-black/30 border border-white/5">
+                    <span className="flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>आधार कार्ड (Aadhaar Card)</span>
+                    </span>
+                    <span className="text-[10px] text-slate-500">DBT Link</span>
+                  </div>
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-black/30 border border-white/5">
+                    <span className="flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>बैंक पासबुक (Bank Account)</span>
+                    </span>
+                    <span className="text-[10px] text-slate-500">NPCI Seeded</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* How it works guidance callout */}
+              <div className="mt-auto p-3 rounded-xl bg-blue-950/30 border border-blue-500/20 text-xs text-blue-200">
+                <p className="font-semibold text-blue-300 flex items-center gap-1 mb-1">
+                  <Info className="w-3.5 h-3.5" />
+                  <span>How Wispr Flow Works</span>
+                </p>
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Focus the composer and dictate with Wispr Flow. CivixAI checks your details against real eligibility criteria and returns genuine schemes.
+                </p>
+              </div>
+            </aside>
+
+            {/* ── RIGHT COLUMN: CHAT & VOICE DISCOVERY (8 cols on lg+, full width on mobile) ── */}
+            <main className="col-span-1 lg:col-span-8 xl:col-span-8 flex flex-col h-full overflow-hidden bg-[#070916]">
+              {/* Mobile Collapsible Form Bar */}
+              {showMobileForm && (
+                <div className="lg:hidden p-3 bg-[#0a0d1f] border-b border-white/10 space-y-2 animate-in slide-in-from-top duration-200 max-h-60 overflow-y-auto">
+                  <div className="flex items-center justify-between text-xs pb-1 border-b border-white/5">
+                    <span className="font-bold text-white flex items-center gap-1.5">
+                      <ClipboardList className="w-3.5 h-3.5 text-blue-400" />
+                      <span>Live Eligibility Form ({filledCount}/{totalCount} Filled)</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowMobileForm(false)}
+                      className="text-slate-400 hover:text-white"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 text-xs">
+                    {formFields.map((f) => (
+                      <div key={f.id} className="p-2 rounded-lg bg-white/5 border border-white/5">
+                        <span className="text-[10px] text-slate-400 block truncate">{f.label}</span>
+                        <span className="font-medium text-white block text-[11px] truncate">{f.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
           {/* Messages Scroll Area */}
           <ScrollArea className="flex-grow p-4" ref={scrollAreaRef}>
@@ -710,7 +1121,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                     </Avatar>
                     <div className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 flex items-center gap-2">
                       <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-400" />
-                      <span>Checking 157 statutory scheme rules...</span>
+                      <span>Checking official eligibility rules...</span>
                     </div>
                   </motion.div>
                 )}
@@ -773,26 +1184,46 @@ export default function Chatbot({ context }: { context?: any[] }) {
                       </button>
                     ) : (
                       <span className="text-[10px] text-slate-500">
-                        🎙️ Dictate with Wispr Flow or keyboard
+                        🎙️ Dictate with Wispr Flow or Direct Mic
                       </span>
                     )}
                   </div>
 
-                  <Button
-                    type="submit"
-                    size="sm"
-                    disabled={!input.trim() || isLoading}
-                    className="h-7 px-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold gap-1 transition-all"
-                  >
-                    <span>Send</span>
-                    <Send className="w-3 h-3" />
-                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={toggleBrowserSpeech}
+                      variant="outline"
+                      className={`h-7 px-2.5 rounded-lg text-xs font-medium gap-1 border-white/10 transition-all ${
+                        isListening
+                          ? 'bg-rose-600 text-white border-rose-500 animate-pulse'
+                          : 'bg-white/5 hover:bg-white/10 text-slate-300'
+                      }`}
+                      title="Speak using free browser mic (Zero API key needed)"
+                    >
+                      <Mic className={`w-3 h-3 ${isListening ? 'text-white' : 'text-emerald-400'}`} />
+                      <span className="hidden sm:inline">{isListening ? 'Stop' : 'Speak'}</span>
+                    </Button>
+
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={!input.trim() || isLoading}
+                      className="h-7 px-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold gap-1 transition-all"
+                    >
+                      <span>Send</span>
+                      <Send className="w-3 h-3" />
+                    </Button>
+                  </div>
                 </div>
               </div>
             </form>
           </div>
-        </SheetContent>
-      </Sheet>
+        </main>
+      </div>
+    </div>
+  )}
 
       {/* Synchronized Realtime Live Voice Modal */}
       <CivixLiveVoiceModal

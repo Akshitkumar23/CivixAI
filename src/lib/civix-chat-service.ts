@@ -592,7 +592,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         `I help citizens in Uttar Pradesh and across India discover statutory welfare schemes, agricultural grants, scholarships, and pensions with zero bureaucratic confusion.\n\n` +
         `To get started, please tell me your occupation, situation, or what support you are looking for, or tap an option below:`
       : `नमस्ते! **CivixAI जन-कल्याण सहायक** में आपका स्वागत है।\n\n` +
-        `हम उत्तर प्रदेश व भारत सरकार की 157+ प्रमाणित योजनाओं में से आपकी सही पात्रता (eligibility) और जरूरी कागजात खोजने में मदद करते हैं।\n\n` +
+        `हम उत्तर प्रदेश व भारत सरकार की प्रमाणित योजनाओं में से आपकी सही पात्रता (eligibility) और जरूरी कागजात खोजने में मदद करते हैं।\n\n` +
         `शुरू करने के लिए, अपनी स्थिति बताएं (जैसे: खेती की मदद, छात्रवृत्ति, दुकान लोन या पेंशन) या नीचे दिए गए विकल्पों पर टैप करें:`;
 
     const suggestionChips = isEn
@@ -805,9 +805,9 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         : ['ठेला/पटरी विक्रेता, ₹10,000 लोन चाहिए', 'छोटी दुकान, ₹50,000 मुद्रा लोन', 'दस्तकार/कारीगर, पीएम विश्वकर्मा योजना'];
     } else {
       followUpQuestion = isEn
-        ? `To evaluate statutory eligibility across 157 verified Central & Uttar Pradesh schemes:\n\n` +
+        ? `To evaluate statutory eligibility across government welfare schemes:\n\n` +
           `**Please tell me your state/district, occupation (farmer, student, vendor, retired), and land or income details.**`
-        : `157 प्रमाणित सरकारी योजनाओं से सही पात्रता जांचने के लिए:\n\n` +
+        : `सरकारी योजनाओं से सही पात्रता जांचने के लिए:\n\n` +
           `**कृपया अपना जिला/राज्य, पेशा (जैसे किसान, छात्र, दुकानदार, वरिष्ठ नागरिक) और अपनी सामान्य जानकारी बताएं।**`;
 
       suggestionChips = isEn
@@ -1110,7 +1110,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         ];
       } else {
         answerText =
-          `नमस्ते! **${stateStr}** में **${landStr}** कृषि भूमि के आधार पर हमने 157 प्रमाणित सरकारी योजनाओं के नियमों से पात्रता जांची है:\n\n` +
+          `नमस्ते! **${stateStr}** में **${landStr}** कृषि भूमि के आधार पर हमने सरकारी कल्याणकारी योजनाओं के नियमों से पात्रता जांची है:\n\n` +
           `1. 🌾 **सरकारी सहायता व सब्सिडी (Grants & Income Support)**:\n` +
           `   • **PM-किसान सम्मान निधि**: ₹6,000 वार्षिक (₹2,000 की 3 किस्तों में) सीधे बैंक खाते में।\n` +
           `   • **कृषि यंत्रीकरण (SMAM) सब्सिडी**: रोटावेटर, कल्टीवेटर व बुवाई यंत्रों पर 40% से 50% तक सरकारी अनुदान।\n\n` +

@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server';
 import { handleCivixChatQuery } from '@/lib/civix-chat-service';
 import schemesData from '@/lib/schemes.json' with { type: 'json' };
+import { enforceRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
+  const limited = enforceRateLimit(req, { bucket: 'realtime-tools', limit: 60, windowMs: 60_000 });
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const { action, arguments: args, conversationHistory = [] } = body;
@@ -92,7 +96,7 @@ export async function POST(req: Request) {
       if (!found) {
         return NextResponse.json({
           success: false,
-          error: `Scheme '${schemeId}' not found in 157 verified government schemes.`,
+          error: `Scheme '${schemeId}' not found in verified government schemes.`,
         });
       }
 
@@ -113,8 +117,8 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ error: `Unknown tool action: ${action}` }, { status: 400 });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Realtime Tools Execution Error:', error);
-    return NextResponse.json({ error: error.message || 'Tool execution failed' }, { status: 500 });
+    return NextResponse.json({ error: 'Tool execution failed' }, { status: 500 });
   }
 }

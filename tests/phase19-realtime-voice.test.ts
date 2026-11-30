@@ -12,7 +12,7 @@ describe('Phase 19: CivixAI True Realtime Voice & Deterministic Scheme Intellige
     delete process.env.OPENAI_API_KEY;
 
     try {
-      const response = await handleRealtimeSession();
+      const response = await handleRealtimeSession(new Request('http://localhost/api/realtime/session', { method: 'POST' }));
       const data = await response.json();
 
       assert.strictEqual(response.status, 200);
@@ -176,7 +176,7 @@ describe('Phase 19: CivixAI True Realtime Voice & Deterministic Scheme Intellige
 
     assert.strictEqual(res.status, 200);
     assert.strictEqual(data.success, false);
-    assert.ok(data.error.includes('not found in 157 verified government schemes'));
+    assert.ok(data.error.includes('not found in verified government schemes'));
   });
 
   it('9. Tool Execution: update_citizen_profile stores confirmed fields cleanly', async () => {

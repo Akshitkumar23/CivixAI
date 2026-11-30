@@ -764,29 +764,36 @@ export function CivixLiveVoiceModal({
           {state === 'error' && isCredentialMissing ? (
             <div className="max-w-md w-full bg-white/5 border border-white/10 rounded-2xl p-5 text-left z-10 space-y-4 my-4">
               <div className="flex items-start gap-3">
-                <KeyRound className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                  <Mic className="w-4 h-4 text-emerald-400" />
+                </div>
                 <div>
-                  <h4 className="text-sm font-semibold text-white">OpenAI Realtime Key Unconfigured</h4>
+                  <h4 className="text-sm font-semibold text-white">Wispr Flow & Free Voice Available</h4>
                   <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                    OpenAI Realtime WebRTC requires an <code>OPENAI_API_KEY</code> on the server. Permanent API keys are never stored in client code.
+                    You do <strong>not</strong> need any paid API key to use Wispr Flow or free browser voice dictation. OpenAI Realtime WebRTC is strictly optional.
                   </p>
                 </div>
               </div>
 
-              <div className="bg-black/40 border border-white/5 rounded-xl p-3 text-[11px] text-slate-300 space-y-1">
-                <p className="text-slate-400 font-semibold mb-1">Options Available Right Now:</p>
-                <p className="text-blue-300">• <strong>Browser Voice Fallback</strong>: Speak right now using browser speech recognition without any paid API key.</p>
-                <p className="text-emerald-300">• <strong>Wispr Flow</strong>: Dictate using external Wispr Flow app.</p>
-                <p className="text-slate-400">• <strong>Text Chat</strong>: Type questions directly in the chat composer.</p>
+              <div className="bg-black/40 border border-white/5 rounded-xl p-3 text-[11px] text-slate-300 space-y-1.5">
+                <p className="text-slate-400 font-semibold mb-1">Ready to use right now:</p>
+                <p className="text-emerald-300 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  <span><strong>Wispr Flow:</strong> Dictate using your Wispr Flow app shortcut or bubble.</span>
+                </p>
+                <p className="text-blue-300 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                  <span><strong>Browser Voice:</strong> Free speech-to-text without any account or API key.</span>
+                </p>
               </div>
 
               <div className="flex flex-col sm:flex-row items-center gap-2 pt-1">
                 <Button
                   onClick={handleActivateFallback}
-                  className="w-full sm:w-auto h-8 text-xs bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-xl gap-1.5"
+                  className="w-full sm:w-auto h-8 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-xl gap-1.5"
                 >
                   <Mic className="w-3.5 h-3.5" />
-                  <span>Start Browser Voice Fallback</span>
+                  <span>Start Free Browser Voice</span>
                 </Button>
                 <Button
                   variant="outline"
@@ -794,7 +801,7 @@ export function CivixLiveVoiceModal({
                   className="w-full sm:w-auto h-8 text-xs border-white/10 text-slate-300 hover:bg-white/10 rounded-xl gap-1.5"
                 >
                   <Keyboard className="w-3.5 h-3.5" />
-                  <span>Switch to Text Chat</span>
+                  <span>Use Wispr Flow Chat</span>
                 </Button>
               </div>
             </div>
