@@ -16,25 +16,6 @@ interface WisprFlowComposerProps {
   showChips?: boolean;
 }
 
-const SAMPLE_PROMPTS = [
-  {
-    label: '🌾 Farmer (2 Acres Land)',
-    query: 'I am a farmer in Uttar Pradesh with 2 acres of land, what government schemes and subsidies am I eligible for?',
-  },
-  {
-    label: '🎓 Student (Scholarship)',
-    query: 'I am a college student in Uttar Pradesh, help me find fee reimbursement and scholarship schemes',
-  },
-  {
-    label: '👵 Senior Citizen (Pension)',
-    query: 'What is the eligibility for old age pension for senior citizens above 60 in Uttar Pradesh?',
-  },
-  {
-    label: '🏪 Retail / Small Business Loan',
-    query: 'I want to start a small retail shop in Uttar Pradesh, what government loan schemes are available?',
-  },
-];
-
 export function WisprFlowComposer({
   id = 'civix-voice-composer',
   placeholder = 'Speak with Wispr Flow or type here (e.g. I am a farmer in Bijnor with 2 acres of land)...',
@@ -232,21 +213,7 @@ export function WisprFlowComposer({
         </div>
       </form>
 
-      {/* Suggestion Chips */}
-      {showChips && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {SAMPLE_PROMPTS.map((prompt, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => handleChipClick(prompt.query)}
-              className="text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 transition-all text-left"
-            >
-              {prompt.label}
-            </button>
-          ))}
-        </div>
-      )}
+
     </div>
   );
 }

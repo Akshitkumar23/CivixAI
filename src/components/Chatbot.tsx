@@ -128,7 +128,6 @@ const PERSONAS = [
 export default function Chatbot({ context }: { context?: any[] }) {
   const [isOpen, setIsOpen] = useState(false);
   const [language, setLanguage] = useState<'en' | 'hinglish' | 'hi'>('en');
-  const [wisprInstruction, setWisprInstruction] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -268,7 +267,6 @@ export default function Chatbot({ context }: { context?: any[] }) {
     const userMessage: Message = { id: Date.now(), role: 'user', text: queryText };
     setMessages((prev) => [...prev, userMessage]);
     setInput('');
-    setWisprInstruction(null);
     setIsLoading(true);
 
     try {
@@ -377,11 +375,6 @@ export default function Chatbot({ context }: { context?: any[] }) {
     };
 
     setMessages([userMessage, botMessage]);
-    setWisprInstruction(
-      language === 'en'
-        ? `Speak with Wispr Flow: ${persona.placeholder}`
-        : `Wispr Flow se bolein: ${persona.placeholder}`
-    );
     setTimeout(() => {
       textareaRef.current?.focus();
     }, 150);
@@ -391,20 +384,8 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const handleWisprLauncherClick = () => {
     setIsOpen(true);
     if (messages.length === 0) {
-      setWisprInstruction(
-        language === 'en'
-          ? 'Step 1: Select your category below or speak with Wispr Flow / Speak button.'
-          : language === 'hinglish'
-          ? 'Step 1: Pehle apna varg chunein ya Wispr Flow se bolein.'
-          : 'चरण 1: पहले अपना वर्ग चुनें या Wispr Flow से बोलें।'
-      );
-    } else {
-      setWisprInstruction(
-        language === 'en'
-          ? 'Use your Wispr Flow shortcut, floating bubble, or Speak button to dictate.'
-          : 'Wispr Flow shortcut, bubble ya Speak button se bolein.'
-      );
-    }
+      } else {
+      }
     setTimeout(() => {
       textareaRef.current?.focus();
     }, 150);
@@ -666,8 +647,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                   onClick={() => {
                     setMessages([]);
                     setUserProfile({});
-                    setWisprInstruction(null);
-                  }}
+                    }}
                   className="h-8 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 text-xs font-medium inline-flex items-center gap-1.5 transition-all"
                   title="Start Over / Clear Chat"
                 >
@@ -1278,52 +1258,6 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
           {/* ── 4. CLEAN CHAT COMPOSER FOOTER ── */}
           <div className="p-3 border-t border-white/10 bg-[#05050e]">
-            {/* Wispr Flow Guidance Banner (Shown when opened via Wispr launcher or requested) */}
-            {wisprInstruction && (
-              <div className="mb-2 p-2 rounded-xl bg-blue-950/60 border border-blue-500/30 text-xs text-blue-200 flex items-center justify-between animate-in fade-in slide-in-from-bottom-2">
-                <span className="flex items-center gap-1.5 font-medium">
-                  <Smartphone className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                  <span>{wisprInstruction}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setWisprInstruction(null)}
-                  className="text-slate-400 hover:text-white ml-2"
-                  aria-label="Dismiss hint"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-
-            {/* Voice Inspiration Prompts */}
-            <div className="mb-2 px-1">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 mb-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-                <span>Speak with Wispr Flow (or tap an example):</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { label: '🌾 Sugarcane Farmer & Stalled PM-KISAN', query: 'I have 2 acres of self-owned land in Bijnor, sugarcane has pest damage and my PM-KISAN installment is stalled' },
-                  { label: '🎓 12th Pass Student Scholarship & Tablet', query: 'I completed 12th in Uttar Pradesh and doing ITI, I need scholarship and free tablet scheme' },
-                  { label: '👵 Age 64, Pension & Ayushman Card', query: 'I am 64 years old with a BPL card, I need old age pension and Ayushman Bharat ₹5 Lakh health cover' },
-                  { label: '🏪 Small Retail Shop ₹50,000 Loan', query: 'I want to start a small retail shop in Uttar Pradesh and need a ₹50,000 government business loan' }
-                ].map((prompt, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
-                      setInput(prompt.query);
-                      textareaRef.current?.focus();
-                    }}
-                    className="text-left text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-blue-600/20 text-slate-300 hover:text-white border border-white/10 hover:border-blue-500/30 transition-all active:scale-95"
-                  >
-                    {prompt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             <form onSubmit={handleSubmit} className="flex flex-col gap-1.5">
               <label htmlFor="chatbot-main-textarea" className="sr-only">
                 Type question or dictate with Wispr Flow
@@ -1357,12 +1291,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                       >
                         <X className="w-3 h-3" /> Clear
                       </button>
-                    ) : (
-                      <span className="text-[11px] text-blue-300/80 flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                        <span>Wispr Flow Dictation: Speak or type naturally</span>
-                      </span>
-                    )}
+) : null}
                   </div>
 
                   <div className="flex items-center gap-1.5">

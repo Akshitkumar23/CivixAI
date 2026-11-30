@@ -19,12 +19,7 @@ export function Footer() {
           <p className="text-slate-400 font-medium mt-6 md:mt-0 text-sm drop-shadow-sm">Voice-First Public Benefit Discovery & Statutory Guidance</p>
         </div>
 
-        {/* Transparent Citizen Guidance Disclaimer */}
-        <div className="mt-8 p-4 rounded-xl bg-white/[0.02] border border-white/10 text-xs text-slate-400 leading-relaxed text-center sm:text-left">
-          <p>
-            <strong className="text-slate-200">सार्वजनिक सूचना (Public Notice):</strong> CivixAI उपलब्ध आधिकारिक नियमों एवं अधिसूचनाओं के आधार पर खोज एवं पात्रता मार्गदर्शन प्रदान करता है। अंतिम पात्रता, सत्यापन एवं लाभ स्वीकृति पूर्णतः संबंधित सरकारी विभाग या अधिकृत प्राधिकरण (Competent Government Authority) द्वारा की जाती है। CivixAI कभी भी आपका आधार नंबर, पासवर्ड, पिन या ओटीपी नहीं मांगता।
-          </p>
-        </div>
+
 
         <div className="mt-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center">
           <p className="text-sm text-slate-500">&copy; {new Date().getFullYear()} CivixAI. All rights reserved.</p>
