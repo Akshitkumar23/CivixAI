@@ -284,11 +284,14 @@ export function extractAndMergeProfile(
   // Land Ownership extraction with word boundaries
   if (
     lower.includes('mere naam') ||
+    lower.includes('apne naam') ||
     lower.includes('khud ki') ||
     lower.includes('own land') ||
     lower.includes('self-owned') ||
     lower.includes('self owned') ||
-    lower.includes('mera apna')
+    lower.includes('mera apna') ||
+    lower.includes('apni zameen') ||
+    lower.includes('apni jameen')
   ) {
     profile.landOwnership = 'self_owned';
     profile.hasLand = true;
@@ -775,11 +778,24 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         : ['यूपी में किसान (2 एकड़ जमीन)', 'यूपी का छात्र (छात्रवृत्ति)', '60+ वरिष्ठ नागरिक (पेंशन)', 'छोटा दुकानदार (लोन)'];
     }
 
+    let missingFields: string[] = [];
+    if (categoryIntent === 'agriculture' || updatedProfile.occupation === 'farmer') {
+      missingFields = ['कृषि भूमि का आकार (Landholding Size)', 'ज़िला / निवास (District / Residence)'];
+    } else if (categoryIntent === 'scholarship' || updatedProfile.occupation === 'student') {
+      missingFields = ['कक्षा / कोर्स (Class / Course)', 'वार्षिक पारिवारिक आय (Family Income)'];
+    } else if (categoryIntent === 'pension') {
+      missingFields = ['आयु (Age)', 'बीपीएल राशन कार्ड स्थिति (BPL Status)'];
+    } else if (categoryIntent === 'business' || updatedProfile.businessType) {
+      missingFields = ['व्यवसाय का प्रकार (Business Type)', 'आवश्यक ऋण राशि (Loan Amount)'];
+    } else {
+      missingFields = ['पेशा / स्थिति (Occupation / Situation)', 'ज़िला / राज्य (District / State)'];
+    }
+
     return {
       answer: followUpQuestion,
       updatedProfile,
       structuredProfile,
-      missingInfo: [],
+      missingInfo: missingFields,
       evaluatedSchemes: [],
       suggestionChips,
       documentChecklist: [],

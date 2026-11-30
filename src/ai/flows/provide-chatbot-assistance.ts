@@ -1,5 +1,3 @@
-'use server';
-
 /**
  * @fileOverview Intelligent Conversational Discovery Flow for CivixAI
  * Extracts structured profile information from Hindi/Hinglish/English queries,
