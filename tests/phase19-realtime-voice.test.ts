@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { POST as handleRealtimeSession, CIVIX_VOICE_INSTRUCTIONS, CIVIX_REALTIME_TOOLS } from '../src/app/api/realtime/session/route';
+import { POST as handleRealtimeSession } from '../src/app/api/realtime/session/route';
+import { CIVIX_VOICE_INSTRUCTIONS, CIVIX_REALTIME_TOOLS } from '../src/lib/realtime-config';
 import { POST as handleRealtimeTools } from '../src/app/api/realtime/tools/route';
 
 describe('Phase 19: CivixAI True Realtime Voice & Deterministic Scheme Intelligence', () => {
@@ -16,8 +17,9 @@ describe('Phase 19: CivixAI True Realtime Voice & Deterministic Scheme Intellige
 
       assert.strictEqual(response.status, 200);
       assert.strictEqual(data.ok, false);
-      assert.strictEqual(data.status, 'pending_configuration');
-      assert.strictEqual(data.fallback, 'interactive_voice');
+      assert.strictEqual(data.status, 'unavailable');
+      assert.strictEqual(data.fallback, 'browser_voice_fallback');
+      assert.ok(data.setupGuide);
       assert.ok(Array.isArray(data.tools));
       assert.strictEqual(data.tools.length, 3);
     } finally {

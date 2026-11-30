@@ -12,3 +12,7 @@
 - [x] Task 9: Connect OpenAI Realtime Function Calling directly to Deterministic Statutory Eligibility Engine.
 - [x] Task 10: Upgrade `CivixLiveVoiceModal.tsx` for WebRTC peer connections with safe interactive local fallback.
 - [x] Task 11: Author and pass comprehensive automated test suite (`tests/phase19-realtime-voice.test.ts`).
+- [x] Task 12: Realtime GA API Compatibility verification and Next.js route segregation (`src/lib/realtime-config.ts`).
+- [x] Task 13: Accurate UI status state management (`Live AI Voice connected`, `Browser Voice Fallback`, `Text Mode`, `Connecting`, `Reconnecting`, `Microphone permission required`, `Live Voice unavailable`).
+- [x] Task 14: Comprehensive citizen journeys validation (Bijnor farmer, UP BTech student, Senior citizen, Small shopkeeper).
+- [x] Task 15: Author end-to-end acceptance test suite (`tests/phase20-e2e-acceptance.test.ts`) with 100% test pass proof.

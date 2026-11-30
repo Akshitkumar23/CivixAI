@@ -112,7 +112,7 @@ export function WisprFlowComposer({
             }`}
           >
             <Keyboard className="w-3.5 h-3.5" />
-            <span>Type Instead</span>
+            <span>Text Mode</span>
           </button>
 
           <WisprFlowGuideModal />
