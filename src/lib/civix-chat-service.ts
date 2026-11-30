@@ -66,6 +66,7 @@ export interface CivixChatInput {
   context?: any;
   currentProfile?: Record<string, any>;
   conversationHistory?: Array<{ role: 'user' | 'bot'; text: string }>;
+  lang?: 'en' | 'hinglish' | 'hi';
 }
 
 export interface VoiceExtractionItem {
@@ -317,6 +318,10 @@ export function extractAndMergeProfile(
     lower.includes('mere naam') ||
     lower.includes('apne naam') ||
     lower.includes('khud ki') ||
+    lower.includes('self-owned') ||
+    lower.includes('self owned') ||
+    lower.includes('own land') ||
+    lower.includes('own name') ||
     lower.includes('own land') ||
     lower.includes('self-owned') ||
     lower.includes('self owned') ||
@@ -691,16 +696,23 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
   const currentProfile = input.currentProfile || {};
   const history = input.conversationHistory || [];
 
-  const { profile: updatedProfile, structuredProfile, categoryIntent, lang } = extractAndMergeProfile(rawQuery, currentProfile, history);
+  const { profile: updatedProfile, structuredProfile, categoryIntent, lang: detectedLang } = extractAndMergeProfile(rawQuery, currentProfile, history);
+  const activeLang = input.lang || (detectedLang === 'en' ? 'en' : 'en'); // Default to English unless specified
   const stageInfo = detectConversationalStage(rawQuery, updatedProfile);
-  const isEn = lang === 'en';
+  const isEn = activeLang === 'en';
+  const isHinglish = activeLang === 'hinglish';
+  const isHi = activeLang === 'hi';
 
   // ── STAGE 0: PURE GREETING (Zero scheme dumps, natural village helper) ──
   if (stageInfo.isGreeting) {
     const answerText = isEn
       ? `Hello! Welcome to **CivixAI Civic Assistant**.\n\n` +
-        `I help citizens in Uttar Pradesh and across India discover statutory welfare schemes, agricultural grants, scholarships, and pensions with zero bureaucratic confusion.\n\n` +
-        `To get started, please tell me your occupation, situation, or what support you are looking for, or tap an option below:`
+        `I help citizens discover statutory government welfare schemes, agricultural grants, scholarships, and pensions with zero bureaucratic confusion.\n\n` +
+        `To get started, please tell me your situation, or tap an option below:`
+      : isHinglish
+      ? `Namaste! **CivixAI Citizen Assistant** mein aapka swagat hai.\n\n` +
+        `Hum aapko verified government welfare schemes, scholarships, aur subsidies dhundhne me madad karte hain.\n\n` +
+        `Shuru karne ke liye apni zaroorat batayein ya niche kisi category par tap karein:`
       : `नमस्ते! **CivixAI जन-कल्याण सहायक** में आपका स्वागत है।\n\n` +
         `हम उत्तर प्रदेश व भारत सरकार की प्रमाणित योजनाओं में से आपकी सही पात्रता (eligibility) और जरूरी कागजात खोजने में मदद करते हैं।\n\n` +
         `शुरू करने के लिए, अपनी स्थिति बताएं (जैसे: खेती की मदद, छात्रवृत्ति, दुकान लोन या पेंशन) या नीचे दिए गए विकल्पों पर टैप करें:`;
@@ -711,6 +723,13 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
           '🎓 Student Scholarship & Free Tablet',
           '👵 Senior Citizen Pension & Ayushman',
           '🏪 PM SVANidhi & Small Business Loan'
+        ]
+      : isHinglish
+      ? [
+          '🌾 Kheti / Kisan Sahayata (PM-KISAN)',
+          '🎓 Student Scholarship & Free Tablet',
+          '👵 Old Age Pension & Ayushman Card',
+          '🏪 Dukan / Business Loan (PM SVANidhi)'
         ]
       : [
           '🌾 खेती / किसान सहायता (PM-KISAN)',
@@ -778,7 +797,9 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     lower.includes('sab batao') ||
     lower.includes('all schemes') ||
     lower.includes('list schemes') ||
-    lower.includes('can i apply for');
+    lower.includes('can i apply for') ||
+    Boolean(updatedProfile.hasPmKisanStalled) ||
+    Boolean(updatedProfile.cropDistress);
 
   // Check if we are in farmer journey and need specific details (when user did not request direct full evaluation):
   if ((categoryIntent === 'agriculture' || updatedProfile.occupation === 'farmer') && !asksDirectEvaluation) {
@@ -1397,77 +1418,209 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
 
   // Generate Wispr Flow Voice Extraction Badges
   const voiceExtractions: VoiceExtractionItem[] = [];
-  if (updatedProfile.district) {
-    voiceExtractions.push({ icon: '📍', label: 'स्थान', value: `${updatedProfile.district}, उत्तर प्रदेश` });
-  }
-  if (updatedProfile.landAcres || updatedProfile.landSize) {
-    const acres = updatedProfile.landAcres || (updatedProfile.landSize ? (updatedProfile.landSize * 2.47).toFixed(1) : '');
-    const ownership = updatedProfile.landOwnership === 'self_owned' ? 'स्वयं का खेत' : updatedProfile.landOwnership === 'tenant' ? 'बटाई / ठेका' : 'कृषि भूमि';
-    voiceExtractions.push({ icon: '🌾', label: 'भूमि व स्वामित्व', value: `${acres} एकड़ (${ownership})` });
-  }
-  if (updatedProfile.crop) {
-    const cropHindi = updatedProfile.crop === 'sugarcane' ? 'गन्ना' : updatedProfile.crop === 'wheat' ? 'गेहूं' : updatedProfile.crop === 'paddy' ? 'धान' : updatedProfile.crop;
-    const distress = updatedProfile.cropDistress ? ' (कीट प्रकोप रिपोर्ट)' : '';
-    voiceExtractions.push({ icon: '🌱', label: 'मुख्य फसल', value: `${cropHindi}${distress}` });
-  }
-  if (updatedProfile.hasPmKisanStalled) {
-    voiceExtractions.push({ icon: '⚠️', label: 'PM-KISAN स्थिति', value: 'e-KYC लंबित (किस्तें रुकी हुई)' });
-  } else if (updatedProfile.existingBenefits?.includes('PM-KISAN')) {
-    voiceExtractions.push({ icon: '✅', label: 'PM-KISAN स्थिति', value: 'सक्रिय लाभार्थी (₹6,000 प्राप्त)' });
-  } else if (updatedProfile.hasPmKisan === false || updatedProfile.confirmedFields?.includes('existingBenefits.PM-KISAN_NO')) {
-    voiceExtractions.push({ icon: '📋', label: 'PM-KISAN स्थिति', value: 'नया आवेदन पात्र (₹6,000)' });
-  }
-  if (updatedProfile.dependentStudent) {
-    voiceExtractions.push({ icon: '🎓', label: 'आश्रित सदस्य', value: `पुत्र (${updatedProfile.dependentStudent.course} छात्र) - स्कॉलरशिप व टैबलेट` });
-  }
-  if (updatedProfile.missingKhatauni) {
-    voiceExtractions.push({ icon: '📑', label: 'कागजात सूचना', value: 'खतौनी नहीं (भूलेख से निकालें)' });
+  if (isEn) {
+    if (updatedProfile.district) {
+      voiceExtractions.push({ icon: '📍', label: 'Location', value: `${updatedProfile.district}, Uttar Pradesh` });
+    }
+    if (updatedProfile.landAcres || updatedProfile.landSize) {
+      const acres = updatedProfile.landAcres || (updatedProfile.landSize ? (updatedProfile.landSize * 2.47).toFixed(1) : '');
+      const ownership = updatedProfile.landOwnership === 'self_owned' ? 'Self-Owned' : updatedProfile.landOwnership === 'tenant' ? 'Tenant / Leased' : 'Agricultural Land';
+      voiceExtractions.push({ icon: '🌾', label: 'Land & Ownership', value: `${acres} Acres (${ownership})` });
+    }
+    if (updatedProfile.crop) {
+      const cropName = updatedProfile.crop === 'sugarcane' ? 'Sugarcane' : updatedProfile.crop === 'wheat' ? 'Wheat' : updatedProfile.crop === 'paddy' ? 'Paddy' : updatedProfile.crop;
+      const distress = updatedProfile.cropDistress ? ' (Pest Infestation Reported)' : '';
+      voiceExtractions.push({ icon: '🌱', label: 'Primary Crop', value: `${cropName}${distress}` });
+    }
+    if (updatedProfile.hasPmKisanStalled) {
+      voiceExtractions.push({ icon: '⚠️', label: 'PM-KISAN Status', value: 'e-KYC Pending (Installments Stalled)' });
+    } else if (updatedProfile.existingBenefits?.includes('PM-KISAN')) {
+      voiceExtractions.push({ icon: '✅', label: 'PM-KISAN Status', value: 'Active Beneficiary (₹6,000 Received)' });
+    } else if (updatedProfile.hasPmKisan === false || updatedProfile.confirmedFields?.includes('existingBenefits.PM-KISAN_NO')) {
+      voiceExtractions.push({ icon: '📋', label: 'PM-KISAN Status', value: 'New Application Eligible (₹6,000)' });
+    }
+    if (updatedProfile.dependentStudent) {
+      voiceExtractions.push({ icon: '🎓', label: 'Family Dependent', value: `Son (${updatedProfile.dependentStudent.course} Student) - Scholarship & Tablet` });
+    }
+    if (updatedProfile.missingKhatauni) {
+      voiceExtractions.push({ icon: '📑', label: 'Document Notice', value: 'Khatauni missing (Download via Bhulekh)' });
+    }
+  } else if (isHinglish) {
+    if (updatedProfile.district) {
+      voiceExtractions.push({ icon: '📍', label: 'Location', value: `${updatedProfile.district}, UP` });
+    }
+    if (updatedProfile.landAcres || updatedProfile.landSize) {
+      const acres = updatedProfile.landAcres || (updatedProfile.landSize ? (updatedProfile.landSize * 2.47).toFixed(1) : '');
+      const ownership = updatedProfile.landOwnership === 'self_owned' ? 'Apne Naam' : updatedProfile.landOwnership === 'tenant' ? 'Batai / Theka' : 'Kheti Zameen';
+      voiceExtractions.push({ icon: '🌾', label: 'Zameen & Ownership', value: `${acres} Acre (${ownership})` });
+    }
+    if (updatedProfile.crop) {
+      const cropName = updatedProfile.crop === 'sugarcane' ? 'Ganna (Sugarcane)' : updatedProfile.crop === 'wheat' ? 'Gehu (Wheat)' : updatedProfile.crop === 'paddy' ? 'Dhan' : updatedProfile.crop;
+      const distress = updatedProfile.cropDistress ? ' (Keet Nuksan Report)' : '';
+      voiceExtractions.push({ icon: '🌱', label: 'Mukhya Fasal', value: `${cropName}${distress}` });
+    }
+    if (updatedProfile.hasPmKisanStalled) {
+      voiceExtractions.push({ icon: '⚠️', label: 'PM-KISAN Status', value: 'e-KYC Pending (Kisten Ruki Hui)' });
+    } else if (updatedProfile.existingBenefits?.includes('PM-KISAN')) {
+      voiceExtractions.push({ icon: '✅', label: 'PM-KISAN Status', value: 'Active Beneficiary (₹6,000 mil raha)' });
+    } else if (updatedProfile.hasPmKisan === false || updatedProfile.confirmedFields?.includes('existingBenefits.PM-KISAN_NO')) {
+      voiceExtractions.push({ icon: '📋', label: 'PM-KISAN Status', value: 'Naya Avedan Eligible (₹6,000)' });
+    }
+    if (updatedProfile.dependentStudent) {
+      voiceExtractions.push({ icon: '🎓', label: 'Dependent Member', value: `Ladka (${updatedProfile.dependentStudent.course} Student) - Scholarship & Tablet` });
+    }
+    if (updatedProfile.missingKhatauni) {
+      voiceExtractions.push({ icon: '📑', label: 'Kagzaat Notice', value: 'Khatauni missing (Bhulekh se nikalein)' });
+    }
+  } else {
+    if (updatedProfile.district) {
+      voiceExtractions.push({ icon: '📍', label: 'स्थान', value: `${updatedProfile.district}, उत्तर प्रदेश` });
+    }
+    if (updatedProfile.landAcres || updatedProfile.landSize) {
+      const acres = updatedProfile.landAcres || (updatedProfile.landSize ? (updatedProfile.landSize * 2.47).toFixed(1) : '');
+      const ownership = updatedProfile.landOwnership === 'self_owned' ? 'स्वयं का खेत' : updatedProfile.landOwnership === 'tenant' ? 'बटाई / ठेका' : 'कृषि भूमि';
+      voiceExtractions.push({ icon: '🌾', label: 'भूमि व स्वामित्व', value: `${acres} एकड़ (${ownership})` });
+    }
+    if (updatedProfile.crop) {
+      const cropHindi = updatedProfile.crop === 'sugarcane' ? 'गन्ना' : updatedProfile.crop === 'wheat' ? 'गेहूं' : updatedProfile.crop === 'paddy' ? 'धान' : updatedProfile.crop;
+      const distress = updatedProfile.cropDistress ? ' (कीट प्रकोप रिपोर्ट)' : '';
+      voiceExtractions.push({ icon: '🌱', label: 'मुख्य फसल', value: `${cropHindi}${distress}` });
+    }
+    if (updatedProfile.hasPmKisanStalled) {
+      voiceExtractions.push({ icon: '⚠️', label: 'PM-KISAN स्थिति', value: 'e-KYC लंबित (किस्तें रुकी हुई)' });
+    } else if (updatedProfile.existingBenefits?.includes('PM-KISAN')) {
+      voiceExtractions.push({ icon: '✅', label: 'PM-KISAN स्थिति', value: 'सक्रिय लाभार्थी (₹6,000 प्राप्त)' });
+    } else if (updatedProfile.hasPmKisan === false || updatedProfile.confirmedFields?.includes('existingBenefits.PM-KISAN_NO')) {
+      voiceExtractions.push({ icon: '📋', label: 'PM-KISAN स्थिति', value: 'नया आवेदन पात्र (₹6,000)' });
+    }
+    if (updatedProfile.dependentStudent) {
+      voiceExtractions.push({ icon: '🎓', label: 'आश्रित सदस्य', value: `पुत्र (${updatedProfile.dependentStudent.course} छात्र) - स्कॉलरशिप व टैबलेट` });
+    }
+    if (updatedProfile.missingKhatauni) {
+      voiceExtractions.push({ icon: '📑', label: 'कागजात सूचना', value: 'खतौनी नहीं (भूलेख से निकालें)' });
+    }
   }
 
   // Generate CSC Token Slip Data
   const cscActions: string[] = [];
-  const cscDocs: string[] = ['आधार कार्ड (DBT व मोबाइल से लिंक)', 'बैंक पासबुक (Aadhaar Seeded)'];
+  const cscDocs: string[] = isEn
+    ? ['Aadhaar Card (DBT & Mobile linked)', 'Bank Passbook (NPCI Seeded)']
+    : isHinglish
+    ? ['Aadhaar Card (DBT & Mobile linked)', 'Bank Passbook (Aadhaar Seeded)']
+    : ['आधार कार्ड (DBT व मोबाइल से लिंक)', 'बैंक पासबुक (Aadhaar Seeded)'];
   let benefitSum = '';
 
-  if (updatedProfile.hasPmKisanStalled) {
-    cscActions.push('PM-KISAN पोर्टल पर बायोमेट्रिक / फेस e-KYC पूर्ण कराएं (रुकी किस्तें चालू होंगी)');
-    cscDocs.push('खतौनी की नकल (upbhulekh.gov.in से 2 मिनट में डाउनलोड करें)');
-    benefitSum += '₹6,000/वर्ष (PM-KISAN) + ';
-  } else if (!updatedProfile.existingBenefits?.includes('PM-KISAN') && updatedProfile.occupation === 'farmer') {
-    cscActions.push('PM-KISAN पोर्टल पर नया किसान पंजीकरण फॉर्म भरें');
-    cscDocs.push('खतौनी की नकल (upbhulekh.gov.in)');
-    benefitSum += '₹6,000/वर्ष (PM-KISAN) + ';
-  }
+  if (isEn) {
+    if (updatedProfile.hasPmKisanStalled) {
+      cscActions.push('Complete Biometric / Face e-KYC on the PM-KISAN portal (resumes stalled installments)');
+      cscDocs.push('Land Records / Khatauni copy (download in 2 mins from upbhulekh.gov.in)');
+      benefitSum += '₹6,000/year (PM-KISAN) + ';
+    } else if (!updatedProfile.existingBenefits?.includes('PM-KISAN') && updatedProfile.occupation === 'farmer') {
+      cscActions.push('Submit new farmer registration form on PM-KISAN portal');
+      cscDocs.push('Khatauni Land Record (upbhulekh.gov.in)');
+      benefitSum += '₹6,000/year (PM-KISAN) + ';
+    }
 
-  if (updatedProfile.cropDistress) {
-    cscActions.push('PMFBY (फसल बीमा) पोर्टल पर 72 घंटे के भीतर गन्ने के कीट नुकसान की शिकायत दर्ज करें');
-    cscDocs.push('फसल बुवाई स्व-घोषणा / खतौनी');
-    benefitSum += 'फसल नुकसान मुआवजा (PMFBY) + ';
-  }
+    if (updatedProfile.cropDistress) {
+      cscActions.push('File sugarcane pest crop loss grievance on PMFBY portal within 72 hours');
+      cscDocs.push('Crop Sowing Self-Declaration / Khatauni');
+      benefitSum += 'Crop Loss Compensation (PMFBY) + ';
+    }
 
-  if (updatedProfile.occupation === 'farmer') {
-    cscActions.push('मुख्यमंत्री कृषक दुर्घटना कल्याण योजना में परिवार का विवरण दर्ज रखें');
-    benefitSum += '₹5 लाख सुरक्षा (KDKY) + ';
-  }
+    if (updatedProfile.occupation === 'farmer') {
+      cscActions.push('Ensure family details are enrolled in Mukhyamantri Krishak Durghatna Kalyan Yojana');
+      benefitSum += '₹5 Lakh Accidental Cover (KDKY) + ';
+    }
 
-  if (updatedProfile.dependentStudent) {
-    cscActions.push(`छात्र (लड़के) के लिए scholarship.up.gov.in पर ${updatedProfile.dependentStudent.course} दशमोत्तर छात्रवृत्ति फॉर्म भरें`);
-    cscActions.push('संस्थान के माध्यम से डिजीशक्ति फ्री टैबलेट पात्रता लिस्ट में नाम सत्यापित कराएं');
-    cscDocs.push('छात्र का आधार, 10वीं/12वीं अंकपत्र व संस्थान फीस रसीद');
-    benefitSum += 'पूर्ण शिक्षण शुल्क प्रतिपूर्ति + फ्री स्मार्टफोन/टैबलेट';
-  }
+    if (updatedProfile.dependentStudent) {
+      cscActions.push(`Submit Post-Matric Scholarship form for dependent son (${updatedProfile.dependentStudent.course}) on scholarship.up.gov.in`);
+      cscActions.push('Verify student name in DigiShakti Free Smartphone / Tablet institutional eligibility roster');
+      cscDocs.push('Student Aadhaar, 10th/12th Marksheet & Institute Fee Receipt');
+      benefitSum += '100% Tuition Fee Reimbursement + Free Tablet/Smartphone';
+    }
 
-  if (!benefitSum) {
-    benefitSum = 'सरकारी डीबीटी योजनाएं एवं सामाजिक सुरक्षा लाभ';
-  } else if (benefitSum.endsWith(' + ')) {
-    benefitSum = benefitSum.slice(0, -3);
+    if (!benefitSum) {
+      benefitSum = 'Government DBT Schemes & Social Security Benefits';
+    } else if (benefitSum.endsWith(' + ')) {
+      benefitSum = benefitSum.slice(0, -3);
+    }
+  } else if (isHinglish) {
+    if (updatedProfile.hasPmKisanStalled) {
+      cscActions.push('PM-KISAN portal par Biometric / Face e-KYC poori karayein (ruki kisten chalu hongi)');
+      cscDocs.push('Khatauni ki copy (upbhulekh.gov.in se 2 minute me download karein)');
+      benefitSum += '₹6,000/saal (PM-KISAN) + ';
+    } else if (!updatedProfile.existingBenefits?.includes('PM-KISAN') && updatedProfile.occupation === 'farmer') {
+      cscActions.push('PM-KISAN portal par naya kisan registration form bharein');
+      cscDocs.push('Khatauni copy (upbhulekh.gov.in)');
+      benefitSum += '₹6,000/saal (PM-KISAN) + ';
+    }
+
+    if (updatedProfile.cropDistress) {
+      cscActions.push('PMFBY (Crop Insurance) portal par 72 ghante ke andar keet nuksan complaint darj karein');
+      cscDocs.push('Fasal buwai swa-ghoshna / Khatauni');
+      benefitSum += 'Fasal nuksan compensation (PMFBY) + ';
+    }
+
+    if (updatedProfile.occupation === 'farmer') {
+      cscActions.push('Mukhyamantri Krishak Durghatna Kalyan Yojana me parivar ka vivaran darj rakhein');
+      benefitSum += '₹5 Lakh Suraksha (KDKY) + ';
+    }
+
+    if (updatedProfile.dependentStudent) {
+      cscActions.push(`Ladke ke liye scholarship.up.gov.in par ${updatedProfile.dependentStudent.course} Post-Matric Scholarship form bharein`);
+      cscActions.push('College ke madhyam se DigiShakti Free Tablet eligibility list me naam verify karayein');
+      cscDocs.push('Student Aadhaar, 10th/12th marksheet aur College Fee receipt');
+      benefitSum += 'Poori Tuition Fee Reimbursement + Free Tablet/Smartphone';
+    }
+
+    if (!benefitSum) {
+      benefitSum = 'Government DBT Schemes & Social Security Benefits';
+    } else if (benefitSum.endsWith(' + ')) {
+      benefitSum = benefitSum.slice(0, -3);
+    }
+  } else {
+    if (updatedProfile.hasPmKisanStalled) {
+      cscActions.push('PM-KISAN पोर्टल पर बायोमेट्रिक / फेस e-KYC पूर्ण कराएं (रुकी किस्तें चालू होंगी)');
+      cscDocs.push('खतौनी की नकल (upbhulekh.gov.in से 2 मिनट में डाउनलोड करें)');
+      benefitSum += '₹6,000/वर्ष (PM-KISAN) + ';
+    } else if (!updatedProfile.existingBenefits?.includes('PM-KISAN') && updatedProfile.occupation === 'farmer') {
+      cscActions.push('PM-KISAN पोर्टल पर नया किसान पंजीकरण फॉर्म भरें');
+      cscDocs.push('खतौनी की नकल (upbhulekh.gov.in)');
+      benefitSum += '₹6,000/वर्ष (PM-KISAN) + ';
+    }
+
+    if (updatedProfile.cropDistress) {
+      cscActions.push('PMFBY (फसल बीमा) पोर्टल पर 72 घंटे के भीतर गन्ने के कीट नुकसान की शिकायत दर्ज करें');
+      cscDocs.push('फसल बुवाई स्व-घोषणा / खतौनी');
+      benefitSum += 'फसल नुकसान मुआवजा (PMFBY) + ';
+    }
+
+    if (updatedProfile.occupation === 'farmer') {
+      cscActions.push('मुख्यमंत्री कृषक दुर्घटना कल्याण योजना में परिवार का विवरण दर्ज रखें');
+      benefitSum += '₹5 लाख सुरक्षा (KDKY) + ';
+    }
+
+    if (updatedProfile.dependentStudent) {
+      cscActions.push(`छात्र (लड़के) के लिए scholarship.up.gov.in पर ${updatedProfile.dependentStudent.course} दशमोत्तर छात्रवृत्ति फॉर्म भरें`);
+      cscActions.push('संस्थान के माध्यम से डिजीशक्ति फ्री टैबलेट पात्रता लिस्ट में नाम सत्यापित कराएं');
+      cscDocs.push('छात्र का आधार, 10वीं/12वीं अंकपत्र व संस्थान फीस रसीद');
+      benefitSum += 'पूर्ण शिक्षण शुल्क प्रतिपूर्ति + फ्री स्मार्टफोन/टैबलेट';
+    }
+
+    if (!benefitSum) {
+      benefitSum = 'सरकारी डीबीटी योजनाएं एवं सामाजिक सुरक्षा लाभ';
+    } else if (benefitSum.endsWith(' + ')) {
+      benefitSum = benefitSum.slice(0, -3);
+    }
   }
 
   const cscSlip: CscSlipData = {
     tokenNumber: `CIVIX-CSC-${Math.floor(100000 + Math.random() * 900000)}`,
-    title: 'जन सेवा केंद्र (CSC) त्वरित आवेदन पर्ची',
-    location: `${updatedProfile.district || 'उत्तर प्रदेश'}, भारत`,
-    actions: cscActions.length > 0 ? cscActions : ['निकटतम जन सेवा केंद्र (Jan Seva Kendra) पर जाकर पात्रता का सत्यापन कराएं'],
+    title: isEn ? 'Jan Seva Kendra (CSC) Quick Application Slip' : isHinglish ? 'Jan Seva Kendra (CSC) Quick Application Slip' : 'जन सेवा केंद्र (CSC) त्वरित आवेदन पर्ची',
+    location: `${updatedProfile.district || (isEn ? 'Uttar Pradesh' : 'उत्तर प्रदेश')}, ${isEn ? 'India' : 'भारत'}`,
+    actions: cscActions.length > 0
+      ? cscActions
+      : [isEn ? 'Visit nearest Jan Seva Kendra (CSC) to verify statutory eligibility' : isHinglish ? 'Nazdeeki Jan Seva Kendra (CSC) par jakar eligibility verify karayein' : 'निकटतम जन सेवा केंद्र (Jan Seva Kendra) पर जाकर पात्रता का सत्यापन कराएं'],
     documentsToCarry: cscDocs,
     estimatedDirectBenefit: benefitSum,
   };
@@ -1477,17 +1630,17 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     const studentSchemesToAdd = [
       {
         id: 'up_post_matric_scholarship_custom',
-        name: 'UP Post-Matric Scholarship & Fee Reimbursement (दशमोत्तर छात्रवृत्ति)',
+        name: isEn ? 'UP Post-Matric Scholarship & Fee Reimbursement' : 'UP Post-Matric Scholarship & Fee Reimbursement (दशमोत्तर छात्रवृत्ति)',
         ministry: 'Social Welfare Department, Government of Uttar Pradesh',
         jurisdiction: 'Uttar Pradesh',
         category: 'Education & Scholarship',
         productType: 'grant' as const,
-        benefitAmount: '100% शिक्षण शुल्क प्रतिपूर्ति + ₹3,000 - ₹12,000 वार्षिक भत्ता',
-        benefitSummary: 'आईटीआई, पॉलिटेक्निक व कॉलेज छात्रों के लिए शत-प्रतिशत शिक्षण शुल्क प्रतिपूर्ति।',
-        whyItMatches: ['परिवार में ITI / कॉलेज अध्ययनरत छात्र के लिए', 'उत्तर प्रदेश सरकार द्वारा संचालित'],
+        benefitAmount: isEn ? '100% Tuition Fee Reimbursement + ₹3,000 - ₹12,000 Annual Allowance' : '100% शिक्षण शुल्क प्रतिपूर्ति + ₹3,000 - ₹12,000 वार्षिक भत्ता',
+        benefitSummary: isEn ? '100% tuition fee reimbursement for ITI, Polytechnic, and degree college students in UP.' : 'आईटीआई, पॉलिटेक्निक व कॉलेज छात्रों के लिए शत-प्रतिशत शिक्षण शुल्क प्रतिपूर्ति।',
+        whyItMatches: isEn ? ['Eligible for dependent enrolled in ITI / higher education', 'Administered by Government of Uttar Pradesh'] : ['परिवार में ITI / कॉलेज अध्ययनरत छात्र के लिए', 'उत्तर प्रदेश सरकार द्वारा संचालित'],
         status: 'MATCHES_KNOWN_RULES' as const,
-        statusLabel: '🎓 आश्रित छात्र हेतु पात्र (Family Match)',
-        matchedConditions: ['उत्तर प्रदेश निवासी', 'मान्यता प्राप्त ITI / तकनीकी पाठ्यक्रम में नामांकित', 'पारिवारिक आय ₹2.5 लाख से कम'],
+        statusLabel: isEn ? '🎓 Eligible for Dependent Student (Family Match)' : '🎓 आश्रित छात्र हेतु पात्र (Family Match)',
+        matchedConditions: isEn ? ['Resident of Uttar Pradesh', 'Enrolled in recognized ITI / technical course', 'Family income under ₹2.5 Lakh'] : ['उत्तर प्रदेश निवासी', 'मान्यता प्राप्त ITI / तकनीकी पाठ्यक्रम में नामांकित', 'पारिवारिक आय ₹2.5 लाख से कम'],
         unknownConditions: [],
         unmetConditions: [],
         documentsRequired: ['Aadhaar Card', 'College Fee Receipt', 'Income Certificate', '10th/12th Marksheet'],
@@ -1498,17 +1651,17 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
       },
       {
         id: 'digishakti_free_tablet_custom',
-        name: 'Swami Vivekanand Yuva Sashaktikaran (डिजीशक्ति फ्री स्मार्टफोन/टैबलेट)',
+        name: isEn ? 'Swami Vivekanand Yuva Sashaktikaran (DigiShakti Free Smartphone/Tablet)' : 'Swami Vivekanand Yuva Sashaktikaran (डिजीशक्ति फ्री स्मार्टफोन/टैबलेट)',
         ministry: 'Department of IT & Electronics, Uttar Pradesh',
         jurisdiction: 'Uttar Pradesh',
         category: 'Youth & Technology',
         productType: 'grant' as const,
-        benefitAmount: 'निःशुल्क 5G स्मार्टफोन या टैबलेट (शिक्षा एवं डिजिटल कौशल हेतु)',
-        benefitSummary: 'उच्च शिक्षा, आईटीआई व तकनीकी छात्रों को उत्तर प्रदेश सरकार द्वारा निःशुल्क डिवाइस।',
-        whyItMatches: ['आईटीआई व तकनीकी छात्रों हेतु सीधे पात्र'],
+        benefitAmount: isEn ? 'Free 5G Smartphone or Tablet Device (for education & digital skills)' : 'निःशुल्क 5G स्मार्टफोन या टैबलेट (शिक्षा एवं डिजिटल कौशल हेतु)',
+        benefitSummary: isEn ? 'Free digital device provided by UP Government to technical, ITI, and undergraduate students.' : 'उच्च शिक्षा, आईटीआई व तकनीकी छात्रों को उत्तर प्रदेश सरकार द्वारा निःशुल्क डिवाइस।',
+        whyItMatches: isEn ? ['Directly eligible for technical & ITI students in UP'] : ['आईटीआई व तकनीकी छात्रों हेतु सीधे पात्र'],
         status: 'MATCHES_KNOWN_RULES' as const,
-        statusLabel: '📱 आश्रित छात्र हेतु पात्र (Family Match)',
-        matchedConditions: ['उत्तर प्रदेश का स्थायी निवासी', 'आईटीआई / डिप्लोमा पाठ्यक्रम में अध्ययनरत'],
+        statusLabel: isEn ? '📱 Eligible for Dependent Student (Family Match)' : '📱 आश्रित छात्र हेतु पात्र (Family Match)',
+        matchedConditions: isEn ? ['Permanent resident of Uttar Pradesh', 'Currently enrolled in ITI / diploma program'] : ['उत्तर प्रदेश का स्थायी निवासी', 'आईटीआई / डिप्लोमा पाठ्यक्रम में अध्ययनरत'],
         unknownConditions: [],
         unmetConditions: [],
         documentsRequired: ['Aadhaar Card', 'College ID / Admission Slip'],
@@ -1530,17 +1683,17 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
   if (updatedProfile.hasPmKisanStalled) {
     const stalledPmKisan: DetailedSchemeRecommendation = {
       id: 'pm_kisan_ekyc_recovery',
-      name: 'Pradhan Mantri Kisan Samman Nidhi (PM-KISAN e-KYC बहाली)',
+      name: isEn ? 'Pradhan Mantri Kisan Samman Nidhi (PM-KISAN e-KYC Reinstatement)' : 'Pradhan Mantri Kisan Samman Nidhi (PM-KISAN e-KYC बहाली)',
       ministry: 'Ministry of Agriculture and Farmers Welfare',
       jurisdiction: 'Central / All India',
       category: 'Agriculture & Farmer Welfare',
       productType: 'grant',
-      benefitAmount: '₹6,000 वार्षिक DBT (पूर्व में रुकी हुई किस्तें बैंक खाते में पुनः भेजी जाएंगी)',
-      benefitSummary: 'ई-केवाईसी लंबित होने से रुकी हुई ₹2,000 की किस्तें बायोमेट्रिक सत्यापन के बाद पुनः जारी होंगी।',
-      whyItMatches: ['आप 2 एकड़ कृषि भूमि के पात्र किसान हैं', 'e-KYC लंबित होने से रुकी किस्तें बायोमेट्रिक सत्यापन के बाद पुनः चालू होंगी'],
+      benefitAmount: isEn ? '₹6,000 Annual DBT (stalled ₹2,000 tranches re-disbursed upon biometric KYC)' : '₹6,000 वार्षिक DBT (पूर्व में रुकी हुई किस्तें बैंक खाते में पुनः भेजी जाएंगी)',
+      benefitSummary: isEn ? 'Stalled ₹2,000 quarterly tranches released upon biometric/face authentication on portal.' : 'ई-केवाईसी लंबित होने से रुकी हुई ₹2,000 की किस्तें बायोमेट्रिक सत्यापन के बाद पुनः जारी होंगी।',
+      whyItMatches: isEn ? ['Eligible farmer with registered agricultural land', 'Stalled tranches will be credited once biometric e-KYC is verified'] : ['आप 2 एकड़ कृषि भूमि के पात्र किसान हैं', 'e-KYC लंबित होने से रुकी किस्तें बायोमेट्रिक सत्यापन के बाद पुनः चालू होंगी'],
       status: 'MATCHES_KNOWN_RULES',
-      statusLabel: '⚠️ e-KYC लंबित (किस्त बहाली)',
-      matchedConditions: ['2 हेक्टेयर से कम कृषि भूमि (लघु किसान)', 'स्वयं के नाम कृषि भूमि'],
+      statusLabel: isEn ? '⚠️ e-KYC Pending (Payment Reinstatement)' : '⚠️ e-KYC लंबित (किस्त बहाली)',
+      matchedConditions: isEn ? ['Agricultural land under 2 hectares (Small Farmer)', 'Land registered in self name'] : ['2 हेक्टेयर से कम कृषि भूमि (लघु किसान)', 'स्वयं के नाम कृषि भूमि'],
       unknownConditions: [],
       unmetConditions: [],
       documentsRequired: ['Aadhaar Card (Mobile OTP)', 'Bank Passbook (NPCI Seeded)', 'Khasra-Khatauni'],
@@ -1563,33 +1716,88 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
   if (updatedProfile.hasLand !== undefined) params.append('hasLand', String(updatedProfile.hasLand));
   const redirectUrl = `/recommendations?${params.toString()}`;
 
-  // Generate Concise Hindi Voice Summary for Read-Aloud
+  // Generate Concise Voice Summary for Read-Aloud
   let voiceSummary = '';
-  if (updatedProfile.lastCorrectedField === 'landholding') {
-    voiceSummary = `आपकी जमीन संशोधित करके ${updatedProfile.landAcres} एकड़ कर दी गई है। नई योजनाओं की जांच कर ली गई है।`;
-    answerText = `जी, मैंने आपकी कृषि भूमि संशोधित करके **${updatedProfile.landAcres} एकड़** दर्ज कर ली है। इसके आधार पर अपडेट की गई योजनाएं:
+  if (isEn) {
+    if (updatedProfile.lastCorrectedField === 'landholding') {
+      voiceSummary = `Your landholding has been updated to ${updatedProfile.landAcres} acres. Eligible schemes have been re-evaluated.`;
+      answerText = `Got it, I have updated your agricultural landholding to **${updatedProfile.landAcres} acres**. Here are the revised matching schemes:
 
 ` + answerText;
-  } else if (updatedProfile.lastCorrectedField === 'dependent') {
-    voiceSummary = `पारिवारिक आश्रित संशोधित करके पुत्री ${updatedProfile.dependentStudent?.course || 'छात्रा'} दर्ज कर ली गई है।`;
-    answerText = `जी, मैंने पारिवारिक आश्रित विवरण को संशोधित करके **पुत्री (${updatedProfile.dependentStudent?.course || 'छात्रा'})** दर्ज कर लिया है। इसके आधार पर योजनाएं:
+    } else if (updatedProfile.lastCorrectedField === 'dependent') {
+      voiceSummary = `Family dependent updated to daughter (${updatedProfile.dependentStudent?.course || 'student'}).`;
+      answerText = `Got it, I have updated your family dependent details to **daughter (${updatedProfile.dependentStudent?.course || 'student'})**. Here are the matching schemes:
 
 ` + answerText;
-  } else if (updatedProfile.lastCorrectedField === 'age') {
-    voiceSummary = `आपकी आयु संशोधित करके ${updatedProfile.age} वर्ष कर दी गई है।`;
-    answerText = `जी, मैंने आपकी आयु संशोधित करके **${updatedProfile.age} वर्ष** दर्ज कर ली है। इसके आधार पर योजनाएं:
+    } else if (updatedProfile.lastCorrectedField === 'age') {
+      voiceSummary = `Your age has been updated to ${updatedProfile.age} years.`;
+      answerText = `Got it, I have updated your age to **${updatedProfile.age} years**. Here are the matching schemes:
 
 ` + answerText;
-  } else if (updatedProfile.occupation === 'farmer') {
-    const topNames = positiveRecommendations.slice(0, 3).map(s => s.name.split('(')[0].trim()).join(', ');
-    voiceSummary = `आपके लिए मुख्य रूप से ${topNames || 'कृषि योजनाएं'} मान्य हैं। ${updatedProfile.hasPmKisanStalled ? 'रुकी हुई पीएम किसान किस्त के लिए ईकेवाईसी करवाएं। ' : ''}${updatedProfile.dependentStudent ? 'आपके पुत्र की पढ़ाई के लिए स्कॉलरशिप उपलब्ध है। ' : ''}जन सेवा केंद्र पर्ची अवश्य डाउनलोड करें।`;
-  } else if (updatedProfile.occupation === 'student') {
-    voiceSummary = `आपके लिए उत्तर प्रदेश पोस्ट-मैट्रिक स्कॉलरशिप और डिजीशक्ति फ्री टैबलेट योजना मान्य है। संस्थान फीस रसीद के साथ जन सेवा केंद्र पर आवेदन करें।`;
-  } else if (updatedProfile.occupation === 'retired' || (updatedProfile.age && updatedProfile.age >= 60)) {
-    voiceSummary = `आपके लिए उत्तर प्रदेश वृद्धावस्था पेंशन ₹1,000 प्रतिमाह और 5 लाख का आयुष्मान भारत कार्ड मान्य है। जन सेवा केंद्र पर्ची देखें।`;
+    } else if (updatedProfile.occupation === 'farmer') {
+      const topNames = positiveRecommendations.slice(0, 3).map(s => s.name.split('(')[0].trim()).join(', ');
+      voiceSummary = `You are eligible for ${topNames || 'agricultural schemes'}. ${updatedProfile.hasPmKisanStalled ? 'Please complete your PM-KISAN biometric e-KYC to release stalled payments. ' : ''}${updatedProfile.dependentStudent ? 'Post-matric scholarship and free tablet are available for your student son. ' : ''}Please download your Jan Seva Kendra application slip.`;
+    } else if (updatedProfile.occupation === 'student') {
+      voiceSummary = `You qualify for UP Post-Matric Scholarship and DigiShakti Free Tablet scheme. Apply at your nearest CSC with college fee receipt.`;
+    } else if (updatedProfile.occupation === 'retired' || (updatedProfile.age && updatedProfile.age >= 60)) {
+      voiceSummary = `You qualify for UP Old Age Pension of ₹1,000 per month and Ayushman Bharat ₹5 Lakh medical cover. Check your Jan Seva Kendra slip.`;
+    } else {
+      voiceSummary = `Your verified government welfare schemes are ready. Click any scheme name to view statutory details and download your Jan Seva Kendra application slip.`;
+    }
+  } else if (isHinglish) {
+    if (updatedProfile.lastCorrectedField === 'landholding') {
+      voiceSummary = `Aapki zameen update karke ${updatedProfile.landAcres} acre kar di gayi hai. Schemes dubara check kar li gayi hain.`;
+      answerText = `Ji, maine aapki zameen update karke **${updatedProfile.landAcres} acre** darj kar li hai. Iske aadhar par schemes:
+
+` + answerText;
+    } else if (updatedProfile.lastCorrectedField === 'dependent') {
+      voiceSummary = `Family dependent update karke beti (${updatedProfile.dependentStudent?.course || 'student'}) darj kar li gayi hai.`;
+      answerText = `Ji, maine dependent update karke **beti (${updatedProfile.dependentStudent?.course || 'student'})** darj kar liya hai. Iske aadhar par schemes:
+
+` + answerText;
+    } else if (updatedProfile.lastCorrectedField === 'age') {
+      voiceSummary = `Aapki umar update karke ${updatedProfile.age} saal kar di gayi hai.`;
+      answerText = `Ji, maine aapki umar **${updatedProfile.age} saal** darj kar li hai. Iske aadhar par schemes:
+
+` + answerText;
+    } else if (updatedProfile.occupation === 'farmer') {
+      const topNames = positiveRecommendations.slice(0, 3).map(s => s.name.split('(')[0].trim()).join(', ');
+      voiceSummary = `Aapke liye mukhya roop se ${topNames || 'kheti schemes'} valid hain. ${updatedProfile.hasPmKisanStalled ? 'Ruki hui PM-KISAN installment ke liye biometric e-KYC karwayein. ' : ''}${updatedProfile.dependentStudent ? 'Aapke ladke ke liye scholarship aur free tablet uplabdh hai. ' : ''}Jan Seva Kendra slip zaroor download karein.`;
+    } else if (updatedProfile.occupation === 'student') {
+      voiceSummary = `Aapke liye UP Post-Matric Scholarship aur DigiShakti Free Tablet scheme valid hai. Fee receipt ke sath CSC par apply karein.`;
+    } else if (updatedProfile.occupation === 'retired' || (updatedProfile.age && updatedProfile.age >= 60)) {
+      voiceSummary = `Aapke liye UP Old Age Pension ₹1,000 har mahine aur Ayushman Bharat ₹5 Lakh ilaj card valid hai. CSC slip dekhein.`;
+    } else {
+      voiceSummary = `Aapki eligibility ke anusaar sarkari yojanaon ki list taiyar hai. Scheme name par click karke details dekhein aur CSC slip lein.`;
+    }
   } else {
-    voiceSummary = `आपकी पात्रता के अनुसार सरकारी योजनाओं की सूची तैयार है। योजनाओं के नाम पर क्लिक करके नियम देखें और जन सेवा केंद्र पर्ची प्राप्त करें।`;
+    if (updatedProfile.lastCorrectedField === 'landholding') {
+      voiceSummary = `आपकी जमीन संशोधित करके ${updatedProfile.landAcres} एकड़ कर दी गई है। नई योजनाओं की जांच कर ली गई है।`;
+      answerText = `जी, मैंने आपकी कृषि भूमि संशोधित करके **${updatedProfile.landAcres} एकड़** दर्ज कर ली है। इसके आधार पर अपडेट की गई योजनाएं:
+
+` + answerText;
+    } else if (updatedProfile.lastCorrectedField === 'dependent') {
+      voiceSummary = `पारिवारिक आश्रित संशोधित करके पुत्री ${updatedProfile.dependentStudent?.course || 'छात्रा'} दर्ज कर ली गई है।`;
+      answerText = `जी, मैंने पारिवारिक आश्रित विवरण को संशोधित करके **पुत्री (${updatedProfile.dependentStudent?.course || 'छात्रा'})** दर्ज कर लिया है। इसके आधार पर योजनाएं:
+
+` + answerText;
+    } else if (updatedProfile.lastCorrectedField === 'age') {
+      voiceSummary = `आपकी आयु संशोधित करके ${updatedProfile.age} वर्ष कर दी गई है।`;
+      answerText = `जी, मैंने आपकी आयु संशोधित करके **${updatedProfile.age} वर्ष** दर्ज कर ली है। इसके आधार पर योजनाएं:
+
+` + answerText;
+    } else if (updatedProfile.occupation === 'farmer') {
+      const topNames = positiveRecommendations.slice(0, 3).map(s => s.name.split('(')[0].trim()).join(', ');
+      voiceSummary = `आपके लिए मुख्य रूप से ${topNames || 'कृषि योजनाएं'} मान्य हैं। ${updatedProfile.hasPmKisanStalled ? 'रुकी हुई पीएम किसान किस्त के लिए ईकेवाईसी करवाएं। ' : ''}${updatedProfile.dependentStudent ? 'आपके पुत्र की पढ़ाई के लिए स्कॉलरशिप उपलब्ध है। ' : ''}जन सेवा केंद्र पर्ची अवश्य डाउनलोड करें।`;
+    } else if (updatedProfile.occupation === 'student') {
+      voiceSummary = `आपके लिए उत्तर प्रदेश पोस्ट-मैट्रिक स्कॉलरशिप और डिजीशक्ति फ्री टैबलेट योजना मान्य है। संस्थान फीस रसीद के साथ जन सेवा केंद्र पर आवेदन करें।`;
+    } else if (updatedProfile.occupation === 'retired' || (updatedProfile.age && updatedProfile.age >= 60)) {
+      voiceSummary = `आपके लिए उत्तर प्रदेश वृद्धावस्था पेंशन ₹1,000 प्रतिमाह और 5 लाख का आयुष्मान भारत कार्ड मान्य है। जन सेवा केंद्र पर्ची देखें।`;
+    } else {
+      voiceSummary = `आपकी पात्रता के अनुसार सरकारी योजनाओं की सूची तैयार है। योजनाओं के नाम पर क्लिक करके नियम देखें और जन सेवा केंद्र पर्ची प्राप्त करें।`;
+    }
   }
+
 
   return {
     answer: answerText,

@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Volume2, VolumeX, Square, Pause, Play, Loader2 } from 'lucide-react';
+import { Volume2, Square, Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface ReadAloudButtonProps {
   text: string;
   lang?: 'hi-IN' | 'en-IN';
+  label?: string;
   className?: string;
   variant?: 'default' | 'outline' | 'ghost' | 'secondary';
   size?: 'default' | 'sm' | 'lg' | 'icon';
@@ -20,6 +21,7 @@ export function ReadAloudButton({
   variant = 'outline',
   size = 'sm',
   showLabel = true,
+  label,
 }: ReadAloudButtonProps) {
   const [isSupported, setIsSupported] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -94,7 +96,7 @@ export function ReadAloudButton({
       setIsPaused(false);
     };
 
-    utterance.onerror = (e) => {
+    utterance.onerror = () => {
       // SpeechSynthesis error
       setIsPlaying(false);
       setIsPaused(false);
@@ -133,17 +135,17 @@ export function ReadAloudButton({
         {isPlaying && !isPaused ? (
           <>
             <Pause className="w-3.5 h-3.5 text-blue-400 animate-pulse" />
-            {showLabel && <span>रोकें (Pause)</span>}
+            {showLabel && <span>{lang === 'en-IN' ? 'Pause' : 'रोकें (Pause)'}</span>}
           </>
         ) : isPlaying && isPaused ? (
           <>
             <Play className="w-3.5 h-3.5 text-amber-400" />
-            {showLabel && <span>फिर सुनें (Resume)</span>}
+            {showLabel && <span>{lang === 'en-IN' ? 'Resume' : 'फिर सुनें (Resume)'}</span>}
           </>
         ) : (
           <>
             <Volume2 className="w-3.5 h-3.5 text-blue-400" />
-            {showLabel && <span>बोलकर सुनाएं</span>}
+            {showLabel && <span>{label || (lang === 'en-IN' ? 'Listen' : 'बोलकर सुनाएं')}</span>}
           </>
         )}
       </Button>

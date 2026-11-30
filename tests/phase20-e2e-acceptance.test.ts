@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { POST as handleRealtimeSession } from '../src/app/api/realtime/session/route';
-import { CIVIX_VOICE_INSTRUCTIONS, CIVIX_REALTIME_TOOLS } from '../src/lib/realtime-config';
+import { CIVIX_REALTIME_TOOLS } from '../src/lib/realtime-config';
 import { POST as handleRealtimeTools } from '../src/app/api/realtime/tools/route';
 import { handleCivixChatQuery } from '../src/lib/civix-chat-service';
 import schemesData from '../src/lib/schemes.json' with { type: 'json' };
@@ -22,14 +22,14 @@ describe('Phase 20: Realtime Voice Activation, Device Testing & Citizen Acceptan
     // Schema validations
     assert.strictEqual(evalTool.type, 'function');
     assert.strictEqual(evalTool.parameters.type, 'object');
-    assert.ok(evalTool.parameters.required.includes('query'));
+    assert.ok(evalTool.parameters.required?.includes('query'));
 
     assert.strictEqual(detailsTool.type, 'function');
-    assert.ok(detailsTool.parameters.required.includes('schemeId'));
+    assert.ok(detailsTool.parameters.required?.includes('schemeId'));
   });
 
   it('2. Zero Permanent Key Leakage: API responses never expose server secrets to client', async () => {
-    const res = await handleRealtimeSession();
+    const res = await handleRealtimeSession(new Request('http://localhost/api/realtime/session', { method: 'POST' }));
     const data = await res.json();
 
     assert.strictEqual(res.status, 200);
@@ -214,5 +214,36 @@ describe('Phase 20: Realtime Voice Activation, Device Testing & Citizen Acceptan
     assert.strictEqual(data.scheme.id, 'myscheme_ksy');
     assert.ok(data.scheme.applicationUrl.includes('mksy.up.gov.in') || data.scheme.applicationUrl.includes('up.gov.in'));
     assert.ok(data.scheme.documents.length >= 2);
+  });
+
+  // ── 8. MULTI-LINGUAL SUPPORT (ENGLISH-FIRST, HINGLISH, HINDI) ──
+  it('10. English-First Default: returns clean English greetings, extractions and CSC slip when lang is en', async () => {
+    const result = await handleCivixChatQuery({
+      query: 'Hello',
+      lang: 'en',
+    });
+    assert.ok(result.answer.includes('Welcome to **CivixAI Civic Assistant**'));
+    assert.ok(result.suggestionChips.some(c => c.includes('Small Farmer Subsidies')));
+  });
+
+  it('11. Hinglish Option: returns friendly conversational Romanized Hinglish when lang is hinglish', async () => {
+    const result = await handleCivixChatQuery({
+      query: 'Hello',
+      lang: 'hinglish',
+    });
+    assert.ok(result.answer.includes('swagat hai') || result.answer.includes('CivixAI'));
+    assert.ok(!/[\u0900-\u097F]/.test(result.answer), 'Hinglish greeting must use romanized script');
+  });
+
+  it('12. English Mode Extraction & CSC Slip: farmer inquiry produces English metadata', async () => {
+    const result = await handleCivixChatQuery({
+      query: 'I have 2 acres of land in Bijnor, sugarcane crop with pest damage, and my PM-KISAN is stalled',
+      lang: 'en',
+    });
+    assert.ok(result.voiceExtractions && result.voiceExtractions.length > 0);
+    assert.ok(result.voiceExtractions.some(e => e.label === 'Location' || e.label === 'Primary Crop'));
+    assert.ok(result.cscSlip);
+    assert.ok(result.cscSlip.title.includes('Jan Seva Kendra'));
+    assert.ok(result.cscSlip.actions.some(a => a.includes('PM-KISAN')));
   });
 });

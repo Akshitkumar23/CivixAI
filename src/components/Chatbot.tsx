@@ -40,93 +40,94 @@ const PERSONAS = [
   {
     id: 'farmer',
     emoji: '🌾',
-    title: 'Kisan (Farmer)',
-    desc: 'Zameen, Fasal Beema, PM-Kisan',
+    title: 'Farmer / Agriculture',
+    desc: 'PM-KISAN, PMFBY, KDKY Insurance',
     profilePatch: { occupation: 'farmer', state: 'Uttar Pradesh' },
-    greeting: `Namaste Kisan Bhai! 🙏 Aapne **Kisan (Farmer)** chuna hai.\n\nAb niche text box mein apne **Wispr Flow bubble** se bolein ya type karein:\n• Aapke paas kitni zameen hai (acre / bigha / hectare)?\n• Zameen khud ke naam par darj hai ya parivar ke?\n• Kaun si fasal ugata hain aur kaisa labh chahiye?`,
+    greeting: `Hello! 🌾 You selected **Farmer / Agriculture**.\n\nPlease describe your requirement with Wispr Flow or the Speak button:\n• How many acres of land do you cultivate?\n• What is your main crop (e.g. Sugarcane, Wheat, Paddy)?\n• Is your PM-KISAN installment active or stalled?`,
     chips: [
-      'Mere paas 2 acre zameen hai (UP)',
-      'PM-KISAN Samman Nidhi chahiye',
-      'Fasal Beema Yojana ki jankari',
-      'Kisan Credit Card (KCC) loan',
+      '2 Acres land, Sugarcane cultivation',
+      'PM-KISAN e-KYC stalled',
+      'Crop loss / pest damage report',
+      'Kisan Credit Card (KCC) limit',
     ],
-    placeholder: 'Bolein: "Mere paas 2 acre zameen hai aur..."',
+    placeholder: 'Say: "I have 2 acres of land in Bijnor and cultivate sugarcane..."',
   },
   {
     id: 'student',
     emoji: '🎓',
-    title: 'Chhatra (Student)',
-    desc: 'Scholarship, Free Tablet, Fee',
+    title: 'Student / Scholar',
+    desc: 'Scholarships, Free Device Scheme',
     profilePatch: { occupation: 'student', state: 'Uttar Pradesh' },
-    greeting: `Namaste! 🎓 Aapne **Student / Chhatra** chuna hai.\n\nWispr Flow se batayein:\n• Aap school mein hain ya college (course)?\n• Parivar ki annual income kitni hai?\n• Fee scholarship chahiye ya free tablet/laptop?`,
+    greeting: `Hello! 🎓 You selected **Student / Scholar**.\n\nPlease share your education details:\n• Which course are you currently enrolled in (10th/12th/ITI/College)?\n• Is your family income under ₹2.5 Lakh per year?`,
     chips: [
-      'College Student (Family Income < 2.5 Lakh)',
-      'UP Post-Matric Scholarship',
-      'UP Free Tablet & Smartphone Scheme',
+      'UP Post-Matric Scholarship & Fee Reimbursement',
+      'DigiShakti Free Smartphone / Tablet',
+      'National Scholarship Portal (NSP)',
     ],
-    placeholder: 'Bolein: "Main college student hoon aur family income..."',
+    placeholder: 'Say: "I am an ITI student and need scholarship and free tablet..."',
   },
   {
-    id: 'senior_citizen',
+    id: 'senior',
     emoji: '👵',
-    title: 'Varishth Nagrik (60+)',
+    title: 'Senior Citizen (60+)',
     desc: 'Old Age Pension, Ayushman Card',
-    profilePatch: { age: 62, state: 'Uttar Pradesh', occupation: 'unemployed' },
-    greeting: `Pranam! 👵 Aapne **Varishth Nagrik (Senior Citizen)** chuna hai.\n\nWispr Flow se batayein:\n• Aapki umar (age) kitni hai?\n• Kya aapke paas BPL / Ration card hai?\n• Monthly pension chahiye ya Ayushman 5 Lakh ilaj card?`,
+    profilePatch: { age: 62, occupation: 'retired', state: 'Uttar Pradesh' },
+    greeting: `Hello! 👵 You selected **Senior Citizen Welfare**.\n\nPlease share:\n• What is your age (e.g. 60+)?\n• Do you hold a BPL / Antyodaya ration card?`,
     chips: [
-      'Umar 62 saal hai aur BPL card hai',
-      'Vridhavastha (Old Age) Pension',
-      'Ayushman 5 Lakh Free Ilaj Card',
+      'UP Old Age Pension (₹1,000/month)',
+      'Ayushman Bharat (₹5 Lakh Medical Cover)',
+      'Rashtriya Vayoshri Yojana (Assistive Devices)',
     ],
-    placeholder: 'Bolein: "Meri umar 64 saal hai aur BPL card hai..."',
+    placeholder: 'Say: "I am 64 years old with a BPL card and need pension..."',
   },
   {
-    id: 'shopkeeper',
+    id: 'business',
     emoji: '🏪',
-    title: 'Vyapari / MSME',
-    desc: 'Kirana, Street Vendor, Mudra',
+    title: 'Retail / Small Business',
+    desc: 'PM SVANidhi, Mudra Loan',
     profilePatch: { occupation: 'business', state: 'Uttar Pradesh' },
-    greeting: `Namaste Vyapari Ji! 🏪 Aapne **Chhota Vyapari / MSME** chuna hai.\n\nWispr Flow se batayein:\n• Aapki dukan ya business kis cheez ka hai?\n• Kitna working capital ya loan chahiye?\n• Dukan shahar (urban) mein hai ya gramin mein?`,
+    greeting: `Hello! 🏪 You selected **Retail / Small Business**.\n\nPlease share:\n• What type of business or shop do you operate?\n• How much working capital loan do you need (e.g. ₹10k - ₹50k)?`,
     chips: [
       'Kirana / Retail shopkeeper',
       'PM SVANidhi ₹50,000 Loan',
       'Pradhan Mantri Mudra Loan',
-      'UP CM-YUVA Swarojgar Loan',
+      'UP CM-YUVA Entrepreneurship Loan',
     ],
-    placeholder: 'Bolein: "Meri choti dukan hai aur loan chahiye..."',
+    placeholder: 'Say: "I have a small retail store and need working capital..."',
   },
   {
     id: 'woman',
     emoji: '👩',
-    title: 'Mahila Kalyan / SHG',
-    desc: 'Kanya Sumangala, Vidhwa Pension',
+    title: 'Women Welfare / SHG',
+    desc: 'Kanya Sumangala, Destitute Pension',
     profilePatch: { gender: 'female', state: 'Uttar Pradesh' },
-    greeting: `Namaste! 👩 Aapne **Mahila Kalyan / SHG** chuna hai.\n\nWispr Flow se batayein:\n• Kanya Sumangala beti ki sahayata chahiye ya Vidhwa Pension?\n• Mahila SHG loan chahiye ya Free Silai Machine yojana?`,
+    greeting: `Hello! 👩 You selected **Women Welfare & SHG**.\n\nPlease share:\n• Are you seeking Kanya Sumangala for a girl child or Destitute Women Pension?\n• Are you interested in Women Self-Help Group (SHG) credit support or sewing machines?`,
     chips: [
-      'Beti ke liye Kanya Sumangala Yojana',
-      'UP Vidhwa (Destitute Women) Pension',
-      'Mahila Self-Help Group (SHG) Madad',
+      'Kanya Sumangala Yojana for Girl Child',
+      'UP Destitute Women (Widow) Pension',
+      'Women Self-Help Group (SHG) Support',
     ],
-    placeholder: 'Bolein: "Mujhe beti ki padhai ke liye sahayata chahiye..."',
+    placeholder: 'Say: "I need educational grant assistance for my daughter..."',
   },
   {
     id: 'youth',
     emoji: '💼',
-    title: 'Yuva / Berozgar',
-    desc: 'PMKVY, Vishwakarma, Skill',
+    title: 'Youth / Employment',
+    desc: 'PMKVY, Skill Training, ODOP',
     profilePatch: { state: 'Uttar Pradesh', occupation: 'unemployed' },
-    greeting: `Namaste! 💼 Aapne **Yuva / Rozgar Search** chuna hai.\n\nWispr Flow se batayein:\n• Aapki qualification (10th/12th/Graduate/ITI) kya hai?\n• Skill training (PMKVY) chahiye ya apna kaam shuru karne ke liye toolkit/loan?`,
+    greeting: `Hello! 💼 You selected **Youth / Employment Search**.\n\nPlease share:\n• What is your highest qualification (10th/12th/Graduate/ITI)?\n• Are you looking for free skill training (PMKVY) or toolkits / self-employment loans?`,
     chips: [
-      'PMKVY Free Skill Training',
-      'PM Vishwakarma Toolkit & Loan',
+      'PMKVY Free Skill Certification',
+      'PM Vishwakarma Toolkit & Concessional Loan',
       'One District One Product (ODOP) UP',
     ],
-    placeholder: 'Bolein: "Maine 12th pass ki hai aur skill training chahiye..."',
+    placeholder: 'Say: "I completed 12th grade and need free vocational training..."',
   },
 ];
 
 export default function Chatbot({ context }: { context?: any[] }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [language, setLanguage] = useState<'en' | 'hinglish' | 'hi'>('en');
   const [wisprInstruction, setWisprInstruction] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -138,6 +139,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const [copiedSlip, setCopiedSlip] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
+  const dictationBaseRef = useRef('');
   const sendQueryRef = useRef<(query: string) => Promise<void>>(async () => {});
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -162,8 +164,9 @@ export default function Chatbot({ context }: { context?: any[] }) {
     }
 
     try {
+      dictationBaseRef.current = input.trim();
       const recognition = new SpeechRecognition();
-      recognition.lang = 'hi-IN';
+      recognition.lang = language === 'en' ? 'en-IN' : 'hi-IN';
       recognition.continuous = true;
       recognition.interimResults = true;
 
@@ -177,7 +180,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
           currentTranscript += event.results[i][0].transcript;
         }
         if (currentTranscript) {
-          setInput(currentTranscript);
+          setInput(dictationBaseRef.current ? `${dictationBaseRef.current} ${currentTranscript}` : currentTranscript);
         }
       };
 
@@ -277,6 +280,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
           context,
           currentProfile: userProfile,
           conversationHistory: messages.map((m) => ({ role: m.role, text: m.text })),
+          lang: language,
         }),
       });
 
@@ -353,10 +357,16 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const handleSelectPersona = (persona: (typeof PERSONAS)[number]) => {
     setUserProfile((prev) => ({ ...prev, ...persona.profilePatch }));
 
+    const userMessageText = language === 'en'
+      ? `${persona.emoji} I am a ${persona.title}.`
+      : language === 'hinglish'
+      ? `${persona.emoji} Main ek ${persona.title} hoon.`
+      : `${persona.emoji} मैं ${persona.title} हूँ।`;
+
     const userMessage: Message = {
       id: Date.now(),
       role: 'user',
-      text: `${persona.emoji} Main ek ${persona.title} hoon.`,
+      text: userMessageText,
     };
 
     const botMessage: Message = {
@@ -367,7 +377,11 @@ export default function Chatbot({ context }: { context?: any[] }) {
     };
 
     setMessages([userMessage, botMessage]);
-    setWisprInstruction(`Wispr Flow se bolein: ${persona.placeholder}`);
+    setWisprInstruction(
+      language === 'en'
+        ? `Speak with Wispr Flow: ${persona.placeholder}`
+        : `Wispr Flow se bolein: ${persona.placeholder}`
+    );
     setTimeout(() => {
       textareaRef.current?.focus();
     }, 150);
@@ -377,9 +391,19 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const handleWisprLauncherClick = () => {
     setIsOpen(true);
     if (messages.length === 0) {
-      setWisprInstruction('Step 1: Pehle apna varg chunein ya Wispr Flow se bolein.');
+      setWisprInstruction(
+        language === 'en'
+          ? 'Step 1: Select your category below or speak with Wispr Flow / Speak button.'
+          : language === 'hinglish'
+          ? 'Step 1: Pehle apna varg chunein ya Wispr Flow se bolein.'
+          : 'चरण 1: पहले अपना वर्ग चुनें या Wispr Flow से बोलें।'
+      );
     } else {
-      setWisprInstruction('Use your Wispr Flow shortcut or floating bubble to dictate.');
+      setWisprInstruction(
+        language === 'en'
+          ? 'Use your Wispr Flow shortcut, floating bubble, or Speak button to dictate.'
+          : 'Wispr Flow shortcut, bubble ya Speak button se bolein.'
+      );
     }
     setTimeout(() => {
       textareaRef.current?.focus();
@@ -390,137 +414,137 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const formFields = [
     {
       id: 'state',
-      label: 'राज्य (State)',
+      label: 'State',
       value: userProfile.state || 'Uttar Pradesh',
       isFilled: true,
       badge: '✓ Confirmed',
     },
     {
       id: 'district',
-      label: 'जिला (District)',
-      value: userProfile.district || 'सभी जिले (All UP)',
+      label: 'District',
+      value: userProfile.district || 'All UP Districts',
       isFilled: Boolean(userProfile.district),
       badge: userProfile.district ? '✓ Confirmed' : 'Default',
     },
     {
       id: 'occupation',
-      label: 'पेशा / श्रेणी (Category)',
+      label: 'Target Category',
       value: userProfile.occupation ? (
-        userProfile.occupation === 'farmer' ? '🌾 किसान (Farmer)' :
-        userProfile.occupation === 'student' ? '🎓 छात्र (Student)' :
-        userProfile.occupation === 'business' ? '🏪 व्यापारी (MSME)' :
-        userProfile.occupation === 'unemployed' ? '💼 युवा / बेरोजगार' :
+        userProfile.occupation === 'farmer' ? '🌾 Farmer (Agriculture)' :
+        userProfile.occupation === 'student' ? '🎓 Student / Scholar' :
+        userProfile.occupation === 'business' ? '🏪 Retail / MSME' :
+        userProfile.occupation === 'unemployed' ? '💼 Youth / Unemployed' :
         userProfile.occupation
-      ) : 'लक्षित वर्ग चुनें',
+      ) : 'Select Category',
       isFilled: Boolean(userProfile.occupation),
       badge: userProfile.occupation ? '✓ Confirmed' : '⏳ Pending',
     },
     {
       id: 'age',
-      label: 'आयु (Age)',
-      value: userProfile.age ? `${userProfile.age} वर्ष (Years)` : 'पूछा जाएगा',
+      label: 'Age',
+      value: userProfile.age ? `${userProfile.age} Years` : 'To be confirmed',
       isFilled: Boolean(userProfile.age),
       badge: userProfile.age ? '✓ Confirmed' : 'General',
     },
     ...(userProfile.occupation === 'farmer' || userProfile.hasLand || userProfile.landSize !== undefined ? [
       {
         id: 'landSize',
-        label: 'कृषि भूमि (Landholding)',
-        value: userProfile.landAcres ? `${userProfile.landAcres} एकड़ (~${userProfile.landSize} हे.)` : userProfile.landSize !== undefined ? `${userProfile.landSize} ${userProfile.landUnit || 'हेक्टेयर'}` : 'पुष्टि आवश्यक',
+        label: 'Agricultural Landholding',
+        value: userProfile.landAcres ? `${userProfile.landAcres} Acres (~${userProfile.landSize} Ha)` : userProfile.landSize !== undefined ? `${userProfile.landSize} ${userProfile.landUnit || 'Ha'}` : 'Confirmation Needed',
         isFilled: userProfile.landSize !== undefined,
-        badge: userProfile.landSize !== undefined ? '✓ Confirmed' : '⏳ बोलें (कितने एकड़)',
+        badge: userProfile.landSize !== undefined ? '✓ Confirmed' : '⏳ Speak (Acres)',
       },
       {
         id: 'landOwnership',
-        label: 'भूमि स्वामित्व (Ownership)',
-        value: userProfile.landOwnership === 'self_owned' ? 'स्वयं के नाम (Self-owned)' :
-               userProfile.landOwnership === 'tenant' ? 'बटाई / ठेका (Tenant)' : 'पुष्टि आवश्यक',
+        label: 'Land Ownership',
+        value: userProfile.landOwnership === 'self_owned' ? 'Self-Owned' :
+               userProfile.landOwnership === 'tenant' ? 'Tenant / Leased' : 'Confirmation Needed',
         isFilled: Boolean(userProfile.landOwnership),
-        badge: userProfile.landOwnership ? '✓ Confirmed' : '⏳ बोलें (अपने नाम / बटाई)',
+        badge: userProfile.landOwnership ? '✓ Confirmed' : '⏳ Speak (Ownership)',
       },
       {
         id: 'crop',
-        label: 'मुख्य फसल (Primary Crop)',
+        label: 'Primary Crop',
         value: userProfile.crop ? (
-          userProfile.crop === 'sugarcane' ? 'गन्ना (Sugarcane)' :
-          userProfile.crop === 'wheat' ? 'गेहूं (Wheat)' :
-          userProfile.crop === 'paddy' ? 'धान (Paddy)' : userProfile.crop
-        ) : 'सामान्य फसलें',
+          userProfile.crop === 'sugarcane' ? 'Sugarcane' :
+          userProfile.crop === 'wheat' ? 'Wheat' :
+          userProfile.crop === 'paddy' ? 'Paddy / Rice' : userProfile.crop
+        ) : 'General Crops',
         isFilled: Boolean(userProfile.crop),
-        badge: userProfile.crop ? '✓ Confirmed' : '⏳ बोलें (मुख्य फसल)',
+        badge: userProfile.crop ? '✓ Confirmed' : '⏳ Speak (Crop)',
       },
       {
         id: 'existingBenefits',
-        label: 'पूर्व लाभ (PM-KISAN)',
+        label: 'Prior Benefit (PM-KISAN)',
         value: userProfile.hasPmKisanStalled
-          ? '⚠️ e-KYC लंबित (किस्त रुकी)'
+          ? '⚠️ e-KYC Pending (Installment Stalled)'
           : userProfile.existingBenefits?.includes('PM-KISAN')
-          ? 'हाँ, प्राप्त हो रहा है'
+          ? 'Yes, Active Beneficiary'
           : userProfile.hasPmKisan === false
-          ? 'नहीं मिल रहा (नया लाभ संभव)'
-          : 'पुष्टि आवश्यक',
+          ? 'Not Receiving (New Eligible)'
+          : 'Confirmation Needed',
         isFilled: Boolean(userProfile.hasPmKisanStalled || userProfile.existingBenefits?.includes('PM-KISAN') || userProfile.hasPmKisan === false),
         badge: userProfile.hasPmKisanStalled
-          ? '⚠️ e-KYC आवश्यक'
+          ? '⚠️ e-KYC Required'
           : (userProfile.existingBenefits?.includes('PM-KISAN') || userProfile.hasPmKisan === false)
           ? '✓ Confirmed'
-          : '⏳ बोलें (हाँ / नहीं)',
+          : '⏳ Speak (Yes / No)',
       },
       ...(userProfile.cropDistress ? [{
         id: 'cropDistress',
-        label: 'फसल संकट (Distress)',
-        value: 'कीट प्रकोप / नुकसान रिपोर्ट',
+        label: 'Crop Distress',
+        value: 'Pest Infestation Reported',
         isFilled: true,
-        badge: '✓ PMFBY दावा पात्र',
+        badge: '✓ PMFBY Eligible',
       }] : []),
       ...(userProfile.dependentStudent ? [{
         id: 'dependentStudent',
-        label: 'पारिवारिक आश्रित (Family)',
-        value: `पुत्र (${userProfile.dependentStudent.course} छात्र)`,
+        label: 'Family Dependent',
+        value: `Son (${userProfile.dependentStudent.course} Student)`,
         isFilled: true,
-        badge: '✓ छात्रवृत्ति पात्र',
+        badge: '✓ Scholarship Eligible',
       }] : []),
     ] : userProfile.occupation === 'student' ? [
       {
         id: 'educationLevel',
-        label: 'शिक्षा स्तर (Course)',
-        value: userProfile.educationLevel || 'कॉलेज / उच्च शिक्षा',
+        label: 'Education / Course',
+        value: userProfile.educationLevel || 'College / Technical Education',
         isFilled: true,
         badge: '✓ Confirmed',
       },
       {
         id: 'annualIncome',
-        label: 'पारिवारिक वार्षिक आय',
-        value: userProfile.annualIncome ? `₹${userProfile.annualIncome.toLocaleString('en-IN')}` : '< ₹2.5 लाख (दायरा)',
+        label: 'Annual Family Income',
+        value: userProfile.annualIncome ? `₹${userProfile.annualIncome.toLocaleString('en-IN')}` : '< ₹2.5 Lakh (Valid Range)',
         isFilled: Boolean(userProfile.annualIncome),
-        badge: userProfile.annualIncome ? '✓ Confirmed' : '⏳ दायरा मान्य',
+        badge: userProfile.annualIncome ? '✓ Confirmed' : '⏳ Bracket Valid',
       },
     ] : userProfile.age >= 60 || userProfile.occupation === 'retired' ? [
       {
         id: 'seniorStatus',
-        label: 'वरिष्ठ नागरिक स्थिति',
-        value: '60+ वर्ष (वरिष्ठ नागरिक)',
+        label: 'Senior Citizen Status',
+        value: '60+ Years (Senior Citizen)',
         isFilled: true,
         badge: '✓ Confirmed',
       },
       {
         id: 'isBPL',
-        label: 'राशन / BPL कार्ड',
-        value: userProfile.isBPL ? 'हाँ (BPL / अंत्योदय)' : 'सामान्य',
+        label: 'Ration / BPL Card',
+        value: userProfile.isBPL ? 'Yes (BPL / Antyodaya)' : 'General',
         isFilled: Boolean(userProfile.isBPL),
-        badge: userProfile.isBPL ? '✓ Confirmed' : 'पेंशन हेतु',
+        badge: userProfile.isBPL ? '✓ Confirmed' : 'For Pension',
       },
     ] : userProfile.occupation === 'business' ? [
       {
         id: 'businessType',
-        label: 'उद्यम प्रकार',
-        value: 'खुदरा / छोटी दुकान (Vendor/Retail)',
+        label: 'Enterprise Type',
+        value: 'Retail / Small Shop (Vendor/MSME)',
         isFilled: true,
         badge: '✓ Confirmed',
       },
       {
         id: 'loanRequirement',
-        label: 'ऋण आवश्यकता',
+        label: 'Loan Requirement',
         value: '₹10,000 - ₹50,000 (PM SVANidhi/Mudra)',
         isFilled: true,
         badge: '✓ Confirmed',
@@ -528,7 +552,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
     ] : []),
   ];
 
-  const filledCount = formFields.filter((f) => f.isFilled).length;
+    const filledCount = formFields.filter((f) => f.isFilled).length;
   const totalCount = formFields.length;
   const progressPercent = Math.round((filledCount / totalCount) * 100);
 
@@ -573,11 +597,11 @@ export default function Chatbot({ context }: { context?: any[] }) {
                     CivixAI Voice & Scheme Discovery
                   </h2>
                   <Badge className="hidden sm:inline-flex bg-emerald-500/15 text-emerald-300 border-emerald-500/30 text-[10px] px-2 py-0">
-                    सत्यापित पात्रता (Verified Eligibility)
+                    Verified Eligibility
                   </Badge>
                 </div>
                 <p className="text-[11px] text-slate-400 leading-tight">
-                  आधिकारिक सरकारी योजनाएं एवं पात्रता खोज
+                  Official Welfare Schemes & Statutory Eligibility Engine
                 </p>
               </div>
             </div>
@@ -595,6 +619,46 @@ export default function Chatbot({ context }: { context?: any[] }) {
                 {showMobileForm ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
               </button>
 
+              {/* Language Selector Pill Toggle (English | Hinglish | Hindi) */}
+              <div className="flex items-center rounded-lg bg-white/5 p-0.5 border border-white/10 text-xs shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setLanguage('en')}
+                  className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all ${
+                    language === 'en'
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                  title="English (Default)"
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLanguage('hinglish')}
+                  className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all ${
+                    language === 'hinglish'
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                  title="Hinglish (Conversational Romanized)"
+                >
+                  Hinglish
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLanguage('hi')}
+                  className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all ${
+                    language === 'hi'
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                  title="हिंदी (Devanagari Hindi)"
+                >
+                  हिंदी
+                </button>
+              </div>
+
               {/* Reset Category button */}
               {messages.length > 0 && (
                 <button
@@ -602,10 +666,10 @@ export default function Chatbot({ context }: { context?: any[] }) {
                   onClick={() => {
                     setMessages([]);
                     setUserProfile({});
-                    setWisprInstruction('Step 1: Pehle apna varg chunein ya Wispr Flow se bolein.');
+                    setWisprInstruction(null);
                   }}
                   className="h-8 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 text-xs font-medium inline-flex items-center gap-1.5 transition-all"
-                  title="Start Over / Change Category"
+                  title="Start Over / Clear Chat"
                 >
                   <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
                   <span className="hidden sm:inline">Reset</span>
@@ -641,14 +705,14 @@ export default function Chatbot({ context }: { context?: any[] }) {
                 <div className="flex items-center justify-between">
                   <h3 className="font-bold text-white text-sm flex items-center gap-2">
                     <ClipboardList className="w-4 h-4 text-blue-400" />
-                    <span>पात्रता फॉर्म रेफरेंस (Eligibility Form)</span>
+                    <span>Eligibility Form Reference</span>
                   </h3>
                   <Badge className="bg-blue-600/20 text-blue-300 border-blue-500/30 text-[10px]">
                     {progressPercent}% Complete
                   </Badge>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Wispr Flow से बोलें — आपके विवरण लाइव दर्ज होते जाएंगे।
+                  Dictate with Wispr Flow or Click Speak — criteria update live.
                 </p>
 
                 {/* Progress Bar */}
@@ -664,7 +728,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
               <div className="space-y-2">
                 <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-blue-400" />
-                  <span>नागरिक विवरण (Demographics)</span>
+                  <span>Citizen Demographics</span>
                 </p>
                 <div className="space-y-1.5">
                   {formFields.slice(0, 4).map((f) => (
@@ -695,7 +759,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                 <div className="space-y-2 pt-2 border-t border-white/5">
                   <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                     <Layers className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>क्षेत्रीय विवरण (Sector Criteria)</span>
+                    <span>Sector Criteria</span>
                   </p>
                   <div className="space-y-1.5">
                     {formFields.slice(4).map((f) => (
@@ -726,20 +790,20 @@ export default function Chatbot({ context }: { context?: any[] }) {
               <div className="space-y-2 pt-2 border-t border-white/5">
                 <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                   <FolderCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>सत्यापन कागजात (Documents)</span>
+                  <span>Verification Documents</span>
                 </p>
                 <div className="space-y-1 text-[11px] text-slate-300">
                   <div className="flex items-center justify-between p-2 rounded-lg bg-black/30 border border-white/5">
                     <span className="flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>आधार कार्ड (Aadhaar Card)</span>
+                      <span>Aadhaar Card</span>
                     </span>
                     <span className="text-[10px] text-slate-500">DBT Link</span>
                   </div>
                   <div className="flex items-center justify-between p-2 rounded-lg bg-black/30 border border-white/5">
                     <span className="flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>बैंक पासबुक (Bank Account)</span>
+                      <span>Bank Passbook</span>
                     </span>
                     <span className="text-[10px] text-slate-500">NPCI Seeded</span>
                   </div>
@@ -750,10 +814,10 @@ export default function Chatbot({ context }: { context?: any[] }) {
               <div className="mt-auto p-3 rounded-xl bg-blue-950/30 border border-blue-500/20 text-xs text-blue-200">
                 <p className="font-semibold text-blue-300 flex items-center gap-1 mb-1">
                   <Info className="w-3.5 h-3.5" />
-                  <span>Wispr Flow का उपयोग कैसे करें</span>
+                  <span>How Wispr Flow Works</span>
                 </p>
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  चैट कंपोजर पर टैप करें और Wispr Flow शॉर्टकट या फ्लोटिंग बबल से बोलें। आपके विवरण लाइव दर्ज होंगे।
+                  Tap the text box or Speak button to dictate naturally. Your eligibility criteria will populate in real time.
                 </p>
               </div>
             </aside>
@@ -766,7 +830,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                   <div className="flex items-center justify-between text-xs pb-1 border-b border-white/5">
                     <span className="font-bold text-white flex items-center gap-1.5">
                       <ClipboardList className="w-3.5 h-3.5 text-blue-400" />
-                      <span>पात्रता फॉर्म ({filledCount}/{totalCount} पूर्ण)</span>
+                      <span>Eligibility Form ({filledCount}/{totalCount} Complete)</span>
                     </span>
                     <button
                       type="button"
@@ -799,10 +863,10 @@ export default function Chatbot({ context }: { context?: any[] }) {
                     </div>
                     <div>
                       <h3 className="font-semibold text-white text-sm sm:text-base">
-                        पहले चुनें: आप किस वर्ग से हैं?
+                        Select Your Category to Begin
                       </h3>
                       <p className="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed mt-0.5">
-                        अपना वर्ग चुनें, फिर <strong>Wispr Flow</strong> से बोलकर अपनी ज़रूरत बताएं।
+                        Choose your category below, or speak naturally with <strong>Wispr Flow</strong> or the <strong>Speak</strong> button.
                       </p>
                     </div>
                   </div>
@@ -830,7 +894,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
                   <div className="text-center pt-1 border-t border-white/5">
                     <p className="text-[11px] text-slate-500">
-                      Ya seedha niche text box mein <strong>Wispr Flow</strong> se bolein.
+                      Or dictate directly in the text box below with <strong>Wispr Flow</strong> or the <strong>Speak</strong> button.
                     </p>
                   </div>
                 </div>
@@ -867,7 +931,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                         <div className="mb-2.5 p-2 rounded-xl bg-blue-950/40 border border-blue-500/25">
                           <p className="text-[10px] font-semibold text-blue-300 flex items-center gap-1 mb-1.5">
                             <Sparkles className="w-3 h-3 text-blue-400 animate-pulse" />
-                            <span>Wispr Flow आवाज़ से पहचानी गई जानकारी:</span>
+                            <span>Wispr Flow Extracted Criteria:</span>
                           </p>
                           <div className="flex flex-wrap gap-1">
                             {message.voiceExtractions.map((item, idx) => (
@@ -884,12 +948,30 @@ export default function Chatbot({ context }: { context?: any[] }) {
                         </div>
                       )}
 
-                      <p className="whitespace-pre-wrap leading-relaxed">{message.text}</p>
+                      <div className="whitespace-pre-wrap leading-relaxed space-y-1">
+                        {message.text.split('\n').map((line, lIdx) => {
+                          const parts = line.split(/(\*\*.*?\*\*)/g);
+                          return (
+                            <p key={lIdx}>
+                              {parts.map((part, pIdx) => {
+                                if (part.startsWith('**') && part.endsWith('**')) {
+                                  return (
+                                    <strong key={pIdx} className="font-bold text-white">
+                                      {part.slice(2, -2)}
+                                    </strong>
+                                  );
+                                }
+                                return <span key={pIdx}>{part}</span>;
+                              })}
+                            </p>
+                          );
+                        })}
+                      </div>
 
                       {/* Read Aloud Button */}
                       {message.role === 'bot' && (
                         <div className="mt-2 pt-1.5 border-t border-white/10 flex items-center justify-between">
-                          <ReadAloudButton text={message.text} />
+                          <ReadAloudButton text={message.text} lang={language === 'en' ? 'en-IN' : 'hi-IN'} label={language === 'en' ? 'Listen' : language === 'hinglish' ? 'Sunein' : 'बोलकर सुनाएं'} />
                         </div>
                       )}
 
@@ -947,10 +1029,10 @@ export default function Chatbot({ context }: { context?: any[] }) {
                           <div className="flex items-center gap-1.5 text-xs text-blue-200">
                             <span className="text-base">🔊</span>
                             <span className="font-medium text-[11px]">
-                              संक्षेप में सुनें (Voice Summary)
+                              Listen to Audio Summary
                             </span>
                           </div>
-                          <ReadAloudButton text={message.voiceSummary} />
+                          <ReadAloudButton text={message.voiceSummary} lang={language === 'en' ? 'en-IN' : 'hi-IN'} label={language === 'en' ? 'Listen' : language === 'hinglish' ? 'Sunein' : 'बोलकर सुनाएं'} />
                         </div>
                       )}
 
@@ -960,9 +1042,9 @@ export default function Chatbot({ context }: { context?: any[] }) {
                           <div className="flex items-center justify-between">
                             <p className="text-xs font-semibold text-white flex items-center gap-1.5">
                               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                              <span>पात्र सरकारी योजनाएं ({message.evaluatedSchemes.length})</span>
+                              <span>Eligible Government Schemes ({message.evaluatedSchemes.length})</span>
                             </p>
-                            <span className="text-[10px] text-slate-400">विस्तार देखने के लिए नाम पर क्लिक करें</span>
+                            <span className="text-[10px] text-slate-400">Click on any scheme name to view verified details</span>
                           </div>
 
                           <div className="space-y-1.5">
@@ -1127,10 +1209,10 @@ export default function Chatbot({ context }: { context?: any[] }) {
                             <div>
                               <p className="text-xs font-bold text-white flex items-center gap-1.5">
                                 <span className="text-base">🧾</span>
-                                <span>जन सेवा केंद्र (CSC) आवेदन पर्ची तैयार है</span>
+                                <span>Jan Seva Kendra (CSC) Application Slip Ready</span>
                               </p>
                               <p className="text-[10px] text-slate-300 mt-0.5">
-                                टोकन: <span className="font-mono text-blue-300 font-bold">{message.cscSlip.tokenNumber}</span> • तुरंत आवेदन व आवश्यक कागजात
+                                Token: <span className="font-mono text-blue-300 font-bold">{message.cscSlip.tokenNumber}</span> • Fast-track application & document checklist
                               </p>
                             </div>
                             <Button
@@ -1139,7 +1221,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                               onClick={() => setSelectedCscSlip(message.cscSlip!)}
                               className="h-8 px-3 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg gap-1.5 shadow-md shrink-0"
                             >
-                              <span>पर्ची देखें / शेयर</span>
+                              <span>View Slip / Share</span>
                               <ExternalLink className="w-3.5 h-3.5" />
                             </Button>
                           </div>
@@ -1155,7 +1237,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                             className="w-full text-xs bg-blue-600 hover:bg-blue-500 text-white rounded-lg h-8"
                           >
                             <Link href={message.redirectUrl} onClick={() => setIsOpen(false)}>
-                              पात्र योजनाओं की सूची देखें
+                              View Verified Directory
                             </Link>
                           </Button>
                         </div>
@@ -1214,18 +1296,18 @@ export default function Chatbot({ context }: { context?: any[] }) {
               </div>
             )}
 
-            {/* Voice Inspiration Prompts ("क्या बोलें?") */}
+            {/* Voice Inspiration Prompts */}
             <div className="mb-2 px-1">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 mb-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-                <span>Wispr Flow से बोलें (या उदाहरण टैप करें):</span>
+                <span>Speak with Wispr Flow (or tap an example):</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  { label: '🌾 फसल नुकसान व PM-KISAN रुका है', query: 'बिजनौर में 2 एकड़ जमीन है अपने नाम, गन्ने में कीड़ा लग गया और पीएम किसान रुका है' },
-                  { label: '🎓 12वीं पास छात्र स्कॉलरशिप व टैबलेट', query: 'उत्तर प्रदेश में 12वीं पास करके ITI कर रहा हूँ, छात्रवृत्ति और फ्री टैबलेट योजना चाहिए' },
-                  { label: '👵 उम्र 64 साल, पेंशन व 5 लाख इलाज', query: 'मेरी उम्र 64 वर्ष है और BPL कार्ड है, वृद्धावस्था पेंशन और आयुष्मान कार्ड चाहिए' },
-                  { label: '🏪 दुकान हेतु ₹50,000 सरकारी लोन', query: 'उत्तर प्रदेश में छोटी दुकान शुरू करने के लिए 50,000 का सरकारी लोन चाहिए' }
+                  { label: '🌾 Sugarcane Farmer & Stalled PM-KISAN', query: 'I have 2 acres of self-owned land in Bijnor, sugarcane has pest damage and my PM-KISAN installment is stalled' },
+                  { label: '🎓 12th Pass Student Scholarship & Tablet', query: 'I completed 12th in Uttar Pradesh and doing ITI, I need scholarship and free tablet scheme' },
+                  { label: '👵 Age 64, Pension & Ayushman Card', query: 'I am 64 years old with a BPL card, I need old age pension and Ayushman Bharat ₹5 Lakh health cover' },
+                  { label: '🏪 Small Retail Shop ₹50,000 Loan', query: 'I want to start a small retail shop in Uttar Pradesh and need a ₹50,000 government business loan' }
                 ].map((prompt, idx) => (
                   <button
                     key={idx}
@@ -1259,7 +1341,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                       handleSubmit();
                     }
                   }}
-                  placeholder="यहाँ बोलें (🎙️ बोलें दबाकर) या Wispr Flow शॉर्टकट/बबल से बोलें..."
+                  placeholder="Speak with 🎙️ Speak button or Wispr Flow, or type here..."
                   rows={2}
                   className="w-full resize-none bg-transparent text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
                   autoComplete="off"
@@ -1278,7 +1360,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                     ) : (
                       <span className="text-[11px] text-blue-300/80 flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                        <span>Wispr Flow Dictation: Shortcut ya Bubble se bolen</span>
+                        <span>Wispr Flow Dictation: Speak or type naturally</span>
                       </span>
                     )}
                   </div>
@@ -1293,10 +1375,10 @@ export default function Chatbot({ context }: { context?: any[] }) {
                           ? 'bg-red-600 hover:bg-red-500 text-white animate-pulse shadow-red-500/30'
                           : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-500/20 hover:scale-105 active:scale-95'
                       }`}
-                      title={isListening ? 'बोलना बंद करें (Stop Listening)' : 'माइक से बोलें (Click to Speak / Dictate)'}
+                      title={isListening ? 'Stop Listening' : 'Click to Speak with Microphone'}
                     >
                       <Mic className={`w-3.5 h-3.5 ${isListening ? 'animate-bounce text-white' : 'text-blue-100'}`} />
-                      <span>{isListening ? 'सुन रहा हूँ... बोलिए' : 'बोलें (Speak)'}</span>
+                      <span>{isListening ? 'Listening...' : '🎙️ Speak'}</span>
                     </button>
 
                     <Button
@@ -1325,18 +1407,18 @@ export default function Chatbot({ context }: { context?: any[] }) {
             <DialogHeader className="border-b border-white/10 pb-3 pr-8">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge className="bg-blue-600/20 text-blue-300 border-blue-500/30 text-[10px]">
-                  आधिकारिक आवेदन सहायता
+                  Official Application Assistance
                 </Badge>
                 <span className="text-[11px] font-mono font-bold text-slate-300 bg-white/5 px-2 py-0.5 rounded-md border border-white/10">
-                  टोकन सं: {selectedCscSlip.tokenNumber}
+                  Token No: {selectedCscSlip.tokenNumber}
                 </span>
               </div>
               <DialogTitle className="text-base font-bold text-white flex items-center gap-2 mt-1">
                 <span>🏛️</span>
-                <span>जन सेवा केंद्र (CSC) आवेदन पर्ची</span>
+                <span>Jan Seva Kendra (CSC) Application Slip</span>
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-400">
-                इसे जन सेवा केंद्र / ग्राहक सेवा केंद्र पर दिखाकर तुरंत योजनाएं लागू करवाएं।
+                Present this token slip at any Jan Seva Kendra / CSC for fast-track assisted application.
               </DialogDescription>
             </DialogHeader>
 
@@ -1344,11 +1426,11 @@ export default function Chatbot({ context }: { context?: any[] }) {
               {/* Location & Beneficiary */}
               <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] text-slate-400 block">नागरिक निवास</span>
+                  <span className="text-[10px] text-slate-400 block">Citizen Location</span>
                   <span className="font-semibold text-white">{selectedCscSlip.location}</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-[10px] text-slate-400 block">अनुमानित लाभ</span>
+                  <span className="text-[10px] text-slate-400 block">Estimated Direct Benefit</span>
                   <span className="font-semibold text-emerald-400 text-[11px]">{selectedCscSlip.estimatedDirectBenefit}</span>
                 </div>
               </div>
@@ -1357,7 +1439,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
               <div>
                 <p className="font-semibold text-blue-300 uppercase tracking-wider text-[10px] mb-1.5 flex items-center gap-1">
                   <Check className="w-3 h-3 text-emerald-400" />
-                  <span>जन सेवा केंद्र पर करवाने योग्य कार्य (Actions):</span>
+                  <span>Actions to Complete at CSC:</span>
                 </p>
                 <ul className="space-y-1 text-slate-300">
                   {selectedCscSlip.actions.map((act, i) => (
@@ -1375,7 +1457,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
               <div>
                 <p className="font-semibold text-slate-300 uppercase tracking-wider text-[10px] mb-1.5 flex items-center gap-1">
                   <FolderCheck className="w-3 h-3 text-amber-400" />
-                  <span>साथ ले जाने वाले जरूरी कागजात (Documents):</span>
+                  <span>Required Documents to Carry:</span>
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   {selectedCscSlip.documentsToCarry.map((doc, i) => (
@@ -1401,7 +1483,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                 }}
                 className="h-8 px-3 text-xs bg-white/5 border-white/10 hover:bg-white/10 text-slate-200"
               >
-                <span>🖨️ प्रिंट / PDF</span>
+                <span>🖨️ Print / Save PDF</span>
               </Button>
 
               <Button
@@ -1418,11 +1500,11 @@ export default function Chatbot({ context }: { context?: any[] }) {
                 {copiedSlip ? (
                   <>
                     <Check className="w-3.5 h-3.5" />
-                    <span>कॉपी हो गया!</span>
+                    <span>Copied to Clipboard!</span>
                   </>
                 ) : (
                   <>
-                    <span>📱 WhatsApp हेतु कॉपी करें</span>
+                    <span>📱 Copy for WhatsApp</span>
                   </>
                 )}
               </Button>

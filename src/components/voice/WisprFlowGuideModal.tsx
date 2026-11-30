@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { HelpCircle, Smartphone, Sparkles, Keyboard, ShieldCheck, ExternalLink } from 'lucide-react';
+import { HelpCircle, Smartphone, Sparkles, Keyboard, ShieldCheck } from 'lucide-react';
 
 interface WisprFlowGuideModalProps {
   trigger?: React.ReactNode;
@@ -36,15 +36,15 @@ export function WisprFlowGuideModal({ trigger }: WisprFlowGuideModalProps) {
         <DialogHeader>
           <div className="flex items-center gap-2 mb-1">
             <Badge className="bg-blue-600/20 text-blue-300 border-blue-500/30">
-              Wispr Flow गाइड
+              Wispr Flow Guide
             </Badge>
           </div>
           <DialogTitle className="text-xl font-bold text-white flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-blue-400" />
-            Wispr Flow से बोलकर इनपुट कैसे दें
+            How to Dictate with Wispr Flow
           </DialogTitle>
           <DialogDescription className="text-sm text-slate-400">
-            Wispr Flow ऐप का उपयोग करके आप बिना टाइप किए सीधे बोलकर अपनी जानकारी दर्ज कर सकते हैं।
+            Use Wispr Flow to speak your requirement in natural voice without typing.
           </DialogDescription>
         </DialogHeader>
 
@@ -54,7 +54,7 @@ export function WisprFlowGuideModal({ trigger }: WisprFlowGuideModalProps) {
             <h4 className="font-semibold text-blue-300 text-xs uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5">
                 <Smartphone className="w-4 h-4 text-emerald-400" />
-                1. मोबाइल पर (Android Floating Bubble)
+                1. On Mobile (Android Floating Bubble)
               </span>
               <Badge variant="outline" className="text-[10px] text-emerald-400 border-emerald-500/30">
                 Android
@@ -62,16 +62,16 @@ export function WisprFlowGuideModal({ trigger }: WisprFlowGuideModalProps) {
             </h4>
             <ol className="list-decimal list-inside space-y-1.5 text-xs text-slate-300 leading-relaxed">
               <li>
-                चैट बॉक्स या सर्च इनपुट पर टैप करें।
+                Tap on the chat input or composer.
               </li>
               <li>
-                अपनी स्क्रीन पर दिख रहे Wispr Flow के फ्लोटिंग बबल पर टैप करें।
+                Tap the floating Wispr Flow bubble on your screen.
               </li>
               <li>
-                हिंदी, हिंग्लिश या अंग्रेजी में अपनी स्थिति बोलें।
+                Speak your situation naturally in English, Hinglish, or Hindi.
               </li>
               <li>
-                बोला गया टेक्स्ट तुरंत चैट इनपुट में आ जाएगा, फिर Send दबाएं।
+                The transcribed text will appear in the box, then press Send.
               </li>
             </ol>
           </div>
@@ -81,7 +81,7 @@ export function WisprFlowGuideModal({ trigger }: WisprFlowGuideModalProps) {
             <h4 className="font-semibold text-white text-xs uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5">
                 <Keyboard className="w-4 h-4 text-blue-400" />
-                2. कंप्यूटर / लैपटॉप पर (Wispr Flow Hotkey)
+                2. On Desktop (Wispr Flow Hotkey)
               </span>
               <Badge variant="outline" className="text-[10px] text-blue-400 border-blue-500/30">
                 Desktop
@@ -89,13 +89,13 @@ export function WisprFlowGuideModal({ trigger }: WisprFlowGuideModalProps) {
             </h4>
             <ol className="list-decimal list-inside space-y-1.5 text-xs text-slate-300 leading-relaxed">
               <li>
-                चैट कंपोजर पर क्लिक करके कर्सर रखें।
+                Click inside the chat composer.
               </li>
               <li>
-                Wispr Flow का शॉर्टकट की दबाएं और बोलें।
+                Press your Wispr Flow hotkey and speak.
               </li>
               <li>
-                बोला गया वाक्य इनपुट में दर्ज हो जाएगा, फिर Send दबाएं।
+                Your spoken words will appear in the box, then press Send.
               </li>
             </ol>
           </div>
@@ -103,7 +103,7 @@ export function WisprFlowGuideModal({ trigger }: WisprFlowGuideModalProps) {
           {/* Privacy & Safety */}
           <div className="flex items-center gap-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300">
             <ShieldCheck className="w-4 h-4 flex-shrink-0" />
-            <span>100% सुरक्षित और निजी: कोई ऑडियो डेटा सेव नहीं होता।</span>
+            <span>100% Secure & Private: No voice audio data is permanently stored.</span>
           </div>
         </div>
       </DialogContent>

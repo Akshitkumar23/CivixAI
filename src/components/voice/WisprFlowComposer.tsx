@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { ArrowRight, X, Mic } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -18,26 +18,26 @@ interface WisprFlowComposerProps {
 
 const SAMPLE_PROMPTS = [
   {
-    label: '🌾 किसान (2 एकड़ जमीन)',
-    query: 'मैं उत्तर प्रदेश में 2 एकड़ जमीन वाला किसान हूँ, कौन सी सरकारी योजनाएं और सब्सिडी मिल सकती हैं?',
+    label: '🌾 Farmer (2 Acres Land)',
+    query: 'I am a farmer in Uttar Pradesh with 2 acres of land, what government schemes and subsidies am I eligible for?',
   },
   {
-    label: '🎓 छात्र (स्कॉलरशिप)',
-    query: 'मैं उत्तर प्रदेश का कॉलेज छात्र हूँ, मुझे फीस प्रतिपूर्ति और छात्रवृत्ति योजनाएं बताएं',
+    label: '🎓 Student (Scholarship)',
+    query: 'I am a college student in Uttar Pradesh, help me find fee reimbursement and scholarship schemes',
   },
   {
-    label: '👵 वरिष्ठ नागरिक (पेंशन)',
-    query: 'उत्तर प्रदेश में 60 वर्ष से अधिक उम्र के वरिष्ठ नागरिकों के लिए वृद्धावस्था पेंशन योजना की पात्रता क्या है?',
+    label: '👵 Senior Citizen (Pension)',
+    query: 'What is the eligibility for old age pension for senior citizens above 60 in Uttar Pradesh?',
   },
   {
-    label: '🏪 स्वरोजगार / दुकान लोन',
-    query: 'मैं उत्तर प्रदेश में छोटी दुकान या व्यापार शुरू करना चाहता हूँ, सरकारी लोन योजनाएं बताएं',
+    label: '🏪 Retail / Small Business Loan',
+    query: 'I want to start a small retail shop in Uttar Pradesh, what government loan schemes are available?',
   },
 ];
 
 export function WisprFlowComposer({
   id = 'civix-voice-composer',
-  placeholder = 'Wispr Flow से बोलें या यहाँ लिखें (उदा. मैं बिजनौर का किसान हूँ, 2 एकड़ जमीन है)...',
+  placeholder = 'Speak with Wispr Flow or type here (e.g. I am a farmer in Bijnor with 2 acres of land)...',
   onSubmit,
   className = '',
   autoFocus = false,
@@ -48,7 +48,19 @@ export function WisprFlowComposer({
   const [isFocused, setIsFocused] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
+  const dictationBaseRef = useRef('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Release the microphone if the composer unmounts mid-dictation
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // recognition already stopped
+      }
+    };
+  }, []);
 
   const toggleListening = () => {
     if (typeof window === 'undefined') return;
@@ -65,11 +77,12 @@ export function WisprFlowComposer({
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      alert('ब्राउज़र में डायरेक्ट माइक उपलब्ध नहीं है। कृपया Google Chrome इस्तेमाल करें या Wispr Flow ऐप का उपयोग करें।');
+      alert('Microphone is not supported in this browser. Please use Google Chrome or the Wispr Flow app.');
       return;
     }
 
     try {
+      dictationBaseRef.current = text.trim();
       const recognition = new SpeechRecognition();
       recognition.lang = 'hi-IN';
       recognition.continuous = true;
@@ -85,7 +98,7 @@ export function WisprFlowComposer({
           currentTranscript += event.results[i][0].transcript;
         }
         if (currentTranscript) {
-          setText(currentTranscript);
+          setText(dictationBaseRef.current ? `${dictationBaseRef.current} ${currentTranscript}` : currentTranscript);
         }
       };
 
@@ -200,10 +213,10 @@ export function WisprFlowComposer({
                     ? 'bg-red-600 hover:bg-red-500 text-white animate-pulse shadow-red-500/30'
                     : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-500/20 hover:scale-105 active:scale-95'
                 }`}
-                title={isListening ? 'बोलना बंद करें' : 'माइक से बोलें (Click to Speak / Dictate)'}
+                title={isListening ? 'Stop Listening' : 'Click to Speak with Microphone'}
               >
                 <Mic className={`w-3.5 h-3.5 ${isListening ? 'animate-bounce text-white' : 'text-blue-100'}`} />
-                <span>{isListening ? 'सुन रहा हूँ...' : 'बोलें (Speak)'}</span>
+                <span>{isListening ? 'Listening...' : '🎙️ Speak'}</span>
               </button>
 
               <Button
@@ -211,7 +224,7 @@ export function WisprFlowComposer({
                 disabled={!text.trim()}
                 className="h-8 sm:h-9 px-4 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 shadow-md disabled:opacity-40"
               >
-                <span>योजनाएं खोजें</span>
+                <span>Search Schemes</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Button>
             </div>
