@@ -40,6 +40,7 @@ type Message = {
 type ChatLanguage = 'en' | 'hinglish' | 'hi';
 
 const EDITABLE_FORM_FIELDS = new Set([
+  'state',
   'district',
   'occupation',
   'age',
@@ -49,6 +50,22 @@ const EDITABLE_FORM_FIELDS = new Set([
   'existingBenefits',
   'isBPL',
 ]);
+
+const INDIAN_STATE_SUGGESTIONS = [
+  'Uttar Pradesh',
+  'Maharashtra',
+  'Bihar',
+  'Madhya Pradesh',
+  'Rajasthan',
+  'Delhi',
+  'Gujarat',
+  'Karnataka',
+  'Tamil Nadu',
+  'West Bengal',
+  'Punjab',
+  'Haryana',
+  'Uttarakhand',
+];
 
 const WAVEFORM_BARS = [
   { delay: 0, peak: 0.75 },
@@ -609,42 +626,42 @@ export default function Chatbot({ context }: { context?: any[] }) {
     }, 150);
   };
 
-  // Dynamic Eligibility Form Fields derived from live speech & chat
+  // Dynamic Eligibility Form Fields derived strictly from live speech, chat, or user edits
   const formFields = [
     {
       id: 'state',
       label: 'State',
-      value: userProfile.state || 'Uttar Pradesh',
-      isFilled: true,
-      badge: '✓ Confirmed',
+      value: userProfile.state || 'Not set',
+      isFilled: Boolean(userProfile.state),
+      badge: userProfile.state ? '✓' : 'Select',
     },
     {
       id: 'district',
       label: 'District',
-      value: userProfile.district || 'All UP Districts',
+      value: userProfile.district || 'Not set',
       isFilled: Boolean(userProfile.district),
-      badge: userProfile.district ? '✓ Confirmed' : 'Default',
+      badge: userProfile.district ? '✓' : 'Edit',
     },
     {
       id: 'occupation',
-      label: 'Target Category',
+      label: 'Category',
       value: userProfile.occupation ? (
-        userProfile.occupation === 'farmer' ? '🌾 Farmer (Agriculture)' :
-        userProfile.occupation === 'student' ? '🎓 Student / Scholar' :
-        userProfile.occupation === 'business' || userProfile.occupation === 'vendor' ? '🏪 Retail / MSME' :
-        userProfile.occupation === 'retired' ? '👵 Senior Citizen (60+)' :
-        userProfile.occupation === 'unemployed' ? '💼 Youth / Unemployed' :
+        userProfile.occupation === 'farmer' ? '🌾 Farmer' :
+        userProfile.occupation === 'student' ? '🎓 Student' :
+        userProfile.occupation === 'business' || userProfile.occupation === 'vendor' ? '🏪 MSME' :
+        userProfile.occupation === 'retired' ? '👵 Senior (60+)' :
+        userProfile.occupation === 'unemployed' ? '💼 Youth' :
         userProfile.occupation
-      ) : 'Select Category',
+      ) : 'Not set',
       isFilled: Boolean(userProfile.occupation),
-      badge: userProfile.occupation ? '✓ Confirmed' : '⏳ Pending',
+      badge: userProfile.occupation ? '✓' : 'Select',
     },
     {
       id: 'age',
       label: 'Age',
-      value: userProfile.age ? `${userProfile.age} Years` : 'To be confirmed',
+      value: userProfile.age ? `${userProfile.age} yrs` : 'Not set',
       isFilled: Boolean(userProfile.age),
-      badge: userProfile.age ? '✓ Confirmed' : 'General',
+      badge: userProfile.age ? '✓' : 'Edit',
     },
     ...(userProfile.occupation === 'farmer' || (!userProfile.occupation && (userProfile.hasLand || userProfile.landSize !== undefined)) ? [
       {
@@ -756,7 +773,39 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
   const filledCount = formFields.filter((f) => f.isFilled).length;
   const totalCount = formFields.length;
-  const progressPercent = Math.round((filledCount / totalCount) * 100);
+  const progressPercent = totalCount > 0 ? Math.round((filledCount / totalCount) * 100) : 0;
+
+  // Derive required documents dynamically from matched schemes/checklists (never hardcoded)
+  const latestBotWithDocs = [...messages]
+    .reverse()
+    .find(
+      (m) =>
+        m.role === 'bot' &&
+        ((m.documentChecklist && m.documentChecklist.length > 0) ||
+          (m.evaluatedSchemes && m.evaluatedSchemes.length > 0))
+    );
+  const derivedDocs: Array<{ name: string; detail?: string }> = [];
+  const seenDocNames = new Set<string>();
+  if (latestBotWithDocs?.documentChecklist) {
+    for (const d of latestBotWithDocs.documentChecklist) {
+      const key = d.name.toLowerCase();
+      if (!seenDocNames.has(key)) {
+        seenDocNames.add(key);
+        derivedDocs.push({ name: d.name, detail: d.detail });
+      }
+    }
+  }
+  if (latestBotWithDocs?.evaluatedSchemes) {
+    for (const s of latestBotWithDocs.evaluatedSchemes) {
+      for (const docName of s.documentsRequired || []) {
+        const key = docName.toLowerCase();
+        if (!seenDocNames.has(key)) {
+          seenDocNames.add(key);
+          derivedDocs.push({ name: docName });
+        }
+      }
+    }
+  }
 
   const activePersona = selectedPersonaId
     ? PERSONAS.find((p) => p.id === selectedPersonaId)
@@ -843,7 +892,10 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
   const updateSelectField = (fieldId: string, val: string) => {
     let didUpdate = false;
-    if (fieldId === 'occupation') {
+    if (fieldId === 'state') {
+      setUserProfile((prev) => ({ ...prev, state: val || undefined }));
+      didUpdate = true;
+    } else if (fieldId === 'occupation') {
       setUserProfile((prev) => ({ ...prev, occupation: val || undefined }));
       didUpdate = true;
     } else if (fieldId === 'landOwnership') {
@@ -950,6 +1002,30 @@ export default function Chatbot({ context }: { context?: any[] }) {
     'mt-1 w-full max-w-[185px] h-7 px-2 py-0.5 text-xs rounded-md bg-[#0b0f1f] border border-blue-500/60 text-white focus:outline-none focus:ring-1 focus:ring-blue-400';
 
   const renderInlineEditor = (fieldId: string, label: string) => {
+    if (fieldId === 'state') {
+      return (
+        <select
+          autoFocus
+          aria-label={`Edit ${label}`}
+          value={userProfile.state || ''}
+          className={inlineControlClass}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => updateSelectField(fieldId, e.target.value)}
+          onBlur={() => setEditingField(null)}
+          onKeyDown={handleInlineSelectKeyDown}
+        >
+          <option value="">Not set</option>
+          {INDIAN_STATE_SUGGESTIONS.map((st) => (
+            <option key={st} value={st}>
+              {st}
+            </option>
+          ))}
+          {userProfile.state && !INDIAN_STATE_SUGGESTIONS.includes(userProfile.state) && (
+            <option value={userProfile.state}>{userProfile.state}</option>
+          )}
+        </select>
+      );
+    }
     if (fieldId === 'district') {
       return (
         <input
@@ -1145,36 +1221,44 @@ export default function Chatbot({ context }: { context?: any[] }) {
             startEditing(f.id);
           }
         }}
-        className={`group p-2.5 rounded-xl bg-white/[0.03] border flex items-center justify-between gap-2 text-xs transition-colors ${
+        className={`group p-2.5 rounded-xl border text-xs transition-all ${
           isEditing
-            ? 'border-blue-500/60 bg-blue-950/20'
+            ? 'border-blue-500/60 bg-blue-950/30 col-span-2'
             : isEditable
-            ? 'border-white/5 hover:border-blue-500/40 hover:bg-white/[0.06] cursor-pointer focus:outline-none focus-visible:border-blue-500/60'
-            : 'border-white/5 hover:border-white/10'
+            ? f.isFilled
+              ? 'bg-emerald-500/[0.06] border-emerald-500/25 hover:border-blue-500/40 hover:bg-white/[0.06] cursor-pointer focus:outline-none focus-visible:border-blue-500/60'
+              : 'bg-white/[0.02] border-dashed border-white/15 hover:border-blue-500/40 hover:bg-white/[0.05] cursor-pointer focus:outline-none focus-visible:border-blue-500/60'
+            : 'bg-white/[0.03] border-white/10'
         }`}
       >
-        <div className="flex-1 min-w-0">
-          <span className="text-[10px] text-slate-400 flex items-center gap-1">
-            <span>{f.label}</span>
+        <div className="flex items-center justify-between gap-1.5 mb-1">
+          <span className="text-[10px] font-medium text-slate-400 flex items-center gap-1 truncate">
+            <span className="truncate">{f.label}</span>
             {isEditable && !isEditing && (
-              <Pencil className="w-2.5 h-2.5 text-slate-400 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" />
+              <Pencil className="w-2.5 h-2.5 text-slate-400 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity shrink-0" />
             )}
           </span>
-          {isEditing ? (
-            renderInlineEditor(f.id, f.label)
-          ) : (
-            <span className="font-medium text-white block mt-0.5 truncate">{f.value}</span>
-          )}
+          <span
+            className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-md shrink-0 ${
+              f.isFilled
+                ? 'bg-emerald-500/15 text-emerald-300'
+                : 'bg-white/5 text-slate-400'
+            }`}
+          >
+            {f.badge}
+          </span>
         </div>
-        <Badge
-          className={`text-[10px] px-2 py-0 border shrink-0 ${
-            f.isFilled
-              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-          }`}
-        >
-          {f.badge}
-        </Badge>
+        {isEditing ? (
+          renderInlineEditor(f.id, f.label)
+        ) : (
+          <span
+            className={`font-semibold block truncate ${
+              f.isFilled ? 'text-white' : 'text-slate-500 italic font-normal'
+            }`}
+          >
+            {f.value}
+          </span>
+        )}
       </div>
     );
   };
@@ -1383,13 +1467,13 @@ export default function Chatbot({ context }: { context?: any[] }) {
                 ))}
               </datalist>
 
-              {/* Core Demographics Fields */}
+              {/* Core Demographics Fields (2-Column Compact Grid) */}
               <div className="space-y-2">
                 <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Citizen Demographics</span>
+                  <span>Citizen Profile</span>
                 </p>
-                <div className="space-y-1.5">
+                <div className="grid grid-cols-2 gap-2">
                   {formFields.slice(0, 4).map(renderFormFieldCard)}
                 </div>
               </div>
@@ -1401,45 +1485,37 @@ export default function Chatbot({ context }: { context?: any[] }) {
                     <Layers className="w-3.5 h-3.5 text-indigo-400" />
                     <span>Sector Criteria</span>
                   </p>
-                  <div className="space-y-1.5">
+                  <div className="grid grid-cols-2 gap-2">
                     {formFields.slice(4).map(renderFormFieldCard)}
                   </div>
                 </div>
               )}
 
-              {/* Document Status */}
+              {/* Dynamic Required Documents (Derived from matched schemes) */}
               <div className="space-y-2 pt-2 border-t border-white/5">
                 <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                   <FolderCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Verification Documents</span>
+                  <span>Required Documents {derivedDocs.length > 0 ? `(${derivedDocs.length})` : ''}</span>
                 </p>
-                <div className="space-y-1 text-[11px] text-slate-300">
-                  <div className="flex items-center justify-between p-2 rounded-lg bg-black/30 border border-white/5">
-                    <span className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Aadhaar Card</span>
-                    </span>
-                    <span className="text-[10px] text-slate-500">DBT Link</span>
+                {derivedDocs.length > 0 ? (
+                  <div className="space-y-1 text-[11px] text-slate-300">
+                    {derivedDocs.slice(0, 6).map((doc, idx) => (
+                      <div key={idx} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-black/30 border border-white/5">
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <FileText className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                          <span className="truncate">{doc.name}</span>
+                        </span>
+                        {doc.detail && (
+                          <span className="text-[10px] text-slate-500 shrink-0 truncate max-w-[90px]">{doc.detail}</span>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                  <div className="flex items-center justify-between p-2 rounded-lg bg-black/30 border border-white/5">
-                    <span className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Bank Passbook</span>
-                    </span>
-                    <span className="text-[10px] text-slate-500">NPCI Seeded</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* How it works guidance callout */}
-              <div className="mt-auto p-3 rounded-xl bg-blue-950/30 border border-blue-500/20 text-xs text-blue-200">
-                <p className="font-semibold text-blue-300 flex items-center gap-1 mb-1">
-                  <Info className="w-3.5 h-3.5" />
-                  <span>How Wispr Flow Works</span>
-                </p>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Tap the text box or Speak button to dictate naturally. Your eligibility criteria will populate in real time.
-                </p>
+                ) : (
+                  <p className="text-[11px] text-slate-500 leading-relaxed p-2.5 rounded-xl bg-white/[0.02] border border-dashed border-white/10">
+                    Required documents will appear here automatically once matching schemes are found.
+                  </p>
+                )}
               </div>
             </aside>
 
