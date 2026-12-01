@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Search, ChevronLeft, ChevronRight, ShieldCheck, Building2, ArrowRight, X, RefreshCw, Sparkles, HelpCircle } from 'lucide-react';
@@ -302,12 +302,13 @@ function ProgrammesContent() {
     const urlQuery = searchParams.get('q') || searchParams.get('search') || '';
     const urlJurisdiction = searchParams.get('jurisdiction') || '';
 
-    if (urlMinistry !== selectedMinistry) setSelectedMinistry(urlMinistry);
-    if (urlState !== selectedState) setSelectedState(urlState);
-    if (urlCategory !== selectedCategory) setSelectedCategory(urlCategory);
-    if (urlQuery !== searchQuery) setSearchQuery(urlQuery);
-    if (urlJurisdiction !== selectedJurisdiction)
-      setSelectedJurisdiction(urlJurisdiction);
+    setSelectedMinistry((prev) => (prev !== urlMinistry ? urlMinistry : prev));
+    setSelectedState((prev) => (prev !== urlState ? urlState : prev));
+    setSelectedCategory((prev) => (prev !== urlCategory ? urlCategory : prev));
+    setSearchQuery((prev) => (prev !== urlQuery ? urlQuery : prev));
+    setSelectedJurisdiction((prev) =>
+      prev !== urlJurisdiction ? urlJurisdiction : prev
+    );
     setPage(1);
   }, [searchParams]);
 
@@ -324,7 +325,7 @@ function ProgrammesContent() {
   }, []);
 
   // Fetch Programmes
-  const fetchProgrammes = async () => {
+  const fetchProgrammes = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -349,13 +350,6 @@ function ProgrammesContent() {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchProgrammes();
-    }, 250);
-    return () => clearTimeout(timer);
   }, [
     searchQuery,
     selectedJurisdiction,
@@ -366,6 +360,13 @@ function ProgrammesContent() {
     page,
     pageSize,
   ]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchProgrammes();
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [fetchProgrammes]);
 
   const resetFilters = () => {
     setSearchQuery('');

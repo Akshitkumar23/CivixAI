@@ -7,7 +7,8 @@ export function ThreeDBackground() {
     const mountRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (!mountRef.current) return;
+        const node = mountRef.current;
+        if (!node) return;
 
         const scene = new THREE.Scene();
         scene.fog = new THREE.Fog('#050510', 10, 30);
@@ -18,7 +19,7 @@ export function ThreeDBackground() {
         const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        mountRef.current.appendChild(renderer.domElement);
+        node.appendChild(renderer.domElement);
 
         const count = 3000;
         const positions = new Float32Array(count * 3);
@@ -81,8 +82,8 @@ export function ThreeDBackground() {
             window.removeEventListener('mousemove', handleMouseMove);
             window.removeEventListener('resize', handleResize);
             cancelAnimationFrame(animationFrameId);
-            if (mountRef.current && renderer.domElement) {
-                mountRef.current.removeChild(renderer.domElement);
+            if (node && renderer.domElement) {
+                node.removeChild(renderer.domElement);
             }
             geometry.dispose();
             material.dispose();

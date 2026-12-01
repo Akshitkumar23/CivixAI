@@ -89,17 +89,6 @@ export default function AdaptiveQuestionnaire({ onSwitchToClassic }: AdaptiveQue
   const [previewOpen, setPreviewOpen] = useState<boolean>(false);
   const [previewData, setPreviewData] = useState<any>(null);
 
-  // Initialize or restore session
-  useEffect(() => {
-    let sid = localStorage.getItem("civix_profile_session_id");
-    if (!sid) {
-      sid = "sess_" + Math.random().toString(36).substring(2, 11) + "_" + Date.now();
-      localStorage.setItem("civix_profile_session_id", sid);
-    }
-    setSessionId(sid);
-    loadState(sid);
-  }, []);
-
   const loadState = useCallback(async (sid: string) => {
     try {
       setLoading(true);
@@ -142,6 +131,17 @@ export default function AdaptiveQuestionnaire({ onSwitchToClassic }: AdaptiveQue
       setLoading(false);
     }
   }, []);
+
+  // Initialize or restore session
+  useEffect(() => {
+    let sid = localStorage.getItem("civix_profile_session_id");
+    if (!sid) {
+      sid = "sess_" + Math.random().toString(36).substring(2, 11) + "_" + Date.now();
+      localStorage.setItem("civix_profile_session_id", sid);
+    }
+    setSessionId(sid);
+    loadState(sid);
+  }, [loadState]);
 
   // Handle Answer
   const handleAnswer = async () => {

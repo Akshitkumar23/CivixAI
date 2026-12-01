@@ -7,7 +7,8 @@ export function CoreAIHeroBackground() {
     const mountRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (!mountRef.current) return;
+        const node = mountRef.current;
+        if (!node) return;
 
         const scene = new THREE.Scene();
         // Camera aspect ratio based on parent container width/height
@@ -17,7 +18,7 @@ export function CoreAIHeroBackground() {
         const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        mountRef.current.appendChild(renderer.domElement);
+        node.appendChild(renderer.domElement);
 
         // Group to hold the network
         const networkGroup = new THREE.Group();
@@ -173,8 +174,8 @@ export function CoreAIHeroBackground() {
             window.removeEventListener('mousemove', handleMouseMove);
             window.removeEventListener('resize', handleResize);
             cancelAnimationFrame(animationFrameId);
-            if (mountRef.current && renderer.domElement) {
-                mountRef.current.removeChild(renderer.domElement);
+            if (node && renderer.domElement) {
+                node.removeChild(renderer.domElement);
             }
             scene.clear();
         };

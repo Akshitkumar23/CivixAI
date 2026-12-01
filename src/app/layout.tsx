@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 export const metadata: Metadata = {
   title: 'CivixAI — Official Welfare Schemes & Benefits',
   description: 'Find verified government schemes, scholarships, and benefits you qualify for.',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({

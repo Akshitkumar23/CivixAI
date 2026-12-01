@@ -13,14 +13,6 @@
 
 ---
 
-## 🎬 YouTube Video Walkthrough & 1-Click Quickstart
-
-- **📺 YouTube Video Walkthrough:** *Walkthrough video link pending upload — will be linked here once published.*
-- **🐳 1-Click Docker Quickstart (Zero Secrets):** Run `docker compose up` and open [http://localhost:3000](http://localhost:3000) (ML API Swagger docs at [http://localhost:8000/docs](http://localhost:8000/docs)).
-- **💻 1-Click Local Quickstart:** Run `start.bat` on Windows, or follow the manual Python + Next.js instructions in [Quickstart & Installation](#-quickstart--installation) (run `npm test` to execute the automated test suite).
-
----
-
 ## 🗺️ Quick Navigation & Table of Contents
 
 <div align="center">

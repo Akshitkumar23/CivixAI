@@ -294,9 +294,13 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const [userProfile, setUserProfile] = useState<Record<string, any>>({});
   const [selectedPersonaId, setSelectedPersonaId] = useState<string | null>(null);
   const [editingField, setEditingField] = useState<string | null>(null);
+  const [profileDirty, setProfileDirty] = useState(false);
   const [showMobileForm, setShowMobileForm] = useState(false);
   const [expandedSchemes, setExpandedSchemes] = useState<Record<string, boolean>>({});
+  const [comparedSchemes, setComparedSchemes] = useState<DetailedSchemeRecommendation[]>([]);
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
   const [selectedCscSlip, setSelectedCscSlip] = useState<CscSlipData | null>(null);
+  const [savedSlips, setSavedSlips] = useState<CscSlipData[]>([]);
   const [copiedSlip, setCopiedSlip] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
@@ -370,6 +374,59 @@ export default function Chatbot({ context }: { context?: any[] }) {
     }));
   };
 
+  const toggleCompareScheme = (scheme: DetailedSchemeRecommendation) => {
+    setComparedSchemes((prev) => {
+      if (prev.some((s) => s.id === scheme.id)) {
+        return prev.filter((s) => s.id !== scheme.id);
+      }
+      if (prev.length >= 3) return prev;
+      return [...prev, scheme];
+    });
+  };
+
+  const getSchemeStatusBadgeClass = (status: DetailedSchemeRecommendation['status']) =>
+    status === 'MATCHES_KNOWN_RULES'
+      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-[10px] px-2 py-0.5'
+      : status === 'POSSIBLE_MATCH'
+      ? 'bg-amber-500/20 text-amber-300 border-amber-500/30 text-[10px] px-2 py-0.5'
+      : 'bg-slate-500/20 text-slate-300 border-slate-500/30 text-[10px] px-2 py-0.5';
+
+  const saveCscSlip = (slip: CscSlipData) => {
+    setSavedSlips((prev) => {
+      const next = [slip, ...prev.filter((s) => s.tokenNumber !== slip.tokenNumber)].slice(0, 5);
+      try {
+        localStorage.setItem('civix_saved_csc_slips', JSON.stringify(next));
+      } catch {
+        // Ignore storage quota or privacy mode errors
+      }
+      return next;
+    });
+  };
+
+  // Load saved CSC token slips from localStorage on mount
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('civix_saved_csc_slips');
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const valid = parsed.filter(
+          (item): item is CscSlipData =>
+            Boolean(item) &&
+            typeof item === 'object' &&
+            typeof item.tokenNumber === 'string' &&
+            Array.isArray(item.actions) &&
+            Array.isArray(item.documentsToCarry)
+        );
+        if (valid.length > 0) {
+          setSavedSlips(valid.slice(0, 5));
+        }
+      }
+    } catch {
+      // Ignore malformed or inaccessible localStorage data
+    }
+  }, []);
+
   // Auto-scroll to bottom of chat
   useEffect(() => {
     if (messages.length) {
@@ -430,56 +487,56 @@ export default function Chatbot({ context }: { context?: any[] }) {
     };
   }, []);
 
-  const sendQuery = async (queryText: string) => {
-    if (!queryText.trim()) return;
-    const userMessage: Message = { id: Date.now(), role: 'user', text: queryText };
-    setMessages((prev) => [...prev, userMessage]);
-    setInput('');
-    setIsLoading(true);
+  const fetchBotMessage = async (queryText: string): Promise<{ message: Message; rateLimited?: boolean }> => {
+    const history = messages.map((m) => ({ role: m.role, text: m.text }));
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query: queryText,
+        context,
+        currentProfile: userProfile,
+        conversationHistory: history,
+        lang: language,
+      }),
+    });
 
-    try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: queryText,
-          context,
-          currentProfile: userProfile,
-          conversationHistory: messages.map((m) => ({ role: m.role, text: m.text })),
-          lang: language,
-        }),
-      });
+    let botResponse: any;
 
-      let botResponse: any;
+    if (res.ok) {
+      botResponse = await res.json();
+    } else if (res.status === 429) {
+      return {
+        rateLimited: true,
+        message: {
+          id: Date.now() + 1,
+          role: 'bot',
+          text: 'थोड़ा इंतज़ार करें — बहुत ज़्यादा अनुरोध हो गए हैं। एक मिनट बाद फिर भेजें।',
+        },
+      };
+    } else {
+      const contextStr = context ? JSON.stringify(context) : '[]';
+      botResponse = await getChatbotResponse(queryText, contextStr, userProfile, history);
+    }
 
-      if (res.ok) {
-        botResponse = await res.json();
-      } else if (res.status === 429) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: Date.now() + 1,
-            role: 'bot',
-            text: 'थोड़ा इंतज़ार करें — बहुत ज़्यादा अनुरोध हो गए हैं। एक मिनट बाद फिर भेजें।',
-          },
-        ]);
-        return;
-      } else {
-        const contextStr = context ? JSON.stringify(context) : '[]';
-        const history = messages.map((m) => ({ role: m.role, text: m.text }));
-        botResponse = await getChatbotResponse(queryText, contextStr, userProfile, history);
-      }
+    const text = typeof botResponse === 'string' ? botResponse : botResponse?.answer;
+    const redirectUrl = typeof botResponse === 'object' && botResponse !== null ? botResponse.redirectUrl : undefined;
+    const evaluatedSchemes =
+      typeof botResponse === 'object' && botResponse !== null
+        ? (botResponse.evaluatedSchemes as DetailedSchemeRecommendation[])
+        : undefined;
+    const missingInfo = typeof botResponse === 'object' && botResponse !== null ? botResponse.missingInfo : undefined;
 
-      const text = typeof botResponse === 'string' ? botResponse : botResponse.answer;
-      const redirectUrl = typeof botResponse === 'object' && botResponse !== null ? botResponse.redirectUrl : undefined;
-      const evaluatedSchemes = typeof botResponse === 'object' && botResponse !== null ? (botResponse.evaluatedSchemes as DetailedSchemeRecommendation[]) : undefined;
-      const missingInfo = typeof botResponse === 'object' && botResponse !== null ? botResponse.missingInfo : undefined;
+    if (botResponse && typeof botResponse === 'object' && botResponse.updatedProfile) {
+      setUserProfile((prev) => ({ ...prev, ...botResponse.updatedProfile }));
+    }
 
-      if (botResponse && typeof botResponse === 'object' && botResponse.updatedProfile) {
-        setUserProfile((prev) => ({ ...prev, ...botResponse.updatedProfile }));
-      }
+    if (botResponse && typeof botResponse === 'object' && botResponse.cscSlip) {
+      saveCscSlip(botResponse.cscSlip as CscSlipData);
+    }
 
-      const botMessage: Message = {
+    return {
+      message: {
         id: Date.now() + 1,
         role: 'bot',
         text: text || 'Here are the matching schemes for your profile:',
@@ -491,20 +548,50 @@ export default function Chatbot({ context }: { context?: any[] }) {
         voiceExtractions: botResponse?.voiceExtractions,
         cscSlip: botResponse?.cscSlip,
         voiceSummary: botResponse?.voiceSummary,
-      };
-      setMessages((prev) => [...prev, botMessage]);
+      },
+    };
+  };
+
+  const buildErrorMessage = (isEnglish: boolean): Message => ({
+    id: Date.now() + 1,
+    role: 'bot',
+    text: isEnglish
+      ? 'I experienced a temporary connection delay. You can directly browse verified Central & State government schemes using the directory link below.'
+      : 'माफ कीजिये, कुछ तकनीकी समस्या आई है। आप नीचे दिए गए लिंक से सभी प्रमाणित सरकारी योजनाएं देख सकते हैं।',
+    redirectUrl: '/programmes',
+  });
+
+  const sendQuery = async (queryText: string) => {
+    if (!queryText.trim()) return;
+    const userMessage: Message = { id: Date.now(), role: 'user', text: queryText };
+    setMessages((prev) => [...prev, userMessage]);
+    setInput('');
+    setIsLoading(true);
+
+    try {
+      const { message } = await fetchBotMessage(queryText);
+      setMessages((prev) => [...prev, message]);
     } catch (error: any) {
       console.error('Chat submit error:', error);
-      const isEnglish = /[a-zA-Z]{4,}/.test(queryText);
-      const errorMessage: Message = {
-        id: Date.now() + 1,
-        role: 'bot',
-        text: isEnglish
-          ? 'I experienced a temporary connection delay. You can directly browse verified Central & State government schemes using the directory link below.'
-          : 'माफ कीजिये, कुछ तकनीकी समस्या आई है। आप नीचे दिए गए लिंक से सभी प्रमाणित सरकारी योजनाएं देख सकते हैं।',
-        redirectUrl: '/programmes',
-      };
-      setMessages((prev) => [...prev, errorMessage]);
+      setMessages((prev) => [...prev, buildErrorMessage(/[a-zA-Z]{4,}/.test(queryText))]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const recheckSchemes = async () => {
+    if (isLoading) return;
+    setIsLoading(true);
+
+    try {
+      const { message, rateLimited } = await fetchBotMessage('Re-evaluate schemes for my updated profile');
+      setMessages((prev) => [...prev, message]);
+      if (!rateLimited) {
+        setProfileDirty(false);
+      }
+    } catch (error: any) {
+      console.error('Scheme re-evaluation error:', error);
+      setMessages((prev) => [...prev, buildErrorMessage(language === 'en')]);
     } finally {
       setIsLoading(false);
     }
@@ -728,55 +815,84 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
   const commitFieldInput = (fieldId: string, rawValue: string) => {
     const trimmed = rawValue.trim();
+    let didUpdate = false;
     if (fieldId === 'district') {
-      setUserProfile((prev) => ({
-        ...prev,
-        district: trimmed ? (trimmed.charAt(0).toUpperCase() + trimmed.slice(1)).slice(0, 60) : undefined,
-        state: prev.state || 'Uttar Pradesh',
-      }));
+      const nextDistrict = trimmed ? (trimmed.charAt(0).toUpperCase() + trimmed.slice(1)).slice(0, 60) : undefined;
+      if (nextDistrict !== userProfile.district) {
+        setUserProfile((prev) => ({
+          ...prev,
+          district: nextDistrict,
+          state: prev.state || 'Uttar Pradesh',
+        }));
+        didUpdate = true;
+      }
     } else if (fieldId === 'age') {
       if (!trimmed) {
-        setUserProfile((prev) => ({ ...prev, age: undefined }));
+        if (userProfile.age !== undefined) {
+          setUserProfile((prev) => ({ ...prev, age: undefined }));
+          didUpdate = true;
+        }
       } else {
         const parsed = Number(trimmed);
-        if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 120) {
+        if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 120 && parsed !== userProfile.age) {
           setUserProfile((prev) => ({ ...prev, age: parsed }));
+          didUpdate = true;
         }
       }
     } else if (fieldId === 'landSize') {
       if (!trimmed) {
-        setUserProfile((prev) => ({
-          ...prev,
-          landAcres: undefined,
-          landSize: undefined,
-          landUnit: undefined,
-        }));
+        if (userProfile.landAcres !== undefined || userProfile.landSize !== undefined) {
+          setUserProfile((prev) => ({
+            ...prev,
+            landAcres: undefined,
+            landSize: undefined,
+            landUnit: undefined,
+          }));
+          didUpdate = true;
+        }
       } else {
         const acres = parseFloat(trimmed);
         if (Number.isFinite(acres) && acres > 0 && acres <= 10000) {
           const roundedAcres = +acres.toFixed(2);
           const landSize = +(acres * 0.4047).toFixed(2);
-          setUserProfile((prev) => ({
-            ...prev,
-            landAcres: roundedAcres,
-            landSize,
-            landUnit: 'hectare',
-            hasLand: true,
-          }));
+          const hasChanged =
+            userProfile.landAcres !== undefined
+              ? roundedAcres !== userProfile.landAcres
+              : userProfile.landSize !== undefined
+              ? landSize !== userProfile.landSize
+              : true;
+          if (hasChanged) {
+            setUserProfile((prev) => ({
+              ...prev,
+              landAcres: roundedAcres,
+              landSize,
+              landUnit: 'hectare',
+              hasLand: true,
+            }));
+            didUpdate = true;
+          }
         }
       }
+    }
+    if (didUpdate && messages.length > 0) {
+      setProfileDirty(true);
     }
     setEditingField(null);
   };
 
   const updateSelectField = (fieldId: string, val: string) => {
+    let didUpdate = false;
     if (fieldId === 'occupation') {
       setUserProfile((prev) => ({ ...prev, occupation: val || undefined }));
+      didUpdate = true;
     } else if (fieldId === 'landOwnership') {
       setUserProfile((prev) => ({ ...prev, landOwnership: val || undefined }));
+      didUpdate = true;
     } else if (fieldId === 'crop') {
       setUserProfile((prev) => ({ ...prev, crop: val || undefined }));
+      didUpdate = true;
     } else if (fieldId === 'existingBenefits') {
+      didUpdate = true;
       setUserProfile((prev) => {
         const prevBenefits: string[] = Array.isArray(prev.existingBenefits) ? prev.existingBenefits : [];
         const withoutPmKisan = prevBenefits.filter((b) => b !== 'PM-KISAN');
@@ -832,6 +948,10 @@ export default function Chatbot({ context }: { context?: any[] }) {
         ...prev,
         isBPL: val === 'yes' ? true : val === 'no' ? false : undefined,
       }));
+      didUpdate = true;
+    }
+    if (didUpdate && messages.length > 0) {
+      setProfileDirty(true);
     }
     setEditingField(null);
   };
@@ -1128,7 +1248,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
           className="fixed inset-0 z-50 bg-[#050713]/98 backdrop-blur-2xl text-slate-100 flex flex-col overflow-hidden animate-in fade-in duration-200"
         >
           {/* Top Navigation Bar */}
-          <header className="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-black/60 shrink-0">
+          <header className="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 bg-black/60 shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 border border-blue-400/30 flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
                 <Bot className="w-5 h-5" />
@@ -1148,7 +1268,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {/* Mobile Form Reference Toggle */}
               <button
                 type="button"
@@ -1160,6 +1280,19 @@ export default function Chatbot({ context }: { context?: any[] }) {
                 <span>Form ({filledCount}/{totalCount})</span>
                 {showMobileForm ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
               </button>
+
+              {/* Saved CSC Slips History Button */}
+              {savedSlips.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedCscSlip(savedSlips[0])}
+                  className="h-8 px-2.5 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 text-blue-300 hover:text-white border border-blue-500/30 text-xs font-medium inline-flex items-center gap-1.5 transition-all shrink-0 whitespace-nowrap"
+                  title="Open latest saved Jan Seva Kendra (CSC) slip"
+                >
+                  <FileText className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Saved Slips ({savedSlips.length})</span>
+                </button>
+              )}
 
               {/* Language Selector Pill Toggle (English | Hinglish | Hindi) */}
               <div className="flex items-center rounded-lg bg-white/5 p-0.5 border border-white/10 text-xs shrink-0">
@@ -1210,6 +1343,9 @@ export default function Chatbot({ context }: { context?: any[] }) {
                     setUserProfile({});
                     setSelectedPersonaId(null);
                     setEditingField(null);
+                    setProfileDirty(false);
+                    setComparedSchemes([]);
+                    setIsCompareOpen(false);
                   }}
                   className="h-8 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 text-xs font-medium inline-flex items-center gap-1.5 transition-all"
                   title="Start Over / Clear Chat"
@@ -1245,14 +1381,27 @@ export default function Chatbot({ context }: { context?: any[] }) {
             <aside className="hidden lg:flex lg:col-span-4 xl:col-span-4 border-r border-white/10 flex-col bg-[#04050d]/90 p-5 overflow-y-auto space-y-4">
               {/* Form Card Header */}
               <div className="space-y-1.5 pb-3 border-b border-white/10">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-bold text-white text-sm flex items-center gap-2">
                     <ClipboardList className="w-4 h-4 text-blue-400" />
                     <span>Eligibility Form Reference</span>
                   </h3>
-                  <Badge className="bg-blue-600/20 text-blue-300 border-blue-500/30 text-[10px]">
-                    {progressPercent}% Complete
-                  </Badge>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {profileDirty && messages.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={recheckSchemes}
+                        disabled={isLoading}
+                        className="px-2 py-0.5 rounded-md bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-[10px] font-semibold transition-colors whitespace-nowrap"
+                        title="Re-evaluate eligible schemes for your updated profile"
+                      >
+                        {isLoading ? 'Updating...' : '↻ Update Schemes'}
+                      </button>
+                    )}
+                    <Badge className="bg-blue-600/20 text-blue-300 border-blue-500/30 text-[10px]">
+                      {progressPercent}% Complete
+                    </Badge>
+                  </div>
                 </div>
                 <p className="text-xs text-slate-400">
                   Dictate with Wispr Flow, Speak, or click any field to edit.
@@ -1338,18 +1487,31 @@ export default function Chatbot({ context }: { context?: any[] }) {
               {/* Mobile Collapsible Form Bar */}
               {showMobileForm && (
                 <div className="lg:hidden p-3 bg-[#0a0d1f] border-b border-white/10 space-y-2 animate-in slide-in-from-top duration-200 max-h-60 overflow-y-auto">
-                  <div className="flex items-center justify-between text-xs pb-1 border-b border-white/5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs pb-1 border-b border-white/5">
                     <span className="font-bold text-white flex items-center gap-1.5">
                       <ClipboardList className="w-3.5 h-3.5 text-blue-400" />
                       <span>Eligibility Form ({filledCount}/{totalCount} Complete)</span>
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowMobileForm(false)}
-                      className="text-slate-400 hover:text-white"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {profileDirty && messages.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={recheckSchemes}
+                          disabled={isLoading}
+                          className="px-2 py-0.5 rounded-md bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-[10px] font-semibold transition-colors whitespace-nowrap"
+                          title="Re-evaluate eligible schemes for your updated profile"
+                        >
+                          {isLoading ? 'Updating...' : '↻ Update Schemes'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowMobileForm(false)}
+                        className="text-slate-400 hover:text-white"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5 text-xs">
                     {formFields.map((f) => (
@@ -1550,17 +1712,30 @@ export default function Chatbot({ context }: { context?: any[] }) {
                       {/* Verified Evidence-Based Scheme Names (Click to reveal details) */}
                       {message.evaluatedSchemes && message.evaluatedSchemes.length > 0 && (
                         <div className="mt-3 space-y-2 pt-2 border-t border-white/10">
-                          <div className="flex items-center justify-between">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <p className="text-xs font-semibold text-white flex items-center gap-1.5">
                               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                               <span>Eligible Government Schemes ({message.evaluatedSchemes.length})</span>
                             </p>
-                            <span className="text-[10px] text-slate-400">Click on any scheme name to view verified details</span>
+                            <div className="flex items-center gap-2">
+                              {comparedSchemes.length >= 2 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setIsCompareOpen(true)}
+                                  className="px-2 py-0.5 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-semibold transition-colors whitespace-nowrap"
+                                >
+                                  Compare ({comparedSchemes.length})
+                                </button>
+                              )}
+                              <span className="text-[10px] text-slate-400">Click on any scheme name to view verified details</span>
+                            </div>
                           </div>
 
                           <div className="space-y-1.5">
                             {message.evaluatedSchemes.map((scheme) => {
                               const isExpanded = Boolean(expandedSchemes[scheme.id]);
+                              const isCompared = comparedSchemes.some((s) => s.id === scheme.id);
+                              const compareDisabled = !isCompared && comparedSchemes.length >= 3;
                               return (
                                 <div
                                   key={scheme.id}
@@ -1570,13 +1745,14 @@ export default function Chatbot({ context }: { context?: any[] }) {
                                       : 'bg-white/[0.04] border-white/10 hover:border-white/20 hover:bg-white/[0.07]'
                                   }`}
                                 >
-                                  {/* Clickable Header: Scheme Name + Ministry + Badge + Expand Icon */}
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleScheme(scheme.id)}
-                                    className="w-full p-2.5 sm:p-3 text-left flex items-center justify-between gap-2.5 transition-colors focus:outline-none"
-                                  >
-                                    <div className="flex items-center gap-2.5 min-w-0">
+                                  {/* Clickable Header: Scheme Name + Ministry + Badge + Compare + Expand Icon */}
+                                  <div className="w-full p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2 transition-colors">
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleScheme(scheme.id)}
+                                      aria-expanded={isExpanded}
+                                      className="flex-1 min-w-[160px] text-left flex items-center gap-2.5 focus:outline-none"
+                                    >
                                       <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-xs font-bold ${
                                         scheme.status === 'MATCHES_KNOWN_RULES'
                                           ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
@@ -1593,32 +1769,51 @@ export default function Chatbot({ context }: { context?: any[] }) {
                                           <span>{scheme.ministry} ({scheme.jurisdiction})</span>
                                         </p>
                                       </div>
-                                    </div>
+                                    </button>
 
-                                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                                      <Badge
-                                        className={
-                                          scheme.status === 'MATCHES_KNOWN_RULES'
-                                            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-[10px] px-2 py-0.5'
-                                            : scheme.status === 'POSSIBLE_MATCH'
-                                            ? 'bg-amber-500/20 text-amber-300 border-amber-500/30 text-[10px] px-2 py-0.5'
-                                            : 'bg-slate-500/20 text-slate-300 border-slate-500/30 text-[10px] px-2 py-0.5'
-                                        }
-                                      >
+                                    <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                                      <Badge className={getSchemeStatusBadgeClass(scheme.status)}>
                                         {scheme.statusLabel ||
                                           (scheme.status === 'MATCHES_KNOWN_RULES'
                                             ? '✅ Eligible'
                                             : '⚠️ Match')}
                                       </Badge>
-                                      <div className="w-6 h-6 rounded-md bg-white/5 flex items-center justify-center text-slate-400">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          toggleCompareScheme(scheme);
+                                        }}
+                                        disabled={compareDisabled}
+                                        title={
+                                          isCompared
+                                            ? 'Remove from comparison'
+                                            : compareDisabled
+                                            ? 'Maximum 3 schemes can be compared'
+                                            : 'Add to comparison'
+                                        }
+                                        className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors whitespace-nowrap ${
+                                          isCompared
+                                            ? 'bg-blue-600/25 text-blue-200 border-blue-400/50 hover:bg-blue-600/35'
+                                            : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed'
+                                        }`}
+                                      >
+                                        {isCompared ? '✓ Comparing' : 'Compare'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleScheme(scheme.id)}
+                                        aria-label={isExpanded ? `Collapse ${scheme.name}` : `Expand ${scheme.name}`}
+                                        className="w-6 h-6 rounded-md bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-400"
+                                      >
                                         {isExpanded ? (
                                           <ChevronUp className="w-3.5 h-3.5 text-blue-400" />
                                         ) : (
                                           <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
                                         )}
-                                      </div>
+                                      </button>
                                     </div>
-                                  </button>
+                                  </div>
 
                                   {/* Expanded Details (Shown on click) */}
                                   {isExpanded && (
@@ -1995,6 +2190,119 @@ export default function Chatbot({ context }: { context?: any[] }) {
                   </>
                 )}
               </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* ── 5. SIDE-BY-SIDE SCHEME COMPARISON DIALOG ── */}
+      {comparedSchemes.length >= 2 && (
+        <Dialog open={isCompareOpen} onOpenChange={setIsCompareOpen}>
+          <DialogContent className="max-w-4xl w-[95vw] max-h-[85vh] overflow-y-auto bg-[#090b17] border border-blue-500/30 text-slate-200 p-5 rounded-2xl shadow-2xl">
+            <DialogHeader className="border-b border-white/10 pb-3 pr-8">
+              <DialogTitle className="text-base font-bold text-white flex items-center gap-2">
+                <Layers className="w-4 h-4 text-blue-400" />
+                <span>Compare Government Schemes ({comparedSchemes.length})</span>
+              </DialogTitle>
+              <DialogDescription className="text-xs text-slate-400">
+                Side-by-side comparison of eligibility status, benefits, required documents, and official portals.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="overflow-x-auto py-2">
+              <table className="w-full min-w-[520px] border-collapse text-xs text-left">
+                <tbody>
+                  <tr className="border-b border-white/10 align-top">
+                    <th scope="row" className="py-2.5 pr-3 font-semibold text-slate-400 w-32">
+                      Scheme Name
+                    </th>
+                    {comparedSchemes.map((scheme) => (
+                      <td key={scheme.id} className="py-2.5 px-3 font-bold text-white border-l border-white/10">
+                        <div>{scheme.name}</div>
+                        <div className="text-[10px] font-normal text-slate-400 mt-0.5">{scheme.jurisdiction}</div>
+                      </td>
+                    ))}
+                  </tr>
+                  <tr className="border-b border-white/10 align-top">
+                    <th scope="row" className="py-2.5 pr-3 font-semibold text-slate-400">
+                      Ministry
+                    </th>
+                    {comparedSchemes.map((scheme) => (
+                      <td key={scheme.id} className="py-2.5 px-3 text-slate-300 border-l border-white/10">
+                        {scheme.ministry}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr className="border-b border-white/10 align-top">
+                    <th scope="row" className="py-2.5 pr-3 font-semibold text-slate-400">
+                      Benefit
+                    </th>
+                    {comparedSchemes.map((scheme) => (
+                      <td key={scheme.id} className="py-2.5 px-3 text-blue-200 border-l border-white/10">
+                        {scheme.benefitAmount || scheme.benefitSummary || 'Verified Government Benefit'}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr className="border-b border-white/10 align-top">
+                    <th scope="row" className="py-2.5 pr-3 font-semibold text-slate-400">
+                      Status
+                    </th>
+                    {comparedSchemes.map((scheme) => (
+                      <td key={scheme.id} className="py-2.5 px-3 border-l border-white/10">
+                        <Badge className={getSchemeStatusBadgeClass(scheme.status)}>
+                          {scheme.statusLabel ||
+                            (scheme.status === 'MATCHES_KNOWN_RULES'
+                              ? '✅ Eligible'
+                              : '⚠️ Match')}
+                        </Badge>
+                      </td>
+                    ))}
+                  </tr>
+                  <tr className="border-b border-white/10 align-top">
+                    <th scope="row" className="py-2.5 pr-3 font-semibold text-slate-400">
+                      Documents
+                    </th>
+                    {comparedSchemes.map((scheme) => (
+                      <td key={scheme.id} className="py-2.5 px-3 text-slate-300 border-l border-white/10">
+                        {scheme.documentsRequired && scheme.documentsRequired.length > 0 ? (
+                          <ul className="space-y-1">
+                            {scheme.documentsRequired.map((doc, idx) => (
+                              <li key={idx} className="flex items-start gap-1 text-[11px]">
+                                <FileText className="w-3 h-3 text-blue-400 shrink-0 mt-0.5" />
+                                <span>{doc}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <span className="text-slate-500">Standard KYC Documents</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr className="align-top">
+                    <th scope="row" className="py-2.5 pr-3 font-semibold text-slate-400">
+                      Official Portal
+                    </th>
+                    {comparedSchemes.map((scheme) => (
+                      <td key={scheme.id} className="py-2.5 px-3 border-l border-white/10">
+                        {scheme.applicationUrl ? (
+                          <a
+                            href={scheme.applicationUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium text-[11px] transition-colors"
+                          >
+                            <span>Official Portal</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        ) : (
+                          <span className="text-slate-500">—</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </DialogContent>
         </Dialog>
