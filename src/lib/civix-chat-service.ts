@@ -174,7 +174,7 @@ export function detectConversationalStage(rawQuery: string, profile: Record<stri
   const hasAgeFact = /(\d{2})\s*(?:years|yr|yrs|saal|sal|varsh|साल|वर्ष)/i.test(q) || (profile.age !== undefined && profile.age !== 35);
   const hasCropFact = q.includes('ganna') || q.includes('गन्ना') || q.includes('sugarcane') || q.includes('wheat') || q.includes('gehu') || q.includes('dhan') || q.includes('paddy') || profile.crop !== undefined;
   const hasOwnershipFact = q.includes('mere naam') || q.includes('khud ki') || q.includes('theka') || q.includes('batai') || q.includes('tenant') || profile.landholding?.ownership !== undefined;
-  const hasExistingBenefitFact = q.includes('pm-kisan mil raha') || q.includes('milta hai') || q.includes('already receiving') || (profile.existingBenefits && profile.existingBenefits.length > 0);
+  const hasExistingBenefitFact = q.includes('pm-kisan mil raha') || q.includes('milta hai') || q.includes('already receiving') || (profile.existingBenefits && profile.existingBenefits.length > 0) || Boolean(profile.hasPmKisanStalled);
   const hasSpecificContext = q.includes('pm-kisan') || q.includes('pm kisan') || q.includes('bijnor') || q.includes('lucknow') || q.includes('fasal bima');
 
   const hasFacts = hasLandFact || hasIncomeFact || hasAgeFact || hasCropFact || hasOwnershipFact || hasExistingBenefitFact || hasSpecificContext;
@@ -215,7 +215,7 @@ export function extractAndMergeProfile(
 
   // 1. State & District extraction
   if (
-    lower.includes('up') ||
+    hasWord('up') ||
     lower.includes('u.p.') ||
     lower.includes('uttar pradesh') ||
     lower.includes('उत्तर प्रदेश') ||
@@ -223,6 +223,20 @@ export function extractAndMergeProfile(
   ) {
     profile.state = 'Uttar Pradesh';
     addConfirmed('location.state');
+  } else {
+    const otherStates = [
+      'Maharashtra', 'Bihar', 'Madhya Pradesh', 'Rajasthan', 'Delhi',
+      'Gujarat', 'Karnataka', 'Tamil Nadu', 'West Bengal', 'Punjab',
+      'Haryana', 'Uttarakhand', 'Jharkhand', 'Chhattisgarh', 'Odisha',
+      'Telangana', 'Andhra Pradesh', 'Kerala', 'Assam', 'Himachal Pradesh'
+    ];
+    for (const st of otherStates) {
+      if (lower.includes(st.toLowerCase())) {
+        profile.state = st;
+        addConfirmed('location.state');
+        break;
+      }
+    }
   }
 
   const upDistricts = [
@@ -423,12 +437,50 @@ export function extractAndMergeProfile(
   }
 
   // 4b. PM-KISAN Stalled / e-KYC Pending Detection
+  const hasPmKisanContext =
+    isPmKisanContext ||
+    lower.includes('pmkisan') ||
+    Boolean(lastBotAskedPmKisan) ||
+    existingBenefits.includes('PM-KISAN') ||
+    Boolean(profile.hasPmKisanStalled) ||
+    lower.includes('kist') ||
+    lower.includes('किस्त');
+
+  const isOtherSchemeStalled =
+    !isPmKisanContext &&
+    !lower.includes('pmkisan') &&
+    (lower.includes('pension') || lower.includes('पेंशन') ||
+     lower.includes('scholarship') || lower.includes('छात्रवृत्ति') ||
+     lower.includes('loan') || lower.includes('लोन') || lower.includes('mudra') || lower.includes('svanidhi') ||
+     lower.includes('bima') || lower.includes('insurance') || lower.includes('बीमा'));
+
+  const hasStalledPhrase =
+    lower.includes('stopped') ||
+    lower.includes('stuck') ||
+    lower.includes('frozen') ||
+    lower.includes('paused') ||
+    lower.includes('not coming') ||
+    lower.includes('ruki') ||
+    lower.includes('kist ruki') ||
+    lower.includes('रुकी') ||
+    lower.includes('nahi aa rahi') ||
+    lower.includes('nahi aa raha') ||
+    lower.includes('nhi aa rahi') ||
+    lower.includes('nhi aa raha') ||
+    lower.includes('नहीं आ रही') ||
+    lower.includes('नहीं आ रहा');
+
   if (
     lower.includes('ruk gaya') || lower.includes('रुक गया') ||
+    lower.includes('ruk gayi') || lower.includes('रुक गई') ||
     lower.includes('band ho gaya') || lower.includes('बंद हो गया') ||
+    lower.includes('band ho gayi') || lower.includes('बंद हो गई') ||
     lower.includes('ekyc') || lower.includes('e-kyc') || lower.includes('ई-केवाईसी') ||
     lower.includes('ruka hai') || lower.includes('रुका है') ||
-    (lower.includes('kyc') && (lower.includes('nahi') || lower.includes('नही') || lower.includes('पेंडिंग') || lower.includes('pending')))
+    lower.includes('stalled') ||
+    (lower.includes('kist ruki') && !isOtherSchemeStalled) ||
+    (lower.includes('kyc') && (lower.includes('nahi') || lower.includes('nhi') || lower.includes('नही') || lower.includes('नहीं') || lower.includes('पेंडिंग') || lower.includes('pending'))) ||
+    (hasPmKisanContext && !isOtherSchemeStalled && hasStalledPhrase)
   ) {
     profile.pmKisanIssue = 'ekyc_pending';
     profile.hasPmKisanStalled = true;
@@ -759,6 +811,15 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         `   • The Village Level Entrepreneur (VLE) will register your application directly on the official portal without any paperwork.\n` +
         `3. 📞 **UP Government Kisan & Citizen Helpline**: Call toll-free **1800-180-1551** for direct audio support.\n\n` +
         `What assistance are you looking for today? Tell me by clicking the microphone button.`
+      : isHinglish
+      ? `Chinta mat karein! Aapko koi mushkil form khud padhne ya bharne ki zaroorat nahi hai.\n\n` +
+        `**Aapke liye aasaan aur muft madad ke vikalp:**\n\n` +
+        `1. 🎧 **Bolkar Sunein (Voice Read-Aloud)**: Kisi bhi jawab ke niche **"Sunein"** button par tap karein, CivixAI aapko poori jaankari bolkar sunayega.\n` +
+        `2. 🏢 **Jan Seva Kendra (CSC / Gram Panchayat) se Madad**:\n` +
+        `   • Apne gaon ke nazdeeki **Jan Seva Kendra (CSC)** par sirf apna Aadhaar card aur Bank Passbook lekar jayein.\n` +
+        `   • Wahan VLE (operator) computer par aapka online aavedan turant bhar denge.\n` +
+        `3. 📞 **UP Sarkar Kisan & Citizen Helpline**: Kisi bhi samay toll-free **1800-180-1551** par call karke seedhi madad le sakte hain.\n\n` +
+        `Aap kis vishay mein madad chahte hain? Niche mic par tap karke bolein.`
       : `घबराइए मत! आपको कोई जटिल फॉर्म खुद पढ़ने या भरने की आवश्यकता नहीं है।\n\n` +
         `**आपके लिए आसान व निःशुल्क सहायता विकल्प:**\n\n` +
         `1. 🎧 **बोलकर सुनें**: किसी भी संदेश के नीचे दिए गए **"बोलकर सुनाएं"** बटन पर टैप करें, CivixAI आपको पूरी बात बोलकर समझाएगा।\n` +
@@ -776,6 +837,8 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
       evaluatedSchemes: [],
       suggestionChips: isEn
         ? ['🌾 Subsidies for farmers', '👵 Old age pension assistance', 'Find nearest Jan Seva Kendra']
+        : isHinglish
+        ? ['🌾 Kisan yojanaon ki jaankari', '👵 Vridhavastha pension ke niyam', 'Nazdeeki Jan Seva Kendra kahan hai?']
         : ['🌾 किसान योजनाओं की जानकारी', '👵 वृद्धावस्था पेंशन के नियम', 'नजदीकी जन सेवा केंद्र कहां है?'],
       documentChecklist: [
         { name: 'Aadhaar Card', icon: '🪪', detail: 'Original ID proof' },
@@ -802,14 +865,24 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
 
   // Check if we are in farmer journey and need specific details (when user did not request direct full evaluation):
   if ((categoryIntent === 'agriculture' || updatedProfile.occupation === 'farmer') && !asksDirectEvaluation) {
+    const cropHinglish =
+      updatedProfile.crop === 'sugarcane' ? 'Ganna' :
+      updatedProfile.crop === 'wheat' ? 'Gehu' :
+      updatedProfile.crop === 'paddy' ? 'Dhan' :
+      updatedProfile.crop;
+
     // If land size is known, but crop is not known yet:
     if (updatedProfile.landSize !== undefined && updatedProfile.crop === undefined) {
       const followUp = isEn
         ? `Got it! You have agricultural land in ${updatedProfile.district || 'Uttar Pradesh'}.\n\n**What crop do you primarily cultivate** (e.g. Sugarcane / Ganna, Wheat, Paddy / Dhan)?`
+        : isHinglish
+        ? `Samajh gaya! Aapke paas ${updatedProfile.district ? updatedProfile.district + ' mein' : 'Uttar Pradesh mein'} kheti ki zameen hai.\n\n**Aap mukhya roop se kaun si fasal ugate hain** (jaise Ganna, Gehu, Dhan ya Sarson)?`
         : `समझ गया! आपके पास ${updatedProfile.district ? updatedProfile.district + ' में' : 'उत्तर प्रदेश में'} कृषि भूमि है।\n\n**आप मुख्य रूप से कौन सी फसल उगाते हैं** (जैसे गन्ना, गेहूं, धान या तिलहन)?`;
 
       const chips = isEn
         ? ['Sugarcane (Ganna)', 'Wheat (Gehu)', 'Paddy (Dhan)', 'Mustard / Pulses']
+        : isHinglish
+        ? ['Ganna (Sugarcane)', 'Gehu (Wheat)', 'Dhan (Paddy)', 'Sarson / Dalhan']
         : ['गन्ना (Sugarcane)', 'गेहूं (Wheat)', 'धान (Paddy)', 'सरसों / दलहन'];
 
       return {
@@ -827,10 +900,14 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     if (updatedProfile.landSize !== undefined && updatedProfile.crop !== undefined && updatedProfile.landOwnership === undefined) {
       const followUp = isEn
         ? `Understood, you cultivate **${updatedProfile.crop}**.\n\n**Is the agricultural land registered in your own name, or do you farm on contract / sharecropping (batai)?**`
+        : isHinglish
+        ? `Theek hai, aap **${cropHinglish}** ki kheti karte hain.\n\n**Kya yeh zameen aapke apne naam par darj hai, ya aap theke / batai par kheti karte hain?**`
         : `ठीक है, आप **${updatedProfile.crop === 'sugarcane' ? 'गन्ना' : updatedProfile.crop}** की खेती करते हैं।\n\n**क्या यह जमीन आपके अपने नाम पर दर्ज है, या आप ठेके / बटाई पर खेती करते हैं?**`;
 
       const chips = isEn
         ? ['Land is registered in my own name', 'I farm on contract / sharecropping (batai)']
+        : isHinglish
+        ? ['Zameen mere apne naam par darj hai', 'Main theke / batai par kheti karta hoon']
         : ['जमीन मेरे अपने नाम पर दर्ज है', 'मैं ठेके / बटाईदार के रूप में खेती करता हूं'];
 
       return {
@@ -857,10 +934,14 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     ) {
       const followUp = isEn
         ? `Understood. Self-owned land with **${updatedProfile.crop}** cultivation.\n\n**Are you already receiving the ₹6,000 annual installment under PM-KISAN?**`
+        : isHinglish
+        ? `Samajh gaya. Aapke apne naam par **${cropHinglish}** ki kheti hai.\n\n**Kya aapko pehle se PM-KISAN ki ₹6,000 salana sahayata mil rahi hai?**`
         : `समझ गया। आपके अपने नाम पर **${updatedProfile.crop === 'sugarcane' ? 'गन्ना' : updatedProfile.crop}** की खेती है।\n\n**क्या आपको पहले से PM-किसान (PM-KISAN) की ₹6,000 वार्षिक सहायता मिल रही है?**`;
 
       const chips = isEn
         ? ['Yes, I receive PM-KISAN', 'No, I have not applied / not receiving']
+        : isHinglish
+        ? ['Haan, mujhe PM-KISAN ka laabh mil raha hai', 'Nahi, abhi tak nahi mil raha']
         : ['हां, मुझे PM-किसान का लाभ मिल रहा है', 'नहीं, अभी तक नहीं मिल रहा'];
 
       return {
@@ -884,43 +965,64 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
       followUpQuestion = isEn
         ? `To check exact statutory eligibility for agriculture schemes (like PM-KISAN ₹6,000, PMFBY crop insurance, and Krishi Yantra 50% subsidy):\n\n` +
           `**Could you tell me how many acres of agricultural land you cultivate, and your district in Uttar Pradesh?**`
+        : isHinglish
+        ? `Uttar Pradesh mein kisanon ke liye kai yojanaayein (jaise PM-KISAN ₹6,000, Fasal Bima aur Krishi Yantra par 50% tak subsidy) uplabdh hain.\n\n` +
+          `Sahi patrata (eligibility) jaanchne ke liye, **kripya batayein ki aapke paas kitni zameen (jaise 1 acre, 2 acre ya 5 bigha) hai aur aapka jila kaun sa hai?**`
         : `उत्तर प्रदेश में किसानों के लिए कई योजनाएं (जैसे PM-किसान ₹6,000, फसल बीमा और कृषि यंत्र पर 50% तक सब्सिडी) उपलब्ध हैं।\n\n` +
           `सटीक पात्रता जांचने के लिए, **कृपया बताएं कि आपके पास कितनी जमीन (जैसे 1 एकड़, 2 एकड़ या 5 बीघा) है और आपका जिला कौन सा है?**`;
 
       suggestionChips = isEn
         ? ['I have 1 acre land in UP', 'I have 2 acres land in UP', 'I have 5 acres or more', 'I do tenant / sharecropping farming']
+        : isHinglish
+        ? ['Mere paas 1 acre zameen hai UP mein', 'Mere paas 2 acre zameen hai UP mein', 'Mere paas 5 bigha zameen hai', 'Main batai / theke par kheti karta hoon']
         : ['मेरे पास 1 एकड़ जमीन है', 'मेरे पास 2 एकड़ जमीन है', 'मेरे पास 5 बीघा जमीन है', 'मैं बटाईदार/किराए पर खेती करता हूं'];
     } else if (categoryIntent === 'scholarship' || updatedProfile.occupation === 'student') {
       followUpQuestion = isEn
         ? `For student scholarships and free smartphone/tablet schemes in UP (DigiShakti & Post-Matric):\n\n` +
           `**What course or class are you pursuing (e.g. 10th/12th, B.Tech, Graduation), and is your annual family income below ₹2.5 Lakh?**`
+        : isHinglish
+        ? `UP Scholarship (chhatravritti) aur free smartphone/tablet yojana (DigiShakti) ke liye:\n\n` +
+          `**Aap kis class ya course mein padh rahe hain (jaise 12th, Graduation, ITI ya B.Tech), aur kya aapki parivarik salana aay ₹2.5 Lakh se kam hai?**`
         : `छात्रवृत्ति (UP Scholarship) और फ्री स्मार्टफोन/टैबलेट योजना (डिजीशक्ति) के लिए:\n\n` +
           `**आप किस कक्षा या कोर्स में पढ़ रहे हैं (जैसे 12वीं, ग्रेजुएशन, आईटीआई या बीटेक), और क्या आपकी पारिवारिक आय ₹2.5 लाख से कम है?**`;
 
       suggestionChips = isEn
         ? ['College/Graduation student, income < ₹2L', '11th/12th standard student', 'Technical/Diploma/B.Tech student', 'SC/ST category student']
+        : isHinglish
+        ? ['College / Graduation student, income < 2 lakh', '11th / 12th class ka student', 'B.Tech / Diploma / ITI student', 'SC / ST category student']
         : ['ग्रेजुएशन छात्र, आय ₹2 लाख से कम', '11वीं / 12वीं कक्षा का छात्र', 'बीटेक / डिप्लोमा छात्र', 'SC/ST वर्ग का छात्र'];
     } else if (categoryIntent === 'pension') {
       followUpQuestion = isEn
         ? `For social welfare pensions in Uttar Pradesh (Old Age Pension ₹1,000/month, Widow Pension, Divyang Pension):\n\n` +
           `**Please tell me your age, and whether your family possesses a BPL / Antyodaya ration card.**`
+        : isHinglish
+        ? `Uttar Pradesh Vridhavastha Pension (₹1,000 mahina) aur samajik suraksha yojanaon ke liye:\n\n` +
+          `**Kripya apni sahi umar (jaise 60 saal ya 65 saal) aur kya aapke paas BPL ration card hai, yeh batayein.**`
         : `उत्तर प्रदेश वृद्धावस्था पेंशन (₹1,000 प्रतिमाह) व सामाजिक सुरक्षा के लिए:\n\n` +
           `**कृपया अपनी सटीक आयु (जैसे 60 वर्ष या 65 वर्ष) और क्या आपके पास बीपीएल (BPL) राशन कार्ड है, यह बताएं।**`;
 
       suggestionChips = isEn
         ? ['Age 60+, rural resident', 'Age 65+, BPL ration card holder', 'Looking for Widow / Destitute Pension', 'Looking for Divyang / Disability Pension']
+        : isHinglish
+        ? ['Umar 60 saal, gramin kshetra', 'Umar 65 saal, BPL ration card hai', 'Vidhwa / Nirashrit Mahila Pension', 'Divyang Pension ki jaankari']
         : ['उम्र 60 वर्ष, ग्रामीण क्षेत्र', 'उम्र 65 वर्ष, BPL राशन कार्ड है', 'निराश्रित महिला / विधवा पेंशन', 'दिव्यांग पेंशन की जानकारी'];
     } else if (categoryIntent === 'savings') {
       followUpQuestion = isEn
         ? `For government small savings and daughter welfare schemes (like Sukanya Samriddhi Yojana):\n\n` +
           `Please note: These are guaranteed post-office savings/investment products with tax exemptions, not free government grants.\n\n` +
           `**What is the age of your daughter (eligible up to 10 years)?**`
+        : isHinglish
+        ? `Beti ke bhavishya aur sarkari bachat yojanaon (jaise Sukanya Samriddhi Yojana) ke liye:\n\n` +
+          `*Kripya dhyan dein: Yeh post office ki surakshit bachat/nivesh yojana hai, koi muft sarkari anudan nahi.*\n\n` +
+          `**Aapki beti ki umar kitni hai (yeh yojana 10 saal tak ki betiyon ke liye hai)?**`
         : `बालिका कल्याण व सरकारी बचत योजनाओं (जैसे सुकन्या समृद्धि योजना) के लिए:\n\n` +
           `*कृपया ध्यान दें: यह पोस्ट ऑफिस की सुरक्षित बचत/निवेश योजना है, कोई सरकारी खैरात या अनुदान नहीं।*\n\n` +
           `**आपकी बेटी की आयु कितनी है (यह योजना 10 वर्ष तक की बालिकाओं के लिए मान्य है)?**`;
 
       suggestionChips = isEn
         ? ['Daughter aged below 10 years', 'Daughter aged above 10 years', 'Looking for girl student scholarship']
+        : isHinglish
+        ? ['Beti ki umar 10 saal se kam hai', 'Beti ki umar 10 saal se zyada hai', 'Beti ke liye scholarship ki jaankari']
         : ['बेटी की उम्र 10 वर्ष से कम है', 'बेटी की उम्र 10 वर्ष से अधिक है', 'छात्रा छात्रवृत्ति की जानकारी'];
     } else if (categoryIntent === 'vendor') {
       followUpQuestion = isEn
@@ -928,6 +1030,11 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
           `PM SVANidhi offers collateral-free loans starting at ₹10,000 up to ₹50,000 with 7% interest subsidy, and Mudra offers up to ₹10 Lakh.\n\n` +
           `*Note: These are commercial credit facilities that must be repaid in regular installments.*\n\n` +
           `**Do you operate a street vending stall or a shop, and what loan amount do you require?**`
+        : isHinglish
+        ? `Chhote dukandaron aur rehri-patri vikretaon ke liye:\n\n` +
+          `PM SVANidhi mein ₹10,000 se ₹50,000 tak bina guarantee 7% interest subsidy wala loan aur Mudra Yojana mein ₹10 Lakh tak milta hai.\n\n` +
+          `*Dhyan dein: Yeh bank loan hai jise kiston mein wapas chukana hota hai.*\n\n` +
+          `**Aapki dukan ya thela kis tarah ka hai, aur aapko kitne loan ki zaroorat hai?**`
         : `छोटे दुकानदारों व रेहड़ी-पटरी विक्रेताओं के लिए:\n\n` +
           `पीएम स्वनिधि में ₹10,000 से ₹50,000 तक बिना गारंटी 7% ब्याज सब्सिडी वाला लोन और मुद्रा योजना में ₹10 लाख तक मिलता है।\n\n` +
           `*ध्यान दें: यह बैंक ऋण है जिसे किस्तों में चुकाना होता है।*\n\n` +
@@ -935,16 +1042,23 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
 
       suggestionChips = isEn
         ? ['Street vendor needing ₹10,000 initial loan', 'Small shop needing ₹50,000 working capital', 'Artisan wanting PM Vishwakarma ₹15,000 toolkit']
+        : isHinglish
+        ? ['Thela / Patri vendor, ₹10,000 loan chahiye', 'Chhoti dukan, ₹50,000 Mudra loan', 'Karigar / Artisan, PM Vishwakarma yojana']
         : ['ठेला/पटरी विक्रेता, ₹10,000 लोन चाहिए', 'छोटी दुकान, ₹50,000 मुद्रा लोन', 'दस्तकार/कारीगर, पीएम विश्वकर्मा योजना'];
     } else {
       followUpQuestion = isEn
         ? `To evaluate statutory eligibility across government welfare schemes:\n\n` +
           `**Please tell me your state/district, occupation (farmer, student, vendor, retired), and land or income details.**`
+        : isHinglish
+        ? `Sarkari yojanaon mein sahi patrata (eligibility) jaanchne ke liye:\n\n` +
+          `**Kripya apna jila/rajya, kaam (jaise Kisan, Student, Dukandar, Senior Citizen) aur apni aay ya zameen ki jaankari batayein.**`
         : `सरकारी योजनाओं से सही पात्रता जांचने के लिए:\n\n` +
           `**कृपया अपना जिला/राज्य, पेशा (जैसे किसान, छात्र, दुकानदार, वरिष्ठ नागरिक) और अपनी सामान्य जानकारी बताएं।**`;
 
       suggestionChips = isEn
         ? ['Farmer with 2 acres in UP', 'College student from UP', 'Senior citizen aged 62', 'Small vendor seeking loan']
+        : isHinglish
+        ? ['UP mein kisan (2 acre zameen)', 'UP ka college student (Scholarship)', '62 saal senior citizen (Pension)', 'Chhota dukandar (Loan)']
         : ['यूपी में किसान (2 एकड़ जमीन)', 'यूपी का छात्र (छात्रवृत्ति)', '60+ वरिष्ठ नागरिक (पेंशन)', 'छोटा दुकानदार (लोन)'];
     }
 
@@ -1163,7 +1277,7 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
     return bScore - aScore;
   });
 
-  const evaluatedSchemes = positiveRecommendations.slice(0, 5);
+  let evaluatedSchemes = positiveRecommendations.slice(0, 5);
 
   // 5. Generate Natural, Concise Voice/Text Answer with Strict Category Distinction
   let answerText = '';
@@ -1222,6 +1336,46 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
           'No, I want fresh application',
           'Tell me about crop insurance (PMFBY)',
           'Tell me about equipment grants (SMAM)'
+        ];
+      }
+    } else if (isHinglish) {
+      const landLabel = (updatedProfile.landAcres || updatedProfile.landSize) ? landStr : 'kheti ki zameen';
+      const cropLabel = updatedProfile.crop === 'sugarcane' ? 'Ganna' : updatedProfile.crop === 'wheat' ? 'Gehu' : updatedProfile.crop === 'paddy' ? 'Dhan' : updatedProfile.crop;
+
+      if (hasPmKisanAlready) {
+        answerText =
+          `Maine note kar liya hai ki aapko **pehle se PM-KISAN (₹6,000/saal) ka laabh mil raha hai**. Isliye humne ise nayi list se hata diya hai taaki aapko purani yojana dobara na dikhe.\n\n` +
+          `**${stateStr}** mein aapki **${landLabel}**${cropLabel ? ` (**${cropLabel}**)` : ''} ke liye anya verified yojanaayein:\n\n` +
+          `1. 🛡️ **Pradhan Mantri Fasal Bima Yojana (PMFBY)**: Prakritik aapda, bemausham baarish aur sookhe se fasal nuksan par bima bharpaai.\n` +
+          `2. 🏛️ **UP Mukhyamantri Krishak Durghatna Kalyan Yojana**: Kisan parivar ko ₹5 Lakh tak ki durghatna samajik suraksha.\n` +
+          `3. 🚜 **Krishi Yantra Subsidy (SMAM)**: Rotavator, cultivator aur buwai yantron par 40% se 50% tak sarkari subsidy.\n` +
+          `4. 💳 **Kisan Credit Card (KCC)**: 4% sasti byaj dar par ₹3 Lakh tak ka fasli loan (Bank loan suvidha).\n\n` +
+          `Niche di gayi yojanaon par click karke poori jaankari, documents aur aavedan link dekhein:`;
+
+        suggestionChips = [
+          'Fasal Bima (PMFBY) ki jaankari',
+          'Krishi Yantra subsidy ke niyam',
+          'KCC fasli loan ki shartein',
+          'Jan Seva Kendra par kaise jayein?'
+        ];
+      } else {
+        answerText =
+          `Namaste! **${stateStr}** mein aapki **${landLabel}**${cropLabel ? ` (**${cropLabel}**)` : ''} ke aadhar par humne sarkari kalyan yojanaon ke niyamon se patrata jaanchi hai:\n\n` +
+          `1. 🌾 **Sarkari Sahayata aur Subsidy (Grants & Income Support)**:\n` +
+          `   • **PM-KISAN Samman Nidhi**: ₹6,000 salana (₹2,000 ki 3 kiston mein) seedhe bank khate mein.\n` +
+          `   • **Krishi Yantra (SMAM) Subsidy**: Rotavator, cultivator aur buwai yantron par 40% se 50% tak sarkari anudan.\n\n` +
+          `2. 🛡️ **Fasal Suraksha aur Bima (Insurance)**:\n` +
+          `   • **Pradhan Mantri Fasal Bima Yojana (PMFBY)**: Olavrishti, sookha ya baadh se fasal nuksan par bima suraksha.\n` +
+          `   • **UP Mukhyamantri Krishak Durghatna Kalyan Yojana**: Kisan parivar ko ₹5 Lakh tak samajik suraksha.\n\n` +
+          `3. 💳 **Sasta Krishi Loan (Credit)**:\n` +
+          `   • **Kisan Credit Card (KCC)**: 4% sasti byaj dar par ₹3 Lakh tak ka fasli loan (Loan suvidha).\n\n` +
+          `Niche di gayi yojanaon par click karke poori jaankari, documents aur aavedan link dekhein:`;
+
+        suggestionChips = [
+          'Haan, mujhe PM-KISAN milta hai',
+          'Naya aavedan kaise karein?',
+          'Fasal Bima (PMFBY) ki jaankari',
+          'Krishi Yantra subsidy ke niyam'
         ];
       }
     } else {
@@ -1284,6 +1438,20 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         'Fee reimbursement documents',
         'Application deadline'
       ];
+    } else if (isHinglish) {
+      answerText =
+        `Namaste! **Uttar Pradesh** mein students ke liye yeh mukhya verified yojanaayein uplabdh hain:\n\n` +
+        `1. 🎓 **UP Post-Matric Scholarship & Fee Reimbursement**: ₹2.5 Lakh se kam parivarik aay wale students ke liye poori tuition fee wapsi aur mahina bhatta.\n` +
+        `2. 📱 **Swami Vivekanand Yuva Sashaktikaran (DigiShakti Yojana)**: College, ITI aur Polytechnic students ko muft smartphone / tablet.\n` +
+        `3. 🏛️ **Central Sector Scholarship Scheme (CSSS)**: National Scholarship Portal ke madhyam se ₹10,000 se ₹20,000 salana sahayata.\n\n` +
+        `Niche diye gaye cards mein zaroori documents aur official apply link dekhein.`;
+
+      suggestionChips = [
+        'UP Scholarship apply kaise karein?',
+        'Free tablet ke liye kya chahiye?',
+        'Income certificate ke niyam',
+        'Form ki last date kya hai?'
+      ];
     } else {
       answerText =
         `नमस्ते! **उत्तर प्रदेश** में छात्रों के लिए निम्नलिखित प्रमुख योजनाएं उपलब्ध हैं:\n\n` +
@@ -1320,6 +1488,20 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         'Required documents for pension',
         'Nearest Jan Seva Kendra'
       ];
+    } else if (isHinglish) {
+      answerText =
+        `Namaste! Uttar Pradesh mein senior citizens aur samajik suraksha ke liye verified yojanaayein:\n\n` +
+        `1. 👵 **UP Vridhavastha Pension Yojana**: 60 saal ya usse zyada umar ke BPL nagarikon ko ₹1,000 mahina (har 3 mahine mein ₹3,000) seedhe bank khate mein.\n` +
+        `2. 🏥 **Ayushman Bharat (PM-JAY)**: Parivar ko har saal ₹5 Lakh tak ka sarkari aur private hospital mein cashless ilaj.\n` +
+        `3. 🛡️ **Rashtriya Parivarik Labh Yojana**: Parivar ke mukhya kamau sadasya ki mrityu par ₹30,000 ki ekmusht sahayata.\n\n` +
+        `Niche di gayi yojanaon par click karke patrata, zaroori kagzaat aur aavedan prakriya dekhein.`;
+
+      suggestionChips = [
+        'Vridhavastha pension ₹1,000 form kaise bharein?',
+        'Ayushman card kaise banwayein?',
+        'Pension ke liye zaroori kagzaat',
+        'Jan Seva Kendra par kaise jayein?'
+      ];
     } else {
       answerText =
         `नमस्ते! उत्तर प्रदेश में वरिष्ठ नागरिकों और सामाजिक सुरक्षा के लिए प्रमाणित योजनाएं:\n\n` +
@@ -1355,6 +1537,20 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         'Kanya Sumangala ₹25,000 rules',
         'Required Documents',
         'Nearest Post Office branch'
+      ];
+    } else if (isHinglish) {
+      answerText =
+        `Uttar Pradesh mein beti ke bhavishya ke liye verified sarkari bachat aur anudan yojanaayein:\n\n` +
+        `• 💰 **Sukanya Samriddhi Yojana (SSY)**: Post office aur authorized banks mein 10 saal tak ki betiyon ke liye surakshit sarkari bachat yojana. Ismein 8.2% ki high interest rate aur poora tax-free (EEE) laabh milta hai.\n` +
+        `  *Note: Yeh lambe samay ki bachat/nivesh yojana hai, koi muft sarkari anudan nahi.*\n` +
+        `• 🏛️ **UP Mukhya Mantri Kanya Sumangala Yojana (KSY)**: ₹3 Lakh se kam salana aay wale parivaron ki betiyon ko janam se graduation tak 6 charanon mein kul ₹25,000 ki sarkari sahayata.\n\n` +
+        `Niche diye gaye cards mein zaroori kagzaat aur post office / vibhagiy aavedan ki jaankari dekhein.`;
+
+      suggestionChips = [
+        'Sukanya Samriddhi khata kaise kholein?',
+        'Kanya Sumangala ₹25,000 ke niyam',
+        'Zaroori kagzaat kya hain?',
+        'Nazdeeki Post Office branch'
       ];
     } else {
       answerText =
@@ -1393,6 +1589,21 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
         'PM Vishwakarma ₹15,000 toolkit info',
         'Required Documents'
       ];
+    } else if (isHinglish) {
+      answerText =
+        `Uttar Pradesh mein chhote vyapar, rehri-patri aur dukandaron ke liye verified yojanaayein:\n\n` +
+        `• 🏪 **PM SVANidhi**: Rehri-patri vikretaon ke liye ₹10,000 se ₹50,000 tak bina kisi guarantee ke working capital loan, 7% interest subsidy ke saath.\n` +
+        `• 💳 **Pradhan Mantri Mudra Yojana (PMMY)**: Dukan aur business ke liye bina guarantee ke ₹50,000 (Shishu), ₹5 Lakh (Kishore) aur ₹10 Lakh (Tarun) tak ka loan.\n` +
+        `• 🔨 **PM Vishwakarma Yojana**: Paramparik karigaron ke liye 5% sasti byaj dar par ₹3 Lakh tak ka loan aur ₹15,000 ka toolkit anudan.\n\n` +
+        `*Mahatvapurna: Yeh bank loan suvidha hai jise niyamit kiston mein bank ko wapas chukana hota hai.*\n\n` +
+        `Niche diye gaye cards mein zaroori documents aur official apply links dekhein.`;
+
+      suggestionChips = [
+        'PM SVANidhi ₹10,000 loan kaise lein?',
+        'Mudra loan ke niyam aur bank documents',
+        'Vishwakarma ₹15,000 toolkit ki jaankari',
+        'Zaroori kagzaat kya hain?'
+      ];
     } else {
       answerText =
         `उत्तर प्रदेश में छोटे व्यापार, रेहड़ी-पटरी व दुकानदारों के लिए प्रमाणित योजनाएं:\n\n` +
@@ -1412,6 +1623,8 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
   } else {
     answerText = isEn
       ? `Based on your query, we evaluated verified schemes for your profile.`
+      : isHinglish
+      ? `Aapki jaankari ke aadhar par humne aapki profile ke liye verified schemes ki jaanch ki hai.`
       : `आपके विवरण के आधार पर हमने प्रमाणित योजनाओं की जांच की है।`;
   }
 
@@ -1705,6 +1918,8 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
       positiveRecommendations.unshift(stalledPmKisan);
     }
   }
+
+  evaluatedSchemes = positiveRecommendations.slice(0, 5);
 
   // Build recommendations redirect URL
   const params = new URLSearchParams();

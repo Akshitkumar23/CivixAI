@@ -10,7 +10,7 @@
     "start": "next start",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "test": "node -e \"console.log('Ready')\"",
+    "test": "tsx --test tests/*.test.ts",
     "check:data": "python scripts/check_data_consistency.py",
     "sync:data": "python scripts/sync_schemes_master.py",
     "d1:migrate": "wrangler d1 execute civix-db --local --file=d1/migrations/0001_initial_schema.sql",

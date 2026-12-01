@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Bot, Send, User, Loader2, Sparkles, X, CheckCircle2, ExternalLink, FileText, Building2, Mic, FolderCheck, ShieldCheck, Info, HelpCircle, RotateCcw, Check, ClipboardList, ChevronDown, ChevronUp, Layers } from 'lucide-react';
+import { Bot, Send, User, Loader2, Sparkles, X, CheckCircle2, ExternalLink, FileText, Building2, Mic, FolderCheck, ShieldCheck, Info, HelpCircle, RotateCcw, Check, ClipboardList, ChevronDown, ChevronUp, Layers, Pencil } from 'lucide-react';
 import { getChatbotResponse } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -36,6 +36,44 @@ type Message = {
   voiceSummary?: string;
 };
 
+type ChatLanguage = 'en' | 'hinglish' | 'hi';
+
+const EDITABLE_FORM_FIELDS = new Set([
+  'district',
+  'occupation',
+  'age',
+  'landSize',
+  'landOwnership',
+  'crop',
+  'existingBenefits',
+  'isBPL',
+]);
+
+const UP_DISTRICT_SUGGESTIONS = [
+  'Agra',
+  'Aligarh',
+  'Ayodhya',
+  'Bareilly',
+  'Bijnor',
+  'Etawah',
+  'Ghaziabad',
+  'Gorakhpur',
+  'Hathras',
+  'Jhansi',
+  'Kanpur',
+  'Lucknow',
+  'Mathura',
+  'Meerut',
+  'Moradabad',
+  'Muzaffarnagar',
+  'Noida',
+  'Prayagraj',
+  'Rampur',
+  'Saharanpur',
+  'Shamli',
+  'Varanasi',
+];
+
 const PERSONAS = [
   {
     id: 'farmer',
@@ -51,6 +89,26 @@ const PERSONAS = [
       'Kisan Credit Card (KCC) limit',
     ],
     placeholder: 'Say: "I have 2 acres of land in Bijnor and cultivate sugarcane..."',
+    hinglish: {
+      greeting: `Namaste! 🌾 Aapne **Farmer / Agriculture** chuna hai.\n\nKripya Wispr Flow ya Speak button se apni jankari batayein:\n• Aapke paas kitne acre zameen hai?\n• Aapki mukhya fasal kaun si hai (jaise Ganna, Gehu, Dhan)?\n• Kya aapki PM-KISAN kist aa rahi hai ya ruk gayi hai?`,
+      chips: [
+        '2 Acre zameen, Ganna (Sugarcane) ki kheti',
+        'PM-KISAN e-KYC pending / kist ruk gayi',
+        'Fasal nuksan / keeda lagne ki report',
+        'Kisan Credit Card (KCC) limit',
+      ],
+      placeholder: 'Bolein: "Mere paas Bijnor mein 2 acre zameen hai aur main ganna ugata hoon..."',
+    },
+    hi: {
+      greeting: `नमस्ते! 🌾 आपने **किसान / कृषि (Farmer / Agriculture)** चुना है।\n\nकृपया Wispr Flow या Speak बटन से अपनी जानकारी बताएं:\n• आपके पास कितने एकड़ ज़मीन है?\n• आपकी मुख्य फसल कौन सी है (जैसे गन्ना, गेहूँ, धान)?\n• क्या आपकी PM-किसान किस्त आ रही है या रुक गई है?`,
+      chips: [
+        '2 एकड़ ज़मीन, गन्ना की खेती',
+        'PM-किसान e-KYC पेंडिंग / किस्त रुक गई',
+        'फसल नुकसान / कीड़ा लगने की रिपोर्ट',
+        'किसान क्रेडिट कार्ड (KCC) लिमिट',
+      ],
+      placeholder: 'बोलें: "मेरे पास बिजनौर में 2 एकड़ ज़मीन है और मैं गन्ना उगाता हूँ..."',
+    },
   },
   {
     id: 'student',
@@ -65,6 +123,24 @@ const PERSONAS = [
       'National Scholarship Portal (NSP)',
     ],
     placeholder: 'Say: "I am an ITI student and need scholarship and free tablet..."',
+    hinglish: {
+      greeting: `Namaste! 🎓 Aapne **Student / Scholar** chuna hai.\n\nKripya apni padhai ki jankari batayein:\n• Aap abhi kaun sa course kar rahe hain (10th/12th/ITI/College)?\n• Kya aapke parivar ki salana aay ₹2.5 Lakh se kam hai?`,
+      chips: [
+        'UP Post-Matric Scholarship aur Fee Reimbursement',
+        'DigiShakti Free Smartphone / Tablet',
+        'National Scholarship Portal (NSP)',
+      ],
+      placeholder: 'Bolein: "Main ITI student hoon aur mujhe scholarship aur free tablet chahiye..."',
+    },
+    hi: {
+      greeting: `नमस्ते! 🎓 आपने **छात्र / छात्रवृत्ति (Student / Scholar)** चुना है।\n\nकृपया अपनी पढ़ाई की जानकारी बताएं:\n• आप अभी कौन सा कोर्स कर रहे हैं (10वीं/12वीं/ITI/कॉलेज)?\n• क्या आपके परिवार की सालाना आय ₹2.5 लाख से कम है?`,
+      chips: [
+        'UP पोस्ट-मैट्रिक छात्रवृत्ति (Scholarship) व शुल्क प्रतिपूर्ति',
+        'डिजीशक्ति फ्री स्मार्टफोन / टैबलेट योजना',
+        'नेशनल स्कॉलरशिप पोर्टल (NSP)',
+      ],
+      placeholder: 'बोलें: "मैं ITI का छात्र हूँ और मुझे छात्रवृत्ति व फ्री टैबलेट चाहिए..."',
+    },
   },
   {
     id: 'senior',
@@ -79,6 +155,24 @@ const PERSONAS = [
       'Rashtriya Vayoshri Yojana (Assistive Devices)',
     ],
     placeholder: 'Say: "I am 64 years old with a BPL card and need pension..."',
+    hinglish: {
+      greeting: `Namaste! 👵 Aapne **Senior Citizen Welfare** chuna hai.\n\nKripya batayein:\n• Aapki umra (age) kitni hai (jaise 60+)?\n• Kya aapke paas BPL / Antyodaya ration card hai?`,
+      chips: [
+        'UP Vridhavastha Pension (₹1,000/mahina)',
+        'Ayushman Bharat Card (₹5 Lakh ilaj)',
+        'Rashtriya Vayoshri Yojana (Sahayak Upkaran)',
+      ],
+      placeholder: 'Bolein: "Meri umra 64 saal hai, BPL ration card hai aur pension chahiye..."',
+    },
+    hi: {
+      greeting: `नमस्ते! 👵 आपने **वरिष्ठ नागरिक कल्याण (60+)** चुना है।\n\nकृपया बताएं:\n• आपकी उम्र कितनी है (जैसे 60+ वर्ष)?\n• क्या आपके पास BPL / अंत्योदय राशन कार्ड है?`,
+      chips: [
+        'UP वृद्धावस्था पेंशन (₹1,000/माह)',
+        'आयुष्मान भारत कार्ड (₹5 लाख मुफ्त इलाज)',
+        'राष्ट्रीय वयोश्री योजना (सहायक उपकरण)',
+      ],
+      placeholder: 'बोलें: "मेरी उम्र 64 साल है, BPL राशन कार्ड है और मुझे पेंशन चाहिए..."',
+    },
   },
   {
     id: 'business',
@@ -94,6 +188,26 @@ const PERSONAS = [
       'UP CM-YUVA Entrepreneurship Loan',
     ],
     placeholder: 'Say: "I have a small retail store and need working capital..."',
+    hinglish: {
+      greeting: `Namaste! 🏪 Aapne **Retail / Small Business** chuna hai.\n\nKripya batayein:\n• Aap kis tarah ki dukan ya vyapar chalate hain?\n• Aapko vyapar ke liye kitna loan chahiye (jaise ₹10,000 - ₹50,000)?`,
+      chips: [
+        'Kirana / Chhoti Dukan (Retail shop)',
+        'PM SVANidhi ₹50,000 Loan',
+        'Pradhan Mantri Mudra Loan',
+        'UP CM-YUVA Rozgar Loan',
+      ],
+      placeholder: 'Bolein: "Meri ek chhoti dukan hai aur mujhe vyapar ke liye loan chahiye..."',
+    },
+    hi: {
+      greeting: `नमस्ते! 🏪 आपने **छोटा व्यापार / दुकान (Retail / MSME)** चुना है।\n\nकृपया बताएं:\n• आप किस प्रकार की दुकान या व्यापार चलाते हैं?\n• आपको कार्यशील पूंजी (loan) कितने की आवश्यकता है (जैसे ₹10,000 - ₹50,000)?`,
+      chips: [
+        'किराना / छोटी दुकान (Retail shop)',
+        'PM स्वनिधि ₹50,000 लोन',
+        'प्रधानमंत्री मुद्रा लोन (Mudra Loan)',
+        'UP CM-YUVA उद्यमिता लोन',
+      ],
+      placeholder: 'बोलें: "मेरी एक छोटी दुकान है और मुझे व्यापार बढ़ाने के लिए लोन चाहिए..."',
+    },
   },
   {
     id: 'woman',
@@ -108,6 +222,24 @@ const PERSONAS = [
       'Women Self-Help Group (SHG) Support',
     ],
     placeholder: 'Say: "I need educational grant assistance for my daughter..."',
+    hinglish: {
+      greeting: `Namaste! 👩 Aapne **Women Welfare & SHG** chuna hai.\n\nKripya batayein:\n• Kya aap beti ke liye Kanya Sumangala Yojana ya Vidhwa Pension dhundh rahi hain?\n• Kya aap Mahila Swayam Sahayata Samuh (SHG) ya silai machine sahayata chahti hain?`,
+      chips: [
+        'Beti ke liye Kanya Sumangala Yojana',
+        'UP Nirashrit Mahila (Vidhwa) Pension',
+        'Mahila Swayam Sahayata Samuh (SHG) Sahayata',
+      ],
+      placeholder: 'Bolein: "Mujhe apni beti ki padhai ke liye Kanya Sumangala sahayata chahiye..."',
+    },
+    hi: {
+      greeting: `नमस्ते! 👩 आपने **महिला कल्याण / स्वयं सहायता समूह** चुना है।\n\nकृपया बताएं:\n• क्या आप बेटी के लिए कन्या सुमंगला योजना या निराश्रित महिला (विधवा) पेंशन खोज रही हैं?\n• क्या आप महिला स्वयं सहायता समूह (SHG) ऋण सहायता या सिलाई मशीन योजना चाहती हैं?`,
+      chips: [
+        'बेटी के लिए कन्या सुमंगला योजना',
+        'UP निराश्रित महिला (विधवा) पेंशन',
+        'महिला स्वयं सहायता समूह (SHG) सहायता',
+      ],
+      placeholder: 'बोलें: "मुझे अपनी बेटी की पढ़ाई के लिए कन्या सुमंगला योजना की मदद चाहिए..."',
+    },
   },
   {
     id: 'youth',
@@ -122,16 +254,46 @@ const PERSONAS = [
       'One District One Product (ODOP) UP',
     ],
     placeholder: 'Say: "I completed 12th grade and need free vocational training..."',
+    hinglish: {
+      greeting: `Namaste! 💼 Aapne **Youth / Employment** chuna hai.\n\nKripya batayein:\n• Aapki padhai kahan tak hui hai (10th/12th/Graduate/ITI)?\n• Kya aap free skill training (PMKVY) ya toolkit / swarozgar loan chahte hain?`,
+      chips: [
+        'PMKVY Free Skill Training Certificate',
+        'PM Vishwakarma Toolkit aur Sasta Loan',
+        'One District One Product (ODOP) UP',
+      ],
+      placeholder: 'Bolein: "Maine 12th pass ki hai aur mujhe free skill training chahiye..."',
+    },
+    hi: {
+      greeting: `नमस्ते! 💼 आपने **युवा / रोजगार (Youth / Employment)** चुना है।\n\nकृपया बताएं:\n• आपकी उच्चतम योग्यता क्या है (10वीं/12वीं/स्नातक/ITI)?\n• क्या आप मुफ्त कौशल प्रशिक्षण (PMKVY) या टूलकिट / स्वरोजगार लोन चाहते हैं?`,
+      chips: [
+        'PMKVY मुफ्त कौशल प्रशिक्षण प्रमाणपत्र',
+        'PM विश्वकर्मा टूलकिट व सस्ता लोन',
+        'एक जिला एक उत्पाद (ODOP) उत्तर प्रदेश',
+      ],
+      placeholder: 'बोलें: "मैंने 12वीं पास की है और मुझे मुफ्त कौशल प्रशिक्षण चाहिए..."',
+    },
   },
 ];
 
+function getPersonaLocalized(persona: (typeof PERSONAS)[number], language: ChatLanguage) {
+  if (language === 'hinglish') return persona.hinglish;
+  if (language === 'hi') return persona.hi;
+  return {
+    greeting: persona.greeting,
+    chips: persona.chips,
+    placeholder: persona.placeholder,
+  };
+}
+
 export default function Chatbot({ context }: { context?: any[] }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [language, setLanguage] = useState<'en' | 'hinglish' | 'hi'>('en');
+  const [language, setLanguage] = useState<ChatLanguage>('en');
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [userProfile, setUserProfile] = useState<Record<string, any>>({});
+  const [selectedPersonaId, setSelectedPersonaId] = useState<string | null>(null);
+  const [editingField, setEditingField] = useState<string | null>(null);
   const [showMobileForm, setShowMobileForm] = useState(false);
   const [expandedSchemes, setExpandedSchemes] = useState<Record<string, boolean>>({});
   const [selectedCscSlip, setSelectedCscSlip] = useState<CscSlipData | null>(null);
@@ -139,6 +301,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
   const dictationBaseRef = useRef('');
+  const cancelEditRef = useRef(false);
   const sendQueryRef = useRef<(query: string) => Promise<void>>(async () => {});
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -219,16 +382,21 @@ export default function Chatbot({ context }: { context?: any[] }) {
     }
   }, [messages]);
 
-  // Escape key closes full-screen modal
+  // Escape key cancels active inline edit first, otherwise closes full-screen modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
+        if (editingField) {
+          cancelEditRef.current = true;
+          setEditingField(null);
+          return;
+        }
         setIsOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+  }, [isOpen, editingField]);
 
   // Handle external voice query dispatch
   useEffect(() => {
@@ -354,6 +522,8 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
   const handleSelectPersona = (persona: (typeof PERSONAS)[number]) => {
     setUserProfile((prev) => ({ ...prev, ...persona.profilePatch }));
+    setSelectedPersonaId(persona.id);
+    const localized = getPersonaLocalized(persona, language);
 
     const userMessageText = language === 'en'
       ? `${persona.emoji} I am a ${persona.title}.`
@@ -370,8 +540,8 @@ export default function Chatbot({ context }: { context?: any[] }) {
     const botMessage: Message = {
       id: Date.now() + 1,
       role: 'bot',
-      text: persona.greeting,
-      suggestionChips: persona.chips,
+      text: localized.greeting,
+      suggestionChips: localized.chips,
     };
 
     setMessages([userMessage, botMessage]);
@@ -413,7 +583,8 @@ export default function Chatbot({ context }: { context?: any[] }) {
       value: userProfile.occupation ? (
         userProfile.occupation === 'farmer' ? '🌾 Farmer (Agriculture)' :
         userProfile.occupation === 'student' ? '🎓 Student / Scholar' :
-        userProfile.occupation === 'business' ? '🏪 Retail / MSME' :
+        userProfile.occupation === 'business' || userProfile.occupation === 'vendor' ? '🏪 Retail / MSME' :
+        userProfile.occupation === 'retired' ? '👵 Senior Citizen (60+)' :
         userProfile.occupation === 'unemployed' ? '💼 Youth / Unemployed' :
         userProfile.occupation
       ) : 'Select Category',
@@ -427,7 +598,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
       isFilled: Boolean(userProfile.age),
       badge: userProfile.age ? '✓ Confirmed' : 'General',
     },
-    ...(userProfile.occupation === 'farmer' || userProfile.hasLand || userProfile.landSize !== undefined ? [
+    ...(userProfile.occupation === 'farmer' || (!userProfile.occupation && (userProfile.hasLand || userProfile.landSize !== undefined)) ? [
       {
         id: 'landSize',
         label: 'Agricultural Landholding',
@@ -439,7 +610,8 @@ export default function Chatbot({ context }: { context?: any[] }) {
         id: 'landOwnership',
         label: 'Land Ownership',
         value: userProfile.landOwnership === 'self_owned' ? 'Self-Owned' :
-               userProfile.landOwnership === 'tenant' ? 'Tenant / Leased' : 'Confirmation Needed',
+               userProfile.landOwnership === 'tenant' || userProfile.landOwnership === 'leased' ? 'Tenant / Leased' :
+               userProfile.landOwnership === 'sharecropping' ? 'Sharecropping' : 'Confirmation Needed',
         isFilled: Boolean(userProfile.landOwnership),
         badge: userProfile.landOwnership ? '✓ Confirmed' : '⏳ Speak (Ownership)',
       },
@@ -449,7 +621,8 @@ export default function Chatbot({ context }: { context?: any[] }) {
         value: userProfile.crop ? (
           userProfile.crop === 'sugarcane' ? 'Sugarcane' :
           userProfile.crop === 'wheat' ? 'Wheat' :
-          userProfile.crop === 'paddy' ? 'Paddy / Rice' : userProfile.crop
+          userProfile.crop === 'paddy' ? 'Paddy / Rice' :
+          userProfile.crop === 'pulses/oilseeds' ? 'Pulses / Oilseeds' : userProfile.crop
         ) : 'General Crops',
         isFilled: Boolean(userProfile.crop),
         badge: userProfile.crop ? '✓ Confirmed' : '⏳ Speak (Crop)',
@@ -511,9 +684,9 @@ export default function Chatbot({ context }: { context?: any[] }) {
       {
         id: 'isBPL',
         label: 'Ration / BPL Card',
-        value: userProfile.isBPL ? 'Yes (BPL / Antyodaya)' : 'General',
-        isFilled: Boolean(userProfile.isBPL),
-        badge: userProfile.isBPL ? '✓ Confirmed' : 'For Pension',
+        value: userProfile.isBPL === true ? 'Yes (BPL / Antyodaya)' : userProfile.isBPL === false ? 'General (Non-BPL)' : 'General',
+        isFilled: userProfile.isBPL !== undefined,
+        badge: userProfile.isBPL === true ? '✓ Confirmed' : userProfile.isBPL === false ? '✓ General' : 'For Pension',
       },
     ] : userProfile.occupation === 'business' ? [
       {
@@ -533,9 +706,397 @@ export default function Chatbot({ context }: { context?: any[] }) {
     ] : []),
   ];
 
-    const filledCount = formFields.filter((f) => f.isFilled).length;
+  const filledCount = formFields.filter((f) => f.isFilled).length;
   const totalCount = formFields.length;
   const progressPercent = Math.round((filledCount / totalCount) * 100);
+
+  const activePersona = selectedPersonaId
+    ? PERSONAS.find((p) => p.id === selectedPersonaId)
+    : undefined;
+  const activePlaceholder = activePersona
+    ? getPersonaLocalized(activePersona, language).placeholder
+    : language === 'hinglish'
+    ? '🎙️ Speak button ya Wispr Flow se bolein, ya yahan type karein...'
+    : language === 'hi'
+    ? '🎙️ Speak बटन या Wispr Flow से बोलें, या यहाँ लिखें...'
+    : 'Speak with 🎙️ Speak button or Wispr Flow, or type here...';
+
+  const startEditing = (fieldId: string) => {
+    cancelEditRef.current = false;
+    setEditingField(fieldId);
+  };
+
+  const commitFieldInput = (fieldId: string, rawValue: string) => {
+    const trimmed = rawValue.trim();
+    if (fieldId === 'district') {
+      setUserProfile((prev) => ({
+        ...prev,
+        district: trimmed ? (trimmed.charAt(0).toUpperCase() + trimmed.slice(1)).slice(0, 60) : undefined,
+        state: prev.state || 'Uttar Pradesh',
+      }));
+    } else if (fieldId === 'age') {
+      if (!trimmed) {
+        setUserProfile((prev) => ({ ...prev, age: undefined }));
+      } else {
+        const parsed = Number(trimmed);
+        if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 120) {
+          setUserProfile((prev) => ({ ...prev, age: parsed }));
+        }
+      }
+    } else if (fieldId === 'landSize') {
+      if (!trimmed) {
+        setUserProfile((prev) => ({
+          ...prev,
+          landAcres: undefined,
+          landSize: undefined,
+          landUnit: undefined,
+        }));
+      } else {
+        const acres = parseFloat(trimmed);
+        if (Number.isFinite(acres) && acres > 0 && acres <= 10000) {
+          const roundedAcres = +acres.toFixed(2);
+          const landSize = +(acres * 0.4047).toFixed(2);
+          setUserProfile((prev) => ({
+            ...prev,
+            landAcres: roundedAcres,
+            landSize,
+            landUnit: 'hectare',
+            hasLand: true,
+          }));
+        }
+      }
+    }
+    setEditingField(null);
+  };
+
+  const updateSelectField = (fieldId: string, val: string) => {
+    if (fieldId === 'occupation') {
+      setUserProfile((prev) => ({ ...prev, occupation: val || undefined }));
+    } else if (fieldId === 'landOwnership') {
+      setUserProfile((prev) => ({ ...prev, landOwnership: val || undefined }));
+    } else if (fieldId === 'crop') {
+      setUserProfile((prev) => ({ ...prev, crop: val || undefined }));
+    } else if (fieldId === 'existingBenefits') {
+      setUserProfile((prev) => {
+        const prevBenefits: string[] = Array.isArray(prev.existingBenefits) ? prev.existingBenefits : [];
+        const withoutPmKisan = prevBenefits.filter((b) => b !== 'PM-KISAN');
+        const prevConfirmed: string[] = Array.isArray(prev.confirmedFields) ? prev.confirmedFields : [];
+        const cleanedConfirmed = prevConfirmed.filter(
+          (c) =>
+            c !== 'existingBenefits.PM-KISAN' &&
+            c !== 'existingBenefits.PM-KISAN_NO' &&
+            c !== 'existingBenefits.PM-KISAN_STALLED'
+        );
+
+        if (val === 'active') {
+          return {
+            ...prev,
+            existingBenefits: [...withoutPmKisan, 'PM-KISAN'],
+            hasPmKisan: true,
+            hasPmKisanStalled: false,
+            pmKisanIssue: undefined,
+            confirmedFields: [...cleanedConfirmed, 'existingBenefits.PM-KISAN'],
+          };
+        }
+        if (val === 'stalled') {
+          return {
+            ...prev,
+            existingBenefits: withoutPmKisan,
+            hasPmKisan: undefined,
+            hasPmKisanStalled: true,
+            pmKisanIssue: 'ekyc_pending',
+            confirmedFields: [...cleanedConfirmed, 'existingBenefits.PM-KISAN_STALLED'],
+          };
+        }
+        if (val === 'none') {
+          return {
+            ...prev,
+            existingBenefits: withoutPmKisan,
+            hasPmKisan: false,
+            hasPmKisanStalled: false,
+            pmKisanIssue: undefined,
+            confirmedFields: [...cleanedConfirmed, 'existingBenefits.PM-KISAN_NO'],
+          };
+        }
+        return {
+          ...prev,
+          existingBenefits: withoutPmKisan,
+          hasPmKisan: undefined,
+          hasPmKisanStalled: false,
+          pmKisanIssue: undefined,
+          confirmedFields: cleanedConfirmed,
+        };
+      });
+    } else if (fieldId === 'isBPL') {
+      setUserProfile((prev) => ({
+        ...prev,
+        isBPL: val === 'yes' ? true : val === 'no' ? false : undefined,
+      }));
+    }
+    setEditingField(null);
+  };
+
+  const handleInlineInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, fieldId: string) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      cancelEditRef.current = true;
+      commitFieldInput(fieldId, e.currentTarget.value);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      cancelEditRef.current = true;
+      setEditingField(null);
+    }
+  };
+
+  const handleInlineInputBlur = (e: React.FocusEvent<HTMLInputElement>, fieldId: string) => {
+    if (cancelEditRef.current) {
+      cancelEditRef.current = false;
+      return;
+    }
+    commitFieldInput(fieldId, e.currentTarget.value);
+  };
+
+  const handleInlineSelectKeyDown = (e: React.KeyboardEvent<HTMLSelectElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      setEditingField(null);
+    }
+  };
+
+  const inlineControlClass =
+    'mt-1 w-full max-w-[185px] h-7 px-2 py-0.5 text-xs rounded-md bg-[#0b0f1f] border border-blue-500/60 text-white focus:outline-none focus:ring-1 focus:ring-blue-400';
+
+  const renderInlineEditor = (fieldId: string, label: string) => {
+    if (fieldId === 'district') {
+      return (
+        <input
+          type="text"
+          list="up-districts-list"
+          autoFocus
+          aria-label={`Edit ${label}`}
+          defaultValue={userProfile.district || ''}
+          placeholder="e.g. Bijnor"
+          className={inlineControlClass}
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => handleInlineInputKeyDown(e, fieldId)}
+          onBlur={(e) => handleInlineInputBlur(e, fieldId)}
+        />
+      );
+    }
+    if (fieldId === 'age') {
+      return (
+        <input
+          type="number"
+          min={1}
+          max={120}
+          autoFocus
+          aria-label={`Edit ${label}`}
+          defaultValue={userProfile.age ?? ''}
+          placeholder="Age (years)"
+          className={inlineControlClass}
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => handleInlineInputKeyDown(e, fieldId)}
+          onBlur={(e) => handleInlineInputBlur(e, fieldId)}
+        />
+      );
+    }
+    if (fieldId === 'landSize') {
+      const initialAcres =
+        userProfile.landAcres ??
+        (userProfile.landSize !== undefined ? +(userProfile.landSize * 2.47105).toFixed(2) : '');
+      return (
+        <input
+          type="number"
+          step="0.1"
+          min={0.1}
+          max={10000}
+          autoFocus
+          aria-label={`Edit ${label}`}
+          defaultValue={initialAcres}
+          placeholder="Acres (e.g. 2)"
+          className={inlineControlClass}
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => handleInlineInputKeyDown(e, fieldId)}
+          onBlur={(e) => handleInlineInputBlur(e, fieldId)}
+        />
+      );
+    }
+    if (fieldId === 'occupation') {
+      const standardOccupations = ['farmer', 'student', 'business', 'retired', 'unemployed'];
+      return (
+        <select
+          autoFocus
+          aria-label={`Edit ${label}`}
+          value={userProfile.occupation || ''}
+          className={inlineControlClass}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => updateSelectField(fieldId, e.target.value)}
+          onBlur={() => setEditingField(null)}
+          onKeyDown={handleInlineSelectKeyDown}
+        >
+          <option value="">Select Category</option>
+          <option value="farmer">🌾 Farmer (Agriculture)</option>
+          <option value="student">🎓 Student / Scholar</option>
+          <option value="business">🏪 Retail / MSME</option>
+          <option value="retired">👵 Senior Citizen (60+)</option>
+          <option value="unemployed">💼 Youth / Unemployed</option>
+          {userProfile.occupation && !standardOccupations.includes(userProfile.occupation) && (
+            <option value={userProfile.occupation}>{userProfile.occupation}</option>
+          )}
+        </select>
+      );
+    }
+    if (fieldId === 'landOwnership') {
+      return (
+        <select
+          autoFocus
+          aria-label={`Edit ${label}`}
+          value={userProfile.landOwnership || ''}
+          className={inlineControlClass}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => updateSelectField(fieldId, e.target.value)}
+          onBlur={() => setEditingField(null)}
+          onKeyDown={handleInlineSelectKeyDown}
+        >
+          <option value="">Confirmation Needed</option>
+          <option value="self_owned">Self-Owned</option>
+          <option value="tenant">Tenant / Leased</option>
+          {userProfile.landOwnership &&
+            userProfile.landOwnership !== 'self_owned' &&
+            userProfile.landOwnership !== 'tenant' && (
+              <option value={userProfile.landOwnership}>{userProfile.landOwnership}</option>
+            )}
+        </select>
+      );
+    }
+    if (fieldId === 'crop') {
+      const standardCrops = ['sugarcane', 'wheat', 'paddy', 'pulses/oilseeds'];
+      return (
+        <select
+          autoFocus
+          aria-label={`Edit ${label}`}
+          value={userProfile.crop || ''}
+          className={inlineControlClass}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => updateSelectField(fieldId, e.target.value)}
+          onBlur={() => setEditingField(null)}
+          onKeyDown={handleInlineSelectKeyDown}
+        >
+          <option value="">General Crops</option>
+          <option value="sugarcane">Sugarcane</option>
+          <option value="wheat">Wheat</option>
+          <option value="paddy">Paddy / Rice</option>
+          <option value="pulses/oilseeds">Pulses / Oilseeds</option>
+          {userProfile.crop && !standardCrops.includes(userProfile.crop) && (
+            <option value={userProfile.crop}>{userProfile.crop}</option>
+          )}
+        </select>
+      );
+    }
+    if (fieldId === 'existingBenefits') {
+      const currentBenefitVal = userProfile.hasPmKisanStalled
+        ? 'stalled'
+        : userProfile.existingBenefits?.includes('PM-KISAN')
+        ? 'active'
+        : userProfile.hasPmKisan === false
+        ? 'none'
+        : '';
+      return (
+        <select
+          autoFocus
+          aria-label={`Edit ${label}`}
+          value={currentBenefitVal}
+          className={inlineControlClass}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => updateSelectField(fieldId, e.target.value)}
+          onBlur={() => setEditingField(null)}
+          onKeyDown={handleInlineSelectKeyDown}
+        >
+          <option value="">Confirmation Needed</option>
+          <option value="active">Yes, Active Beneficiary</option>
+          <option value="stalled">e-KYC Pending (Stalled)</option>
+          <option value="none">Not Receiving (New Eligible)</option>
+        </select>
+      );
+    }
+    if (fieldId === 'isBPL') {
+      const currentBplVal =
+        userProfile.isBPL === true ? 'yes' : userProfile.isBPL === false ? 'no' : '';
+      return (
+        <select
+          autoFocus
+          aria-label={`Edit ${label}`}
+          value={currentBplVal}
+          className={inlineControlClass}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => updateSelectField(fieldId, e.target.value)}
+          onBlur={() => setEditingField(null)}
+          onKeyDown={handleInlineSelectKeyDown}
+        >
+          <option value="">Select Card Status</option>
+          <option value="yes">Yes (BPL / Antyodaya)</option>
+          <option value="no">General (Non-BPL)</option>
+        </select>
+      );
+    }
+    return null;
+  };
+
+  const renderFormFieldCard = (f: (typeof formFields)[number]) => {
+    const isEditable = EDITABLE_FORM_FIELDS.has(f.id);
+    const isEditing = editingField === f.id;
+
+    return (
+      <div
+        key={f.id}
+        role={isEditable && !isEditing ? 'button' : undefined}
+        tabIndex={isEditable && !isEditing ? 0 : undefined}
+        aria-label={isEditable && !isEditing ? `Edit ${f.label}` : undefined}
+        title={isEditable && !isEditing ? `Click to edit ${f.label}` : undefined}
+        onClick={() => {
+          if (isEditable && !isEditing) startEditing(f.id);
+        }}
+        onKeyDown={(e) => {
+          if (isEditable && !isEditing && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            startEditing(f.id);
+          }
+        }}
+        className={`group p-2.5 rounded-xl bg-white/[0.03] border flex items-center justify-between gap-2 text-xs transition-colors ${
+          isEditing
+            ? 'border-blue-500/60 bg-blue-950/20'
+            : isEditable
+            ? 'border-white/5 hover:border-blue-500/40 hover:bg-white/[0.06] cursor-pointer focus:outline-none focus-visible:border-blue-500/60'
+            : 'border-white/5 hover:border-white/10'
+        }`}
+      >
+        <div className="flex-1 min-w-0">
+          <span className="text-[10px] text-slate-400 flex items-center gap-1">
+            <span>{f.label}</span>
+            {isEditable && !isEditing && (
+              <Pencil className="w-2.5 h-2.5 text-slate-400 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" />
+            )}
+          </span>
+          {isEditing ? (
+            renderInlineEditor(f.id, f.label)
+          ) : (
+            <span className="font-medium text-white block mt-0.5 truncate">{f.value}</span>
+          )}
+        </div>
+        <Badge
+          className={`text-[10px] px-2 py-0 border shrink-0 ${
+            f.isFilled
+              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+          }`}
+        >
+          {f.badge}
+        </Badge>
+      </div>
+    );
+  };
 
   return (
     <>
@@ -647,7 +1208,9 @@ export default function Chatbot({ context }: { context?: any[] }) {
                   onClick={() => {
                     setMessages([]);
                     setUserProfile({});
-                    }}
+                    setSelectedPersonaId(null);
+                    setEditingField(null);
+                  }}
                   className="h-8 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 text-xs font-medium inline-flex items-center gap-1.5 transition-all"
                   title="Start Over / Clear Chat"
                 >
@@ -692,7 +1255,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                   </Badge>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Dictate with Wispr Flow or Click Speak — criteria update live.
+                  Dictate with Wispr Flow, Speak, or click any field to edit.
                 </p>
 
                 {/* Progress Bar */}
@@ -704,6 +1267,12 @@ export default function Chatbot({ context }: { context?: any[] }) {
                 </div>
               </div>
 
+              <datalist id="up-districts-list">
+                {UP_DISTRICT_SUGGESTIONS.map((dist) => (
+                  <option key={dist} value={dist} />
+                ))}
+              </datalist>
+
               {/* Core Demographics Fields */}
               <div className="space-y-2">
                 <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -711,26 +1280,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                   <span>Citizen Demographics</span>
                 </p>
                 <div className="space-y-1.5">
-                  {formFields.slice(0, 4).map((f) => (
-                    <div
-                      key={f.id}
-                      className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:border-white/10 flex items-center justify-between text-xs transition-colors"
-                    >
-                      <div>
-                        <span className="text-[10px] text-slate-400 block">{f.label}</span>
-                        <span className="font-medium text-white block mt-0.5">{f.value}</span>
-                      </div>
-                      <Badge
-                        className={`text-[10px] px-2 py-0 border ${
-                          f.isFilled
-                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                            : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                        }`}
-                      >
-                        {f.badge}
-                      </Badge>
-                    </div>
-                  ))}
+                  {formFields.slice(0, 4).map(renderFormFieldCard)}
                 </div>
               </div>
 
@@ -742,26 +1292,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                     <span>Sector Criteria</span>
                   </p>
                   <div className="space-y-1.5">
-                    {formFields.slice(4).map((f) => (
-                      <div
-                        key={f.id}
-                        className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:border-white/10 flex items-center justify-between text-xs transition-colors"
-                      >
-                        <div>
-                          <span className="text-[10px] text-slate-400 block">{f.label}</span>
-                          <span className="font-medium text-white block mt-0.5">{f.value}</span>
-                        </div>
-                        <Badge
-                          className={`text-[10px] px-2 py-0 border ${
-                            f.isFilled
-                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                          }`}
-                        >
-                          {f.badge}
-                        </Badge>
-                      </div>
-                    ))}
+                    {formFields.slice(4).map(renderFormFieldCard)}
                   </div>
                 </div>
               )}
@@ -1275,7 +1806,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
                       handleSubmit();
                     }
                   }}
-                  placeholder="Speak with 🎙️ Speak button or Wispr Flow, or type here..."
+                  placeholder={activePlaceholder}
                   rows={2}
                   className="w-full resize-none bg-transparent text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
                   autoComplete="off"
@@ -1418,9 +1949,36 @@ export default function Chatbot({ context }: { context?: any[] }) {
               <Button
                 type="button"
                 size="sm"
-                onClick={() => {
+                onClick={async () => {
                   const shareText = `*CivixAI जन सेवा केंद्र (CSC) आवेदन पर्ची*\nटोकन: ${selectedCscSlip.tokenNumber}\nस्थान: ${selectedCscSlip.location}\n\n*जरूरी कार्य:*\n${selectedCscSlip.actions.map((a, i) => `${i + 1}. ${a}`).join('\n')}\n\n*जरूरी दस्तावेज:*\n${selectedCscSlip.documentsToCarry.map(d => `• ${d}`).join('\n')}\n\n*अनुमानित लाभ:* ${selectedCscSlip.estimatedDirectBenefit}`;
-                  navigator.clipboard.writeText(shareText);
+                  try {
+                    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                      await navigator.clipboard.writeText(shareText);
+                    } else {
+                      throw new Error('Clipboard API unavailable');
+                    }
+                  } catch {
+                    if (typeof document !== 'undefined') {
+                      const textarea = document.createElement('textarea');
+                      textarea.value = shareText;
+                      textarea.setAttribute('readonly', '');
+                      textarea.style.position = 'fixed';
+                      textarea.style.left = '-9999px';
+                      textarea.style.opacity = '0';
+                      document.body.appendChild(textarea);
+                      textarea.focus();
+                      textarea.select();
+                      try {
+                        if (typeof document.execCommand === 'function') {
+                          document.execCommand('copy');
+                        }
+                      } catch (err) {
+                        console.warn('Clipboard copy fallback failed:', err);
+                      } finally {
+                        textarea.remove();
+                      }
+                    }
+                  }
                   setCopiedSlip(true);
                   setTimeout(() => setCopiedSlip(false), 2500);
                 }}

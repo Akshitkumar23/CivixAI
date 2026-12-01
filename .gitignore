@@ -58,7 +58,6 @@ __pycache__/
 *.pyd
 
 # Testing & non-README documentation
-tests/
 test/
 PRD.md
 AGENTS.md
