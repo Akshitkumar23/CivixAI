@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ReadAloudButton } from '@/components/voice/ReadAloudButton';
 import { WisprFlowGuideModal } from '@/components/voice/WisprFlowGuideModal';
+import { extractLivePreviewPills, useSpeechDictation } from '@/lib/voice-preview';
 import type { DetailedSchemeRecommendation, VoiceExtractionItem, CscSlipData } from '@/lib/civix-chat-service';
 import {
   Dialog,
@@ -48,6 +49,14 @@ const EDITABLE_FORM_FIELDS = new Set([
   'existingBenefits',
   'isBPL',
 ]);
+
+const WAVEFORM_BARS = [
+  { delay: 0, peak: 0.75 },
+  { delay: 0.12, peak: 1 },
+  { delay: 0.24, peak: 0.6 },
+  { delay: 0.08, peak: 0.95 },
+  { delay: 0.18, peak: 0.7 },
+];
 
 const UP_DISTRICT_SUGGESTIONS = [
   'Agra',
@@ -302,70 +311,25 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const [selectedCscSlip, setSelectedCscSlip] = useState<CscSlipData | null>(null);
   const [savedSlips, setSavedSlips] = useState<CscSlipData[]>([]);
   const [copiedSlip, setCopiedSlip] = useState(false);
-  const [isListening, setIsListening] = useState(false);
-  const recognitionRef = useRef<any>(null);
-  const dictationBaseRef = useRef('');
   const cancelEditRef = useRef(false);
   const sendQueryRef = useRef<(query: string) => Promise<void>>(async () => {});
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const toggleListening = () => {
-    if (typeof window === 'undefined') return;
+  const {
+    isListening,
+    micError,
+    clearMicError,
+    toggleListening,
+    stopListening,
+  } = useSpeechDictation({
+    lang: language === 'en' ? 'en-IN' : 'hi-IN',
+    value: input,
+    onChange: setInput,
+    enableShortcut: isOpen,
+  });
 
-    if (isListening) {
-      if (recognitionRef.current) {
-        try { recognitionRef.current.stop(); } catch (e) {}
-      }
-      setIsListening(false);
-      return;
-    }
-
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      alert('ब्राउज़र में डायरेक्ट माइक उपलब्ध नहीं है। कृपया Google Chrome इस्तेमाल करें या Wispr Flow ऐप का उपयोग करें।');
-      return;
-    }
-
-    try {
-      dictationBaseRef.current = input.trim();
-      const recognition = new SpeechRecognition();
-      recognition.lang = language === 'en' ? 'en-IN' : 'hi-IN';
-      recognition.continuous = true;
-      recognition.interimResults = true;
-
-      recognition.onstart = () => {
-        setIsListening(true);
-      };
-
-      recognition.onresult = (event: any) => {
-        let currentTranscript = '';
-        for (let i = 0; i < event.results.length; i++) {
-          currentTranscript += event.results[i][0].transcript;
-        }
-        if (currentTranscript) {
-          setInput(dictationBaseRef.current ? `${dictationBaseRef.current} ${currentTranscript}` : currentTranscript);
-        }
-      };
-
-      recognition.onerror = (event: any) => {
-        console.warn('Speech recognition notice:', event.error);
-        setIsListening(false);
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-      };
-
-      recognitionRef.current = recognition;
-      recognition.start();
-    } catch (err) {
-      console.error('Error starting speech recognition:', err);
-      setIsListening(false);
-    }
-  };
+  const previewPills = extractLivePreviewPills(input);
 
   const toggleScheme = (schemeId: string) => {
     setExpandedSchemes((prev) => ({
@@ -476,16 +440,12 @@ export default function Chatbot({ context }: { context?: any[] }) {
     };
   }, []);
 
-  // Release the microphone if the component unmounts mid-dictation
+  // Stop active dictation if the modal is closed
   useEffect(() => {
-    return () => {
-      try {
-        recognitionRef.current?.stop();
-      } catch {
-        // recognition already stopped
-      }
-    };
-  }, []);
+    if (!isOpen && isListening) {
+      stopListening();
+    }
+  }, [isOpen, isListening, stopListening]);
 
   const fetchBotMessage = async (queryText: string): Promise<{ message: Message; rateLimited?: boolean }> => {
     const history = messages.map((m) => ({ role: m.role, text: m.text }));
@@ -604,6 +564,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!input.trim() || isLoading) return;
+    if (isListening) stopListening();
     await sendQuery(input);
   };
 
@@ -1226,7 +1187,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
           <button
             type="button"
             onClick={handleWisprLauncherClick}
-            title="Wispr Flow: बोलकर सरकारी योजनाएं खोजें"
+            title="Wispr Flow: Speak to discover government schemes"
             aria-label="Open CivixAI chat to dictate with Wispr Flow"
             className="group flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-sm shadow-2xl shadow-blue-500/30 border border-white/20 backdrop-blur-xl transition-all duration-200 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-black"
           >
@@ -1983,7 +1944,28 @@ export default function Chatbot({ context }: { context?: any[] }) {
           </ScrollArea>
 
           {/* ── 4. CLEAN CHAT COMPOSER FOOTER ── */}
-          <div className="p-3 border-t border-white/10 bg-[#05050e]">
+          <div className="p-3 border-t border-white/10 bg-[#05050e] space-y-2">
+            {previewPills.length > 0 && (
+              <div
+                aria-live="polite"
+                className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-950/35 border border-blue-500/25"
+              >
+                <span className="text-[10px] font-semibold text-blue-300 inline-flex items-center gap-1 mr-0.5">
+                  <Sparkles className="w-3 h-3 text-blue-400" />
+                  <span>Live Preview:</span>
+                </span>
+                {previewPills.map((pill) => (
+                  <span
+                    key={`${pill.icon}-${pill.label}`}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-600/15 border border-blue-500/30 text-blue-200 text-[10px] font-medium"
+                  >
+                    <span>{pill.icon}</span>
+                    <span>{pill.label}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="flex flex-col gap-1.5">
               <label htmlFor="chatbot-main-textarea" className="sr-only">
                 Type question or dictate with Wispr Flow
@@ -2007,8 +1989,32 @@ export default function Chatbot({ context }: { context?: any[] }) {
                   autoComplete="off"
                 />
 
-                <div className="flex items-center justify-between pt-1.5 border-t border-white/5 text-[11px] text-slate-400">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-white/5 text-[11px] text-slate-400">
                   <div className="flex items-center gap-2">
+                    {isListening && (
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-red-500/15 border border-red-500/30 text-red-300 text-[11px] font-medium"
+                      >
+                        <span className="inline-flex items-center gap-0.5 h-3.5" aria-hidden="true">
+                          {WAVEFORM_BARS.map((bar, idx) => (
+                            <motion.span
+                              key={idx}
+                              className="w-0.5 h-3.5 rounded-full bg-red-400 origin-center"
+                              animate={{ scaleY: [0.25, bar.peak, 0.35, bar.peak * 0.85, 0.25] }}
+                              transition={{
+                                duration: 0.85,
+                                repeat: Infinity,
+                                ease: 'easeInOut',
+                                delay: bar.delay,
+                              }}
+                            />
+                          ))}
+                        </span>
+                        <span>Listening...</span>
+                      </div>
+                    )}
                     {input.length > 0 ? (
                       <button
                         type="button"
@@ -2017,38 +2023,77 @@ export default function Chatbot({ context }: { context?: any[] }) {
                       >
                         <X className="w-3 h-3" /> Clear
                       </button>
-) : null}
+                    ) : null}
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 ml-auto">
                     {/* Direct Speak / Dictate Button */}
                     <button
                       type="button"
                       onClick={toggleListening}
                       className={`h-7 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm ${
                         isListening
-                          ? 'bg-red-600 hover:bg-red-500 text-white animate-pulse shadow-red-500/30'
+                          ? 'bg-red-600 hover:bg-red-500 text-white shadow-red-500/30'
                           : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-500/20 hover:scale-105 active:scale-95'
                       }`}
-                      title={isListening ? 'Stop Listening' : 'Click to Speak with Microphone'}
+                      title={isListening ? 'Stop Listening (Alt+M)' : 'Click to Speak with Microphone (Alt+M)'}
                     >
-                      <Mic className={`w-3.5 h-3.5 ${isListening ? 'animate-bounce text-white' : 'text-blue-100'}`} />
-                      <span>{isListening ? 'Listening...' : '🎙️ Speak'}</span>
+                      <Mic className={`w-3.5 h-3.5 ${isListening ? 'animate-pulse text-white' : 'text-blue-100'}`} />
+                      <span>{isListening ? 'Stop' : '🎙️ Speak'}</span>
                     </button>
 
-                    <Button
-                      type="submit"
-                      size="sm"
-                      disabled={!input.trim() || isLoading}
-                      className="h-7 px-3.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold gap-1.5 transition-all shadow-sm"
-                    >
-                      <span>Send</span>
-                      <Send className="w-3 h-3" />
-                    </Button>
+                    {isListening ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={isLoading}
+                        onClick={() => {
+                          stopListening();
+                          if (input.trim()) {
+                            void handleSubmit();
+                          }
+                        }}
+                        className="h-7 px-3.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold gap-1.5 transition-all shadow-sm"
+                      >
+                        <span>Stop &amp; Send</span>
+                        <Send className="w-3 h-3" />
+                      </Button>
+                    ) : (
+                      <Button
+                        type="submit"
+                        size="sm"
+                        disabled={!input.trim() || isLoading}
+                        className="h-7 px-3.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold gap-1.5 transition-all shadow-sm"
+                      >
+                        <span>Send</span>
+                        <Send className="w-3 h-3" />
+                      </Button>
+                    )}
                   </div>
                 </div>
               </div>
             </form>
+
+            {micError && (
+              <div
+                role="alert"
+                className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Info className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span className="leading-snug">{micError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={clearMicError}
+                  aria-label="Dismiss microphone notice"
+                  title="Dismiss"
+                  className="w-5 h-5 rounded-md hover:bg-amber-500/20 text-amber-300 hover:text-white flex items-center justify-center shrink-0 transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         </main>
       </div>
