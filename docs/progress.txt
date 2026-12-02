@@ -136,3 +136,7 @@ CivixAI Conversational Assistant Progress Log
  - Reduced repetitive Flow and technical copy across the landing page, composer, guide, and chat panel.
  - Kept the Flow-first entry point, browser microphone accessibility fallback, input-route provenance, confirmation boundary, and FastAPI session-backed results intact.
  - Verification: `npm test` (14 passing), `npm run typecheck`, `npm run build`, and `git diff --check` passed.
+[2026-12-02] Voice input and narrow-screen repair:
+ - The Flow entry now scrolls to and focuses the real textarea, allowing Flow's hotkey/bubble to type into it; a webpage cannot start Flow directly.
+ - Browser microphone dictation now starts with one tap, and the landing, header, and chat controls use mobile-safe spacing and sizing.
+ - Verification: `npm test` (14 passing), `npm run typecheck`, `npm run build`, and `git diff --check` passed.

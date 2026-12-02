@@ -24,3 +24,4 @@
 - Task 14 complete: seeded FastAPI tests now demonstrate profile-sensitive backend ranking: a completed farmer profile ranks PM-KISAN first while a completed student profile ranks a degree scholarship first; each response remains non-empty and has a profile-specific scheme difference.
 - UI simplification planned: remove repeated Flow/promotional copy, retain the actual confirmation and authoritative backend handoff.
 - UI simplification complete: the primary Flow action is compact, fallback input is available on demand, and implementation details sit in help rather than the main journey.
+- Interaction/mobile repair complete: Flow explicitly focuses the dictation field, the browser mic starts on the first action, and primary landing/chat controls fit narrow screens.

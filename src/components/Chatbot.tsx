@@ -1377,19 +1377,19 @@ export default function Chatbot({ context }: { context?: any[] }) {
   return (
     <>
       {/* ── PROMINENT FLOATING WISPR FLOW DISCOVERY LAUNCHER (Bottom-Right) ── */}
-      <div className="fixed bottom-6 right-4 sm:right-6 z-50">
+      <div className="fixed bottom-3 right-3 sm:bottom-6 sm:right-6 z-50">
         <Magnetic>
           <button
             type="button"
             onClick={handleWisprLauncherClick}
             title="Wispr Flow: Speak to discover government schemes"
             aria-label="Open CivixAI chat to dictate with Wispr Flow"
-            className="group flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-sm shadow-2xl shadow-blue-500/30 border border-white/20 backdrop-blur-xl transition-all duration-200 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-black"
+            className="group flex items-center gap-2 px-3 py-2.5 sm:px-4 sm:py-3 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-2xl shadow-blue-500/30 border border-white/20 backdrop-blur-xl transition-all duration-200 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-black"
           >
             <div className="flex items-center justify-center w-7 h-7 rounded-full bg-white/20 group-hover:bg-white/30 transition-colors">
               <Bot className="w-4 h-4 text-white" />
             </div>
-            <span className="tracking-wide">Wispr Flow</span>
+            <span className="tracking-wide">Ask CivixAI</span>
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           </button>
         </Magnetic>
@@ -1412,14 +1412,14 @@ export default function Chatbot({ context }: { context?: any[] }) {
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="font-bold text-white text-sm sm:text-base tracking-tight">
-                    CivixAI Voice & Scheme Discovery
+                    CivixAI
                   </h2>
                   <Badge className="hidden sm:inline-flex bg-emerald-500/15 text-emerald-300 border-emerald-500/30 text-[10px] px-2 py-0">
                     Verified Eligibility
                   </Badge>
                 </div>
-                <p className="text-[11px] text-slate-400 leading-tight">
-                  Official Welfare Schemes & Statutory Eligibility Engine
+                <p className="hidden sm:block text-[11px] text-slate-400 leading-tight">
+                  Find government benefits
                 </p>
               </div>
             </div>
@@ -1532,7 +1532,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
           </header>
 
           {/* Main 12-Column Responsive Body */}
-          <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
             {/* ── LEFT COLUMN: LIVE ELIGIBILITY FORM REFERENCE (4 cols on lg+) ── */}
             <aside className="hidden lg:flex lg:col-span-4 xl:col-span-4 border-r border-white/10 flex-col bg-[#04050d]/90 p-5 overflow-y-auto space-y-4">
               {/* Form Card Header */}

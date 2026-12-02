@@ -64,7 +64,13 @@ export function WisprFlowComposer({
   }, [isListening]);
 
   const focusComposer = () => {
-    window.setTimeout(() => textareaRef.current?.focus(), 0);
+    window.setTimeout(() => {
+      const composer = textareaRef.current;
+      if (!composer) return;
+      composer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      composer.focus({ preventScroll: true });
+      setIsFocused(true);
+    }, 0);
   };
 
   const startWithFlow = () => {
@@ -229,11 +235,16 @@ export function WisprFlowComposer({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setShowAccessibilityFallback((current) => !current)}
-                className="inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] text-slate-400 transition-colors hover:bg-white/5 hover:text-white sm:h-9"
-                aria-expanded={showAccessibilityFallback}
+                onClick={startBrowserDictation}
+                className={`inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] transition-colors sm:h-9 ${
+                  isListening
+                    ? 'bg-red-500/15 text-red-200 hover:bg-red-500/25'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                }`}
+                aria-pressed={isListening}
+                title={isListening ? 'Stop browser microphone' : 'Use browser microphone'}
               >
-                <Mic className="h-3.5 w-3.5" /> Browser mic
+                <Mic className="h-3.5 w-3.5" /> {isListening ? 'Stop mic' : 'Browser mic'}
               </button>
 
               {isListening ? (

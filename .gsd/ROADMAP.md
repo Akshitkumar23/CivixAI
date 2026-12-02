@@ -61,3 +61,9 @@
   - Completed: the chat uses a compact Flow row and collapsible alternate-input controls while retaining confirmation, provenance, and session-backed results.
 - [x] Task 17 — Run UI regression quality gate.
   - Completed: Node tests, TypeScript, production build, and whitespace checks pass.
+
+## Interaction and mobile repair
+
+- [x] Task 18 — Make Flow entry and responsive layout visibly usable.
+  - Completed: Flow entry scrolls/focuses the actual text field; browser microphone begins dictation in one tap; narrow screens prioritize the composer and use compact header/chat controls.
+  - Verify: `npm test`, `npm run typecheck`, `npm run build`.
