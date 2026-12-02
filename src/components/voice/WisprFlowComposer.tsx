@@ -1,16 +1,19 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
-import { ArrowRight, X, Mic, AlertCircle } from 'lucide-react';
+import React, { useEffect, useState, useRef } from 'react';
+import { ArrowRight, X, Mic, AlertCircle, Accessibility, CheckCircle2, Keyboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { extractLivePreviewPills, useSpeechDictation } from '@/lib/voice-preview';
+import { FLOW_TRANSPARENCY_NOTICE } from '@/lib/flow-first';
 
 import { WisprFlowGuideModal } from './WisprFlowGuideModal';
+
+export type VoiceInputRoute = 'wispr-flow' | 'browser-mic' | 'keyboard';
 
 interface WisprFlowComposerProps {
   id?: string;
   placeholder?: string;
-  onSubmit?: (query: string) => void;
+  onSubmit?: (query: string, inputRoute?: VoiceInputRoute) => void;
   className?: string;
   autoFocus?: boolean;
   minRows?: number;
@@ -26,7 +29,7 @@ const WAVEFORM_BARS = [
 
 export function WisprFlowComposer({
   id = 'civix-voice-composer',
-  placeholder = 'Speak with Wispr Flow or type here (e.g. I am a farmer in Bijnor with 2 acres of land)...',
+  placeholder = 'Start with Flow, then describe your situation (for example: I am a farmer in Bijnor with 2 acres of land)…',
   onSubmit,
   className = '',
   autoFocus = false,
@@ -35,6 +38,9 @@ export function WisprFlowComposer({
   const [text, setText] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [micLang, setMicLang] = useState<'en-IN' | 'hi-IN'>('en-IN');
+  const [inputRoute, setInputRoute] = useState<VoiceInputRoute>('keyboard');
+  const [flowSessionStarted, setFlowSessionStarted] = useState(false);
+  const [showAccessibilityFallback, setShowAccessibilityFallback] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const {
@@ -51,6 +57,43 @@ export function WisprFlowComposer({
   });
 
   const previewPills = extractLivePreviewPills(text);
+
+  useEffect(() => {
+    if (isListening) {
+      setInputRoute('browser-mic');
+    }
+  }, [isListening]);
+
+  const focusComposer = () => {
+    window.setTimeout(() => textareaRef.current?.focus(), 0);
+  };
+
+  const startWithFlow = () => {
+    if (isListening) stopListening();
+    setInputRoute('wispr-flow');
+    setFlowSessionStarted(true);
+    setShowAccessibilityFallback(false);
+    focusComposer();
+  };
+
+  const useKeyboard = () => {
+    if (isListening) stopListening();
+    setInputRoute('keyboard');
+    setFlowSessionStarted(false);
+    focusComposer();
+  };
+
+  const startBrowserDictation = () => {
+    if (isListening) {
+      stopListening();
+      return;
+    }
+    setInputRoute('browser-mic');
+    setFlowSessionStarted(false);
+    setShowAccessibilityFallback(true);
+    focusComposer();
+    if (!isListening) toggleListening();
+  };
 
   const handleMicLangChange = (nextLang: 'en-IN' | 'hi-IN') => {
     if (nextLang === micLang) return;
@@ -69,11 +112,11 @@ export function WisprFlowComposer({
     if (!trimmed) return;
 
     if (onSubmit) {
-      onSubmit(trimmed);
+      onSubmit(trimmed, inputRoute);
     } else if (typeof window !== 'undefined') {
       window.dispatchEvent(
         new CustomEvent('civix:open-voice-chat', {
-          detail: { query: trimmed },
+          detail: { query: trimmed, inputRoute },
         })
       );
     }
@@ -88,49 +131,40 @@ export function WisprFlowComposer({
 
   return (
     <div className={`w-full ${className}`}>
-      {/* Header Info */}
+      {/* Flow-first setup */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-600/10 border border-blue-500/20 text-blue-300 font-medium">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Wispr Flow Ready</span>
+            <span>Wispr Flow-first input</span>
           </span>
-
-          <div
-            role="group"
-            aria-label="Microphone dictation language"
-            className="inline-flex items-center rounded-lg bg-white/5 p-0.5 border border-white/10"
-          >
-            <button
-              type="button"
-              onClick={() => handleMicLangChange('en-IN')}
-              aria-pressed={micLang === 'en-IN'}
-              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all ${
-                micLang === 'en-IN'
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="Dictate in English (India)"
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => handleMicLangChange('hi-IN')}
-              aria-pressed={micLang === 'hi-IN'}
-              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all ${
-                micLang === 'hi-IN'
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="Dictate in Hindi (India)"
-            >
-              HI
-            </button>
-          </div>
         </div>
 
         <WisprFlowGuideModal />
+      </div>
+
+      <div className="mb-3 rounded-2xl border border-blue-400/25 bg-gradient-to-r from-blue-600/15 via-indigo-600/10 to-transparent p-3 sm:p-3.5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-white">
+              <Mic className="h-4 w-4 text-blue-300" /> Start with Wispr Flow
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-300">
+              1. Focus this field &nbsp; 2. Use your Flow hotkey or mobile bubble &nbsp; 3. Review the transcript and continue.
+            </p>
+          </div>
+          <Button
+            type="button"
+            onClick={startWithFlow}
+            className="h-9 shrink-0 rounded-xl bg-blue-600 px-3 text-xs font-semibold hover:bg-blue-500"
+          >
+            {flowSessionStarted ? <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" /> : <Mic className="mr-1.5 h-3.5 w-3.5" />}
+            {flowSessionStarted ? 'Flow field focused' : 'Start with Flow'}
+          </Button>
+        </div>
+        <p className="mt-2 text-[11px] text-blue-100/75">
+          {FLOW_TRANSPARENCY_NOTICE}
+        </p>
       </div>
 
       {/* Main Composer Box */}
@@ -158,7 +192,7 @@ export function WisprFlowComposer({
                 handleSubmit();
               }
             }}
-            placeholder={placeholder}
+            placeholder={flowSessionStarted ? 'Flow will type your spoken request here…' : placeholder}
             rows={minRows}
             autoFocus={autoFocus}
             className="w-full resize-none bg-transparent px-4 py-3 text-sm sm:text-base text-slate-100 placeholder:text-slate-500 focus:outline-none"
@@ -220,25 +254,25 @@ export function WisprFlowComposer({
                   <X className="w-3.5 h-3.5" /> Clear
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={useKeyboard}
+                className={`inline-flex items-center gap-1 text-xs transition-colors ${inputRoute === 'keyboard' ? 'text-blue-300' : 'text-slate-400 hover:text-white'}`}
+                title="Use the keyboard instead"
+              >
+                <Keyboard className="h-3.5 w-3.5" /> Keyboard
+              </button>
             </div>
 
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={toggleListening}
-                className={`h-8 sm:h-9 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all shadow-sm ${
-                  isListening
-                    ? 'bg-red-600 hover:bg-red-500 text-white animate-pulse shadow-red-500/30'
-                    : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-500/20 hover:scale-105 active:scale-95'
-                }`}
-                title={
-                  isListening
-                    ? 'Stop Listening (Alt+M)'
-                    : `Click to Speak with Microphone (${micLang === 'hi-IN' ? 'HI' : 'EN'}, Alt+M)`
-                }
+                onClick={() => setShowAccessibilityFallback((current) => !current)}
+                className="inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] text-slate-400 transition-colors hover:bg-white/5 hover:text-white sm:h-9"
+                aria-expanded={showAccessibilityFallback}
               >
-                <Mic className={`w-3.5 h-3.5 ${isListening ? 'animate-bounce text-white' : 'text-blue-100'}`} />
-                <span>{isListening ? 'Listening...' : '🎙️ Speak'}</span>
+                <Accessibility className="h-3.5 w-3.5" /> Accessibility
               </button>
 
               {isListening ? (
@@ -264,6 +298,32 @@ export function WisprFlowComposer({
           </div>
         </div>
       </form>
+
+      {showAccessibilityFallback && (
+        <div className="mt-2 rounded-xl border border-slate-500/25 bg-slate-900/60 p-3 text-xs text-slate-300">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-semibold text-slate-100">Browser microphone fallback</p>
+              <p className="mt-0.5 text-slate-400">Use this only if Flow is unavailable or you need an accessibility alternative.</p>
+            </div>
+            <button
+              type="button"
+              onClick={startBrowserDictation}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${isListening ? 'bg-red-600 text-white' : 'bg-slate-700 text-white hover:bg-slate-600'}`}
+            >
+              <Mic className="h-3.5 w-3.5" /> {isListening ? 'Listening…' : 'Use browser mic'}
+            </button>
+          </div>
+          <div
+            role="group"
+            aria-label="Browser microphone dictation language"
+            className="mt-2 inline-flex items-center rounded-lg border border-white/10 bg-white/5 p-0.5"
+          >
+            <button type="button" onClick={() => handleMicLangChange('en-IN')} aria-pressed={micLang === 'en-IN'} className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${micLang === 'en-IN' ? 'bg-slate-600 text-white' : 'text-slate-400'}`}>EN</button>
+            <button type="button" onClick={() => handleMicLangChange('hi-IN')} aria-pressed={micLang === 'hi-IN'} className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${micLang === 'hi-IN' ? 'bg-slate-600 text-white' : 'text-slate-400'}`}>HI</button>
+          </div>
+        </div>
+      )}
 
       {micError && (
         <div

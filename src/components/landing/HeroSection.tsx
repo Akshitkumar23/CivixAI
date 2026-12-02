@@ -24,18 +24,18 @@ export function HeroSection() {
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div className="text-center lg:text-left space-y-6">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-semibold">
-              <span>🇮🇳</span> Central & Uttar Pradesh Government Schemes
+              <span>🎙️</span> Wispr Flow-first civic discovery
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight">
-              Discover Government Schemes & Benefits{' '}
+              Speak your way to Government Schemes & Benefits{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400">
                 Tailored to You
               </span>
             </h1>
 
             <p className="max-w-xl mx-auto lg:mx-0 text-base sm:text-lg text-slate-300 leading-relaxed">
-              Describe your situation, occupation, or family needs by voice or text. CivixAI checks your eligibility and guides your next steps.
+              Start with Wispr Flow: describe your situation naturally in Hindi, Hinglish, or English. CivixAI turns your words into a clear benefits journey.
             </p>
 
             <p className="inline-flex items-center gap-2 -mt-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300/90 text-xs sm:text-sm font-medium">
@@ -56,7 +56,7 @@ export function HeroSection() {
                 asChild
               >
                 <Link href="/check-eligibility">
-                  📋 Check Eligibility
+                  📋 I prefer a form
                   <ArrowRight className="ml-1.5 w-3.5 h-3.5" />
                 </Link>
               </Button>

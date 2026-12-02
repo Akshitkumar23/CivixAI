@@ -41,6 +41,9 @@ type Message = {
 };
 
 type ChatLanguage = 'en' | 'hinglish' | 'hi';
+type DeclaredInputRoute = 'wispr-flow' | 'browser-mic' | 'keyboard';
+
+const INPUT_ROUTE_STORAGE_KEY = 'civix_declared_input_route';
 
 const EDITABLE_FORM_FIELDS = new Set([
   'state',
@@ -331,6 +334,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const [selectedCscSlip, setSelectedCscSlip] = useState<CscSlipData | null>(null);
   const [savedSlips, setSavedSlips] = useState<CscSlipData[]>([]);
   const [copiedSlip, setCopiedSlip] = useState(false);
+  const [declaredInputRoute, setDeclaredInputRoute] = useState<DeclaredInputRoute>('wispr-flow');
   const cancelEditRef = useRef(false);
   const sendQueryRef = useRef<(query: string) => Promise<void>>(async () => {});
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -411,6 +415,29 @@ export default function Chatbot({ context }: { context?: any[] }) {
     }
   }, []);
 
+  // Flow writes into focused inputs, so a webpage cannot reliably detect whether
+  // it is installed or currently active. This is a citizen-declared route only.
+  useEffect(() => {
+    try {
+      const savedRoute = localStorage.getItem(INPUT_ROUTE_STORAGE_KEY);
+      if (savedRoute === 'wispr-flow' || savedRoute === 'browser-mic' || savedRoute === 'keyboard') {
+        setDeclaredInputRoute(savedRoute);
+      }
+    } catch {
+      // Private browsing or restricted storage should not block discovery.
+    }
+  }, []);
+
+  const selectInputRoute = (route: DeclaredInputRoute) => {
+    setDeclaredInputRoute(route);
+    try {
+      localStorage.setItem(INPUT_ROUTE_STORAGE_KEY, route);
+    } catch {
+      // Route preference is non-essential session metadata.
+    }
+    setTimeout(() => textareaRef.current?.focus(), 0);
+  };
+
   // Auto-scroll to bottom of chat
   useEffect(() => {
     if (messages.length) {
@@ -442,8 +469,11 @@ export default function Chatbot({ context }: { context?: any[] }) {
   // Handle external voice query dispatch
   useEffect(() => {
     const handleVoiceEvent = (e: Event) => {
-      const customEvent = e as CustomEvent<{ query: string }>;
+      const customEvent = e as CustomEvent<{ query: string; inputRoute?: DeclaredInputRoute }>;
       if (customEvent.detail?.query) {
+        if (customEvent.detail.inputRoute) {
+          selectInputRoute(customEvent.detail.inputRoute);
+        }
         setIsOpen(true);
         void sendQueryRef.current(customEvent.detail.query);
       }
@@ -458,7 +488,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
       window.removeEventListener('civix:open-voice-chat', handleVoiceEvent as EventListener);
       window.removeEventListener('civix:open-live-voice', handleLiveVoiceEvent);
     };
-  }, []);
+  }, [selectInputRoute]);
 
   // Stop active dictation if the modal is closed
   useEffect(() => {
@@ -466,6 +496,14 @@ export default function Chatbot({ context }: { context?: any[] }) {
       stopListening();
     }
   }, [isOpen, isListening, stopListening]);
+
+  // The browser mic has an Alt+M shortcut in addition to its visible fallback button.
+  // When it is active, its self-declared route should remain truthful.
+  useEffect(() => {
+    if (isListening && declaredInputRoute !== 'browser-mic') {
+      selectInputRoute('browser-mic');
+    }
+  }, [isListening, declaredInputRoute, selectInputRoute]);
 
   const fetchBotMessage = async (
     queryText: string,
@@ -482,6 +520,8 @@ export default function Chatbot({ context }: { context?: any[] }) {
         currentProfile: profileOverride ?? userProfile,
         conversationHistory: history,
         lang: language,
+        inputRoute: declaredInputRoute,
+        inputRouteDeclaredByCitizen: true,
         requireProfileConfirmation: true,
         confirmVoiceProfile,
       }),
@@ -1431,7 +1471,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
               {/* Wispr Flow Status Badge */}
               <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-600/10 border border-blue-500/20 text-xs font-medium text-blue-300">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Wispr Flow Ready</span>
+                <span>Wispr Flow-first</span>
               </div>
 
               <WisprFlowGuideModal />
@@ -2078,6 +2118,52 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
           {/* ── 4. CLEAN CHAT COMPOSER FOOTER ── */}
           <div className="p-3 border-t border-white/10 bg-[#05050e] space-y-2">
+            <div className="rounded-xl border border-blue-500/25 bg-blue-950/25 px-3 py-2 text-[11px] text-blue-100">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold">Flow-first input</p>
+                <span className="text-blue-200/75">
+                  Selected by you: {declaredInputRoute === 'wispr-flow' ? 'Wispr Flow' : declaredInputRoute === 'browser-mic' ? 'Accessibility mic' : 'Keyboard'}
+                </span>
+              </div>
+              <p className="mt-0.5 leading-relaxed text-blue-100/80">
+                Focus the box, then use your Wispr Flow hotkey or bubble. CivixAI cannot detect whether Flow is installed or active.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => selectInputRoute('wispr-flow')}
+                  aria-pressed={declaredInputRoute === 'wispr-flow'}
+                  className={`rounded-md px-2 py-1 font-medium transition-colors ${
+                    declaredInputRoute === 'wispr-flow'
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-white/5 text-blue-100 hover:bg-white/10'
+                  }`}
+                >
+                  I&apos;m using Wispr Flow
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectInputRoute('browser-mic')}
+                  aria-pressed={declaredInputRoute === 'browser-mic'}
+                  className={`rounded-md px-2 py-1 font-medium transition-colors ${
+                    declaredInputRoute === 'browser-mic'
+                      ? 'bg-slate-600 text-white'
+                      : 'bg-white/5 text-blue-100 hover:bg-white/10'
+                  }`}
+                >
+                  Accessibility mic fallback
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectInputRoute('keyboard')}
+                  aria-pressed={declaredInputRoute === 'keyboard'}
+                  className="rounded-md bg-transparent px-2 py-1 font-medium text-blue-100/75 hover:text-white"
+                >
+                  Keyboard fallback
+                </button>
+              </div>
+            </div>
+
             {previewPills.length > 0 && (
               <div
                 aria-live="polite"
@@ -2163,16 +2249,19 @@ export default function Chatbot({ context }: { context?: any[] }) {
                     {/* Direct Speak / Dictate Button */}
                     <button
                       type="button"
-                      onClick={toggleListening}
+                      onClick={() => {
+                        selectInputRoute('browser-mic');
+                        toggleListening();
+                      }}
                       className={`h-7 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm ${
                         isListening
                           ? 'bg-red-600 hover:bg-red-500 text-white shadow-red-500/30'
                           : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-500/20 hover:scale-105 active:scale-95'
                       }`}
-                      title={isListening ? 'Stop Listening (Alt+M)' : 'Click to Speak with Microphone (Alt+M)'}
+                      title={isListening ? 'Stop accessibility microphone (Alt+M)' : 'Use browser microphone as an accessibility fallback (Alt+M)'}
                     >
                       <Mic className={`w-3.5 h-3.5 ${isListening ? 'animate-pulse text-white' : 'text-blue-100'}`} />
-                      <span>{isListening ? 'Stop' : '🎙️ Speak'}</span>
+                      <span>{isListening ? 'Stop' : 'Accessibility mic'}</span>
                     </button>
 
                     {isListening ? (

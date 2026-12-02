@@ -89,3 +89,21 @@ CivixAI Conversational Assistant Progress Log
  - `npm run typecheck`: passed.
  - `npm run build`: production build completed successfully.
  - Next.js reports React 18 deprecation for a future Next.js 17 migration; no upgrade was folded into this reliability-focused change.
+[2026-12-02] Wispr Flow-first refinement:
+ - Researched the official Scaler × Wispr brief and Wispr Flow documentation before implementation. The app now makes Flow dictation the primary citizen journey while accurately disclosing that a web page cannot detect Flow installation or activity.
+ - Landing and chat show the focus → Flow hotkey/bubble → review journey; browser microphone and keyboard routes are retained only as explicit accessibility fallbacks.
+ - Input-route metadata is user-declared, stored locally, and sent as non-verified provenance. Material profile facts still need citizen confirmation before eligibility evaluation.
+ - Verification: `npm test` (11/11 passing), `npm run typecheck`, `npm run build`, and `git diff --check` passed.
+[2026-12-02] Wispr Flow-first chat journey:
+ - The chat defaults to a citizen-declared Wispr Flow route and clearly labels browser microphone and keyboard input as fallbacks.
+ - Declared route metadata is sent with chat requests for future analytics, but is explicitly not represented as Flow detection or verification.
+ - Verification: `npm run typecheck` passed.
+[2026-12-02] Wispr Flow-first landing journey:
+ - Made “Start with Wispr Flow” the primary civic-discovery path and moved direct browser dictation into an explicit accessibility fallback.
+ - Added transparent setup wording: Flow writes into the focused field and CivixAI cannot verify its installation or activity.
+ - Added the official Flow download link and preserved keyboard/form alternatives without presenting them as the default journey.
+ - Verification: `npm run typecheck` passed.
+[2026-12-02] Wispr Flow-first policy contract:
+ - Added a pure policy module defining truthful Flow setup, a primary declared Flow route, and clearly labeled browser-microphone/keyboard accessibility fallbacks.
+ - Added tests rejecting unverifiable “verified”, “connected”, or “mandatory” Flow claims.
+ - Verification: `npm test` (11 passing) and `npm run typecheck` passed.
