@@ -5,6 +5,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        ML_API_URL: http://ml-api:8000
     ports:
       - "3000:3000"
     environment:
@@ -12,7 +14,7 @@ services:
       - HOSTNAME=0.0.0.0
       - ML_API_URL=http://ml-api:8000
       - NEXT_PUBLIC_ML_API_URL=http://localhost:8000
-      - CIVIX_ADMIN_TOKEN=${CIVIX_ADMIN_TOKEN:-civix_dev_admin_token}
+      - CIVIX_ADMIN_TOKEN=${CIVIX_ADMIN_TOKEN:-}
       - CIVIX_ALLOWED_ORIGINS=http://localhost:3000
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
@@ -32,7 +34,7 @@ services:
       - ./services:/app/services
     environment:
       - PORT=8000
-      - CIVIX_ADMIN_TOKEN=${CIVIX_ADMIN_TOKEN:-civix_dev_admin_token}
+      - CIVIX_ADMIN_TOKEN=${CIVIX_ADMIN_TOKEN:-}
       - CIVIX_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
       - AI_EXPLANATIONS_ENABLED=${AI_EXPLANATIONS_ENABLED:-false}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}

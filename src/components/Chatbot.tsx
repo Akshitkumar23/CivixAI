@@ -33,6 +33,9 @@ type Message = {
   suggestionChips?: string[];
   documentChecklist?: Array<{ name: string; icon: string; detail?: string }>;
   voiceExtractions?: VoiceExtractionItem[];
+  requiresProfileConfirmation?: boolean;
+  confirmationQuery?: string;
+  proposedProfile?: Record<string, any>;
   cscSlip?: CscSlipData;
   voiceSummary?: string;
 };
@@ -464,7 +467,11 @@ export default function Chatbot({ context }: { context?: any[] }) {
     }
   }, [isOpen, isListening, stopListening]);
 
-  const fetchBotMessage = async (queryText: string): Promise<{ message: Message; rateLimited?: boolean }> => {
+  const fetchBotMessage = async (
+    queryText: string,
+    profileOverride?: Record<string, any>,
+    confirmVoiceProfile = false
+  ): Promise<{ message: Message; rateLimited?: boolean }> => {
     const history = messages.map((m) => ({ role: m.role, text: m.text }));
     const res = await fetch('/api/chat', {
       method: 'POST',
@@ -472,9 +479,11 @@ export default function Chatbot({ context }: { context?: any[] }) {
       body: JSON.stringify({
         query: queryText,
         context,
-        currentProfile: userProfile,
+        currentProfile: profileOverride ?? userProfile,
         conversationHistory: history,
         lang: language,
+        requireProfileConfirmation: true,
+        confirmVoiceProfile,
       }),
     });
 
@@ -504,7 +513,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
         : undefined;
     const missingInfo = typeof botResponse === 'object' && botResponse !== null ? botResponse.missingInfo : undefined;
 
-    if (botResponse && typeof botResponse === 'object' && botResponse.updatedProfile) {
+    if (botResponse && typeof botResponse === 'object' && botResponse.updatedProfile && !botResponse.requiresProfileConfirmation) {
       setUserProfile((prev) => ({ ...prev, ...botResponse.updatedProfile }));
     }
 
@@ -523,6 +532,9 @@ export default function Chatbot({ context }: { context?: any[] }) {
         suggestionChips: botResponse?.suggestionChips,
         documentChecklist: botResponse?.documentChecklist,
         voiceExtractions: botResponse?.voiceExtractions,
+        requiresProfileConfirmation: botResponse?.requiresProfileConfirmation,
+        confirmationQuery: botResponse?.confirmationQuery,
+        proposedProfile: botResponse?.requiresProfileConfirmation ? botResponse?.updatedProfile : undefined,
         cscSlip: botResponse?.cscSlip,
         voiceSummary: botResponse?.voiceSummary,
       },
@@ -538,7 +550,11 @@ export default function Chatbot({ context }: { context?: any[] }) {
     redirectUrl: '/programmes',
   });
 
-  const sendQuery = async (queryText: string) => {
+  const sendQuery = async (
+    queryText: string,
+    profileOverride?: Record<string, any>,
+    confirmVoiceProfile = false
+  ) => {
     if (!queryText.trim()) return;
     const userMessage: Message = { id: Date.now(), role: 'user', text: queryText };
     setMessages((prev) => [...prev, userMessage]);
@@ -546,7 +562,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
     setIsLoading(true);
 
     try {
-      const { message } = await fetchBotMessage(queryText);
+      const { message } = await fetchBotMessage(queryText, profileOverride, confirmVoiceProfile);
       setMessages((prev) => [...prev, message]);
     } catch (error: any) {
       console.error('Chat submit error:', error);
@@ -554,6 +570,18 @@ export default function Chatbot({ context }: { context?: any[] }) {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const confirmVoiceProfile = async (message: Message) => {
+    if (isLoading || !message.proposedProfile || !message.confirmationQuery) return;
+    setUserProfile((prev) => ({ ...prev, ...message.proposedProfile }));
+    await sendQuery(message.confirmationQuery, message.proposedProfile, true);
+  };
+
+  const editVoiceProfile = (message: Message) => {
+    if (!message.confirmationQuery) return;
+    setInput(message.confirmationQuery);
+    setTimeout(() => textareaRef.current?.focus(), 0);
   };
 
   const recheckSchemes = async () => {
@@ -1654,6 +1682,35 @@ export default function Chatbot({ context }: { context?: any[] }) {
                                 <span className="font-semibold text-white">{item.value}</span>
                               </span>
                             ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {message.requiresProfileConfirmation && message.role === 'bot' && (
+                        <div className="mb-2.5 rounded-xl border border-amber-400/30 bg-amber-500/10 p-2.5">
+                          <p className="text-[11px] font-semibold text-amber-100">
+                            Confirm these details before recommendations are calculated.
+                          </p>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={isLoading}
+                              onClick={() => void confirmVoiceProfile(message)}
+                              className="h-7 bg-emerald-600 px-2.5 text-[11px] hover:bg-emerald-500"
+                            >
+                              <Check className="mr-1 h-3 w-3" /> Confirm & check
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={isLoading}
+                              onClick={() => editVoiceProfile(message)}
+                              className="h-7 border-amber-300/30 bg-transparent px-2.5 text-[11px] text-amber-100 hover:bg-amber-500/15 hover:text-white"
+                            >
+                              <Pencil className="mr-1 h-3 w-3" /> Edit details
+                            </Button>
                           </div>
                         </div>
                       )}

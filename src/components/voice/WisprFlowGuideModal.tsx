@@ -103,7 +103,7 @@ export function WisprFlowGuideModal({ trigger }: WisprFlowGuideModalProps) {
           {/* Privacy & Safety */}
           <div className="flex items-center gap-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300">
             <ShieldCheck className="w-4 h-4 flex-shrink-0" />
-            <span>100% Secure & Private: No voice audio data is permanently stored.</span>
+            <span>CivixAI does not record or retain microphone audio in this browser flow. Review your speech provider&apos;s privacy terms before dictating sensitive details.</span>
           </div>
         </div>
       </DialogContent>

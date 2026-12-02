@@ -67,6 +67,10 @@ export interface CivixChatInput {
   currentProfile?: Record<string, any>;
   conversationHistory?: Array<{ role: 'user' | 'bot'; text: string }>;
   lang?: 'en' | 'hinglish' | 'hi';
+  /** Ask the citizen to review material facts extracted from a conversational entry. */
+  requireProfileConfirmation?: boolean;
+  /** Explicit consent to use newly transcribed material facts for eligibility evaluation. */
+  confirmVoiceProfile?: boolean;
 }
 
 export interface VoiceExtractionItem {
@@ -95,8 +99,42 @@ export interface CivixChatOutput {
   suggestionChips: string[];
   documentChecklist: Array<{ name: string; icon: string; detail?: string }>;
   voiceExtractions?: VoiceExtractionItem[];
+  requiresProfileConfirmation?: boolean;
+  confirmationQuery?: string;
   cscSlip?: CscSlipData;
   voiceSummary?: string;
+}
+
+const MATERIAL_PROFILE_FIELDS = [
+  'state', 'district', 'occupation', 'age', 'annualIncome', 'landSize',
+  'landAcres', 'landOwnership', 'crop', 'isBPL', 'hasPmKisan', 'hasPmKisanStalled',
+] as const;
+
+function hasUnconfirmedMaterialProfileChange(
+  currentProfile: Record<string, any>,
+  updatedProfile: Record<string, any>
+): boolean {
+  return MATERIAL_PROFILE_FIELDS.some((field) => {
+    const previous = currentProfile[field];
+    const next = updatedProfile[field];
+    return next !== undefined && JSON.stringify(previous) !== JSON.stringify(next);
+  });
+}
+
+function buildConfirmationExtractions(profile: Record<string, any>): VoiceExtractionItem[] {
+  const items: VoiceExtractionItem[] = [];
+  if (profile.district || profile.state) {
+    items.push({ icon: '📍', label: 'Location', value: [profile.district, profile.state].filter(Boolean).join(', ') });
+  }
+  if (profile.age !== undefined) items.push({ icon: '🎂', label: 'Age', value: `${profile.age} years` });
+  if (profile.annualIncome !== undefined) items.push({ icon: '₹', label: 'Annual income', value: `₹${Number(profile.annualIncome).toLocaleString('en-IN')}` });
+  if (profile.landAcres || profile.landSize) {
+    const acres = profile.landAcres ?? (Number(profile.landSize) * 2.47105).toFixed(1);
+    items.push({ icon: '🌾', label: 'Landholding', value: `${acres} acres${profile.landOwnership ? ` (${profile.landOwnership.replace('_', ' ')})` : ''}` });
+  }
+  if (profile.crop) items.push({ icon: '🌱', label: 'Crop', value: String(profile.crop) });
+  if (profile.hasPmKisanStalled) items.push({ icon: '⚠️', label: 'PM-KISAN', value: 'e-KYC / payment issue reported' });
+  return items.slice(0, 5);
 }
 
 /**
@@ -753,6 +791,35 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
   const stageInfo = detectConversationalStage(rawQuery, updatedProfile);
   const isEn = activeLang === 'en';
   const isHinglish = activeLang === 'hinglish';
+
+  // Speech recognition can confuse material details such as age, income, or land size.
+  // Do not use newly extracted facts for statutory recommendations until the citizen confirms them.
+  if (
+    input.requireProfileConfirmation &&
+    !input.confirmVoiceProfile &&
+    !stageInfo.isGreeting &&
+    hasUnconfirmedMaterialProfileChange(currentProfile, updatedProfile)
+  ) {
+    const voiceExtractions = buildConfirmationExtractions(updatedProfile);
+    const confirmationMessage = isEn
+      ? 'Please confirm the details I heard before I check eligibility. You can edit your message if anything is incorrect.'
+      : isHinglish
+        ? 'Eligibility check karne se pehle, kripya mere sune hue details confirm karein. Kuch galat ho to message edit karein.'
+        : 'पात्रता की जांच से पहले, कृपया सुनी गई जानकारी की पुष्टि करें। कुछ गलत हो तो संदेश संपादित करें।';
+
+    return {
+      answer: confirmationMessage,
+      updatedProfile,
+      structuredProfile,
+      missingInfo: [],
+      evaluatedSchemes: [],
+      suggestionChips: [],
+      documentChecklist: [],
+      voiceExtractions,
+      requiresProfileConfirmation: true,
+      confirmationQuery: rawQuery,
+    };
+  }
 
   // ── STAGE 0: PURE GREETING (Zero scheme dumps, natural village helper) ──
   if (stageInfo.isGreeting) {

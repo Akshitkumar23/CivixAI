@@ -1,5 +1,11 @@
 CivixAI Conversational Assistant Progress Log
 ============================================
+[2026-12-02] WhisperFlow profile confirmation checkpoint completed:
+ - Material facts extracted from a conversational/voice entry are held for explicit citizen confirmation before statutory recommendations run.
+ - Confirm uses the reviewed profile and original query; edit returns the transcript to the composer without retaining the proposed profile.
+ - Privacy copy now states that CivixAI does not record or retain microphone audio in the browser flow and directs users to their speech provider's terms.
+ - Verification: `npm test -- --test-name-pattern "material facts from a conversational voice-style entry require confirmation before evaluation|One-shot Bijnor sugarcane"` (9 passing), `npm run typecheck` (exit 0).
+
 [2026-11-30 08:21] Initialized UPCST Conversational Assistant Transformation plan.
 [2026-11-30 08:21] Identified root cause of premature scheme dump on 'HII' input.
 
@@ -74,3 +80,12 @@ CivixAI Conversational Assistant Progress Log
  - Created and executed Phase 20 E2E acceptance suite (`tests/phase20-e2e-acceptance.test.ts`): 9/9 passing.
  - Total automated tests across Phase 18, 19, and 20: 34 tests passing (100% success rate).
  - Next.js production build and TypeScript typecheck verified with exit code 0.
+[2026-12-02] API routing and governance configuration hardening:
+ - Configured the Docker build stage with `ML_API_URL`, and Compose now passes the internal `ml-api:8000` service address at build time so Next.js `/v1/*` rewrites do not embed the loopback fallback.
+ - Removed the shared default governance token from Compose. An unset token now propagates as empty, preserving the backend's existing fail-closed admin behavior.
+ - Updated `.env.example` to document explicit token configuration without a reusable default.
+[2026-12-02] Integration quality gate:
+ - `npm test`: 9/9 tests passed, including the new confirmation checkpoint coverage.
+ - `npm run typecheck`: passed.
+ - `npm run build`: production build completed successfully.
+ - Next.js reports React 18 deprecation for a future Next.js 17 migration; no upgrade was folded into this reliability-focused change.

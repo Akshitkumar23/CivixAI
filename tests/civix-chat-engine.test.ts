@@ -112,6 +112,33 @@ test('One-shot Bijnor sugarcane farmer with pest damage and stalled PM-KISAN ret
   assert.ok(httpBody.cscSlip?.tokenNumber.startsWith('CIVIX-CSC-'));
 });
 
+test('material facts from a conversational voice-style entry require confirmation before evaluation', async () => {
+  const query = 'I have 2 acres of self-owned land in Bijnor, sugarcane has pest damage and my PM-KISAN installment is stalled';
+  const pending = await handleCivixChatQuery({
+    query,
+    lang: 'en',
+    requireProfileConfirmation: true,
+  });
+
+  assert.equal(pending.requiresProfileConfirmation, true);
+  assert.equal(pending.evaluatedSchemes.length, 0, 'recommendations must wait for confirmation');
+  assert.equal(pending.confirmationQuery, query);
+  assert.ok(pending.voiceExtractions?.some((item) => /location/i.test(item.label)));
+  assert.ok(pending.voiceExtractions?.some((item) => /landholding/i.test(item.label)));
+
+  const confirmed = await handleCivixChatQuery({
+    query,
+    lang: 'en',
+    currentProfile: pending.updatedProfile,
+    requireProfileConfirmation: true,
+    confirmVoiceProfile: true,
+  });
+
+  assert.notEqual(confirmed.requiresProfileConfirmation, true);
+  assert.ok(confirmed.evaluatedSchemes.length > 0, 'confirmed details should unlock evaluation');
+  assert.ok(confirmed.evaluatedSchemes.some((scheme) => /pmfby|fasal bima/i.test(scheme.name + ' ' + scheme.id)));
+});
+
 test('Student journey in UP with income under 2.5L surfaces scholarships and DigiShakti', async () => {
   const res = await handleCivixChatQuery({
     query: 'I am a BTech student aged 20 in Uttar Pradesh with annual family income of 1.5 lakh',
