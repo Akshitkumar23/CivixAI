@@ -22,6 +22,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { motion, AnimatePresence } from 'framer-motion';
 import Magnetic from './Magnetic';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 type Message = {
   id: number;
@@ -44,6 +45,12 @@ type ChatLanguage = 'en' | 'hinglish' | 'hi';
 type DeclaredInputRoute = 'wispr-flow' | 'browser-mic' | 'keyboard';
 
 const INPUT_ROUTE_STORAGE_KEY = 'civix_declared_input_route';
+
+function toApiInputRoute(route: DeclaredInputRoute): 'wispr_flow' | 'browser_mic' | 'keyboard' {
+  if (route === 'wispr-flow') return 'wispr_flow';
+  if (route === 'browser-mic') return 'browser_mic';
+  return 'keyboard';
+}
 
 const EDITABLE_FORM_FIELDS = new Set([
   'state',
@@ -318,6 +325,7 @@ function getPersonaLocalized(persona: (typeof PERSONAS)[number], language: ChatL
 }
 
 export default function Chatbot({ context }: { context?: any[] }) {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [language, setLanguage] = useState<ChatLanguage>('en');
   const [messages, setMessages] = useState<Message[]>([]);
@@ -614,8 +622,42 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
   const confirmVoiceProfile = async (message: Message) => {
     if (isLoading || !message.proposedProfile || !message.confirmationQuery) return;
-    setUserProfile((prev) => ({ ...prev, ...message.proposedProfile }));
-    await sendQuery(message.confirmationQuery, message.proposedProfile, true);
+    setIsLoading(true);
+
+    try {
+      const response = await fetch('/api/voice-recommend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          profile: message.proposedProfile,
+          input_route: toApiInputRoute(declaredInputRoute),
+          input_route_declared_by_citizen: true,
+          profile_confirmed: true,
+          original_query: message.confirmationQuery,
+        }),
+      });
+
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.session_id) {
+        throw new Error(result?.error || 'The verified recommendation service did not return a session.');
+      }
+
+      setUserProfile((prev) => ({ ...prev, ...message.proposedProfile }));
+      setIsOpen(false);
+      router.push(`/recommendations?session_id=${encodeURIComponent(result.session_id)}`);
+    } catch (error) {
+      console.error('Confirmed voice recommendation failed:', error);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          role: 'bot',
+          text: 'Your details are still waiting for confirmation. We could not reach the verified recommendation service, so no scheme results were created. Please check your connection and select “Confirm & check” again.',
+        },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const editVoiceProfile = (message: Message) => {

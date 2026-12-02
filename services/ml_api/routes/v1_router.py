@@ -1,6 +1,7 @@
 import json
 import uuid
 import hashlib
+from enum import Enum
 from typing import Any, Dict, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -25,12 +26,21 @@ class ProfileSessionCreate(BaseModel):
 class FactsUpdate(BaseModel):
     facts: Dict[str, Any]
 
+class InputRoute(str, Enum):
+    """Citizen-declared route only; a browser cannot verify Wispr Flow usage."""
+    WISPR_FLOW = "wispr_flow"
+    BROWSER_MIC = "browser_mic"
+    KEYBOARD = "keyboard"
+
 class RecommendationRequest(BaseModel):
     session_id: Optional[str] = None
     profile: Optional[Dict[str, Any]] = None
     programme_kind: Optional[str] = None  # welfare, loan, insurance
     top_k: int = 50
     source: Optional[str] = None  # CLASSIC, ADAPTIVE, IMPORTED
+    input_route: Optional[InputRoute] = None
+    input_route_declared_by_citizen: bool = False
+    profile_confirmed: bool = False
 
 class FeedbackRequest(BaseModel):
     session_id: Optional[str] = None
@@ -275,11 +285,28 @@ def compute_profile_hash(facts: dict) -> str:
     fact_str = ",".join(f"{k}={facts[k]}" for k in sorted_fact_keys)
     return hashlib.sha256(fact_str.encode("utf-8")).hexdigest()[:16]
 
+
+def _profile_fact_provenance(request: RecommendationRequest) -> tuple[str, str]:
+    """Return non-document provenance for self-declared profile facts."""
+    route = request.input_route
+    if route == InputRoute.WISPR_FLOW:
+        return "wispr_flow_declared", "user_confirmed"
+    if route == InputRoute.BROWSER_MIC:
+        return "browser_mic_declared", "user_confirmed"
+    return "profile_submission", "user_confirmed"
+
 @router.post("/recommendations")
 def generate_recommendations(
     request: RecommendationRequest,
     db: Session = Depends(get_db)
 ):
+    is_voice_route = request.input_route in {InputRoute.WISPR_FLOW, InputRoute.BROWSER_MIC}
+    if request.profile and is_voice_route and not request.profile_confirmed:
+        raise HTTPException(
+            status_code=400,
+            detail="Confirm the transcribed profile details before requesting recommendations.",
+        )
+
     facts = {}
     session_id = request.session_id
 
@@ -302,20 +329,25 @@ def generate_recommendations(
         db.flush()
 
     if request.profile:
-        normalized = normalize_profile_to_facts(request.profile)
-        facts.update(normalized)
-        for k, v in facts.items():
+        submitted_facts = normalize_profile_to_facts(request.profile)
+        facts.update(submitted_facts)
+        fact_source, verification_status = _profile_fact_provenance(request)
+        for k, v in submitted_facts.items():
             existing_fact = db.query(ProfileFact).filter_by(session_id=session_id, fact_key=k).first()
             if existing_fact:
                 existing_fact.fact_value = json.dumps(v)
+                existing_fact.verified = False
+                existing_fact.source = fact_source
+                existing_fact.verification_status = verification_status
             else:
                 db.add(ProfileFact(
                     id=str(uuid.uuid4()),
                     session_id=session_id,
                     fact_key=k,
                     fact_value=json.dumps(v),
-                    verified=True,
-                    source="profile_submission"
+                    verified=False,
+                    source=fact_source,
+                    verification_status=verification_status,
                 ))
         db.flush()
 
@@ -334,6 +366,12 @@ def generate_recommendations(
     result["profile_hash"] = profile_hash
     result["normalized_fact_keys"] = sorted_fact_keys
     result["source"] = request.source or ("ADAPTIVE" if (request.session_id and not request.profile) else "CLASSIC")
+    result["input_provenance"] = {
+        "input_route": request.input_route.value if request.input_route else "keyboard",
+        "declared_by_citizen": request.input_route_declared_by_citizen,
+        "profile_confirmed": request.profile_confirmed or not is_voice_route,
+        "verified_by_civix": False,
+    }
 
     return result
 

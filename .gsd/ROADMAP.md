@@ -26,3 +26,17 @@
   - Verify: `npm run typecheck`.
 - [x] Task 7 — Run the integration quality gate.
   - Completed: Flow-first policy tests, existing eligibility tests, TypeScript checking, production build, and diff whitespace checks passed.
+
+## Hackathon end-to-end recommendation path
+
+- [x] Task 8 — Persist confirmed, non-verified voice provenance in FastAPI recommendations.
+  - Completed: FastAPI rejects unconfirmed voice profiles, persists confirmed dictation as user-confirmed rather than document-verified, and returns safe declared-route provenance.
+  - Verify: `python -m unittest discover -s services/ml_api/tests -p test_*.py`.
+- [x] Task 9 — Add a validated Next voice recommendation BFF route.
+  - Completed: `/api/voice-recommend` rejects unconfirmed/invalid provenance, forwards only citizen-confirmed profiles to FastAPI, and exposes backend failures without fabricated matches.
+  - Verify: `npm test`, `npm run typecheck`.
+- [x] Task 10 — Hand confirmed chat facts to actual backend recommendations.
+  - Completed: confirmed Flow/chat facts call the voice recommendation BFF with user-declared route metadata and navigate only when a backend `session_id` is returned; failures keep the existing confirmation available for retry.
+  - Verify: `npm run typecheck`.
+- [x] Task 11 — Run real API and application integration verification.
+  - Completed: confirmed Flow profile returned a FastAPI session and ranked schemes through the Next BFF; the session-backed recommendation route displayed cards; unconfirmed voice profile returned HTTP 400.

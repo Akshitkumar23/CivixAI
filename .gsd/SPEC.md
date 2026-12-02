@@ -39,3 +39,34 @@ Make the existing voice-led discovery journey more dependable without adding spe
    - Verify: `npm run typecheck`.
 4. **Integration quality gate**
    - Verify: `npm test`, `npm run typecheck`, `npm run build`, `git diff --check`.
+
+## Hackathon end-to-end recommendation path (2026-12-02)
+
+### Acceptance flow
+
+```text
+Wispr Flow transcript → citizen confirms material facts → Next voice BFF
+→ FastAPI /v1/recommendations → persisted user-confirmed provenance + session
+→ ranked backend schemes → recommendation page using session_id
+```
+
+### Non-negotiable rules
+
+- No unconfirmed voice profile may invoke recommendation evaluation.
+- User-supplied voice facts are `user_confirmed`, never document-verified or Flow-verified.
+- Backend recommendation results must replace, not be mislabeled as, local heuristic results after confirmation.
+- If the backend is unavailable, the UI must surface that failure and must not fabricate results.
+
+### Implementation packages
+
+1. **FastAPI provenance contract and persistence**
+   - Target: `services/ml_api/routes/v1_router.py`, any strictly necessary database migration/helper, backend integration tests.
+   - Extend recommendation requests with non-verified input provenance and confirmation; persist accepted facts accurately; reject unconfirmed voiced input.
+2. **Next backend-for-frontend voice route**
+   - Target: `src/app/api/voice-recommend/route.ts`, API contract tests.
+   - Validate confirmed input and proxy the exact contract to FastAPI.
+3. **Chat-to-backend recommendation handoff**
+   - Target: `src/components/Chatbot.tsx`.
+   - After confirmation, call the BFF, route to `/recommendations?session_id=...`, and show failure explicitly.
+4. **Real integration verification**
+   - Start FastAPI, exercise a known farmer profile against `/v1/recommendations`, then exercise the Next BFF and confirm non-empty ranked schemes.

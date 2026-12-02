@@ -12,4 +12,9 @@
 - Task 5 complete: landing Flow-first setup and public guidance no longer imply that CivixAI can detect Flow installation or use. The browser microphone remains available only as an explicit accessibility fallback.
 - Wispr Flow-first plan approved after official research. Current phase: Tasks 4–6 in parallel; no claim of detecting/connecting to Flow is permitted.
 - Tasks 4–7 complete: the landing and chat routes now prioritize user-declared Wispr Flow dictation, retain accessible browser/keyboard fallbacks, and expose only truthful provenance. All automated checks passed.
+- Task 9 complete: confirmed voice profiles now have a dedicated validated BFF route to the FastAPI recommendations endpoint; browser provenance remains citizen-declared and non-verified.
+- Task 10 complete: chat confirmation now reaches the real recommendation handoff and does not invent local scheme results when the backend fails.
+- Backend audit found the Flow chat still stops at a local heuristic engine. Current phase: implement and verify the confirmed profile → FastAPI session → ranked-scheme handoff under Tasks 8–11.
 - Task 4 complete: a dependency-free policy module defines Flow as the primary declared route, retains accessibility fallbacks, and blocks verified/connected/mandatory claims that the web application cannot substantiate.
+- Task 8 complete: `/v1/recommendations` now fails closed for unconfirmed voice data and saves confirmed voice facts as user-confirmed, never official/document verified. Seeded backend integration tests pass.
+- Task 11 complete: live FastAPI and Next BFF smoke tests produced a real recommendation session and non-empty scheme results for a confirmed Flow profile; unconfirmed voice input was rejected with HTTP 400.

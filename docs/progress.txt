@@ -94,6 +94,14 @@ CivixAI Conversational Assistant Progress Log
  - Landing and chat show the focus → Flow hotkey/bubble → review journey; browser microphone and keyboard routes are retained only as explicit accessibility fallbacks.
  - Input-route metadata is user-declared, stored locally, and sent as non-verified provenance. Material profile facts still need citizen confirmation before eligibility evaluation.
  - Verification: `npm test` (11/11 passing), `npm run typecheck`, `npm run build`, and `git diff --check` passed.
+[2026-12-02] Voice recommendation BFF:
+ - Added `/api/voice-recommend`, which accepts only a non-empty confirmed profile plus a citizen-declared supported input route and proxies it to FastAPI with explicit voice provenance.
+ - Invalid JSON, unconfirmed profiles, and unsupported routes return 400; unavailable backend returns an empty 503 response rather than fabricated matches.
+ - Verification: `npm test` (13/13 passing) and `npm run typecheck` passed.
+[2026-12-02] Confirmed voice-to-recommendation handoff:
+ - The chat confirmation action now posts the reviewed profile and citizen-declared input route to the backend voice recommendation route.
+ - It navigates to the real recommendation session only after the backend returns a `session_id`; an explicit failure leaves the original confirmation available to retry and creates no local/fake result.
+ - Verification: `npm run typecheck` passed.
 [2026-12-02] Wispr Flow-first chat journey:
  - The chat defaults to a citizen-declared Wispr Flow route and clearly labels browser microphone and keyboard input as fallbacks.
  - Declared route metadata is sent with chat requests for future analytics, but is explicitly not represented as Flow detection or verification.
@@ -107,3 +115,12 @@ CivixAI Conversational Assistant Progress Log
  - Added a pure policy module defining truthful Flow setup, a primary declared Flow route, and clearly labeled browser-microphone/keyboard accessibility fallbacks.
  - Added tests rejecting unverifiable “verified”, “connected”, or “mandatory” Flow claims.
  - Verification: `npm test` (11 passing) and `npm run typecheck` passed.
+[2026-12-02] FastAPI confirmed-voice recommendation contract:
+ - Added declared input-route fields to `/v1/recommendations`. Unconfirmed `wispr_flow` or `browser_mic` profile input returns HTTP 400 before evaluation.
+ - Confirmed voice facts are persisted as user-confirmed, with `verified=false`; no Flow/device verification is asserted.
+ - Added seeded SQLite FastAPI integration tests: confirmed farmer/senior profile returns a real recommendation session and ranked schemes, while unconfirmed voice input is rejected.
+ - Verification: `python -m unittest discover -s services/ml_api/tests -p test_*.py` (2 passing).
+[2026-12-02] Live end-to-end recommendation verification:
+ - A confirmed Uttar Pradesh senior/BPL Flow profile posted to `/api/voice-recommend` returned FastAPI session `ed91dbc2-a0d9-4931-9600-f3024e51fdc2`, 5 ranked schemes, and safe `wispr_flow`/confirmed provenance.
+ - The session-backed `/api/recommend?session_id=...` response returned 27 scheme cards; the equivalent unconfirmed voice profile was rejected with HTTP 400.
+ - Final verification: Node tests 13/13, backend contract tests 2/2, TypeScript check, production build, and diff whitespace check passed.
