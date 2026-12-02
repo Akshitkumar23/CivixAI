@@ -24,7 +24,7 @@ export function HeroSection() {
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div className="text-center lg:text-left space-y-6">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-semibold">
-              <span>🎙️</span> Wispr Flow-first civic discovery
+              <span>🎙️</span> Voice-first scheme discovery
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight">
@@ -35,12 +35,11 @@ export function HeroSection() {
             </h1>
 
             <p className="max-w-xl mx-auto lg:mx-0 text-base sm:text-lg text-slate-300 leading-relaxed">
-              Start with Wispr Flow: describe your situation naturally in Hindi, Hinglish, or English. CivixAI turns your words into a clear benefits journey.
+              Describe your situation in Hindi, Hinglish, or English to find relevant government benefits.
             </p>
 
-            <p className="inline-flex items-center gap-2 -mt-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300/90 text-xs sm:text-sm font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
-              Demo build — this is a working demo for demonstration purposes, not an official government service.
+            <p className="-mt-2 text-xs text-slate-400">
+              Demo build — not an official government service.
             </p>
 
             {/* Voice & Text Discovery Composer */}
@@ -56,7 +55,7 @@ export function HeroSection() {
                 asChild
               >
                 <Link href="/check-eligibility">
-                  📋 I prefer a form
+                  Use form instead
                   <ArrowRight className="ml-1.5 w-3.5 h-3.5" />
                 </Link>
               </Button>
@@ -68,7 +67,7 @@ export function HeroSection() {
                 asChild
               >
                 <Link href="/programmes">
-                  📂 Browse Welfare Schemes
+                  Browse schemes
                 </Link>
               </Button>
             </div>

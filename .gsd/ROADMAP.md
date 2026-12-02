@@ -52,3 +52,12 @@
 - [x] Task 14 — Verify profile diversity and authoritative result routing.
   - Completed: An independent seeded-database test confirms completed farmer and student profiles return non-empty FastAPI results with distinct top ranked scheme IDs and profile-specific differences.
   - Verify: `python -m unittest services.ml_api.tests.test_voice_recommendations`.
+
+## UI simplification
+
+- [x] Task 15 — Simplify landing voice entry and help content.
+  - Completed: landing copy, voice composer, and help modal now present a single compact Flow path; browser mic remains available as a concise fallback.
+- [x] Task 16 — Simplify chatbot presentation without changing the backend contract.
+  - Completed: the chat uses a compact Flow row and collapsible alternate-input controls while retaining confirmation, provenance, and session-backed results.
+- [x] Task 17 — Run UI regression quality gate.
+  - Completed: Node tests, TypeScript, production build, and whitespace checks pass.

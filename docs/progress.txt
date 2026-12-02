@@ -132,3 +132,7 @@ CivixAI Conversational Assistant Progress Log
  - Added an independent seeded-SQLite FastAPI test for two completed confirmed Flow profiles: a Bijnor sugarcane farmer and a Lucknow BTech student.
  - Both receive non-empty database-backed results; the farmer ranks PM-KISAN first, while the student ranks the Saksham degree scholarship first. The test also requires profile-specific scheme-set differences without expecting entirely disjoint lists.
  - Verification: `python -m unittest services.ml_api.tests.test_voice_recommendations` (3 passing).
+[2026-12-02] Voice-first UI simplification:
+ - Reduced repetitive Flow and technical copy across the landing page, composer, guide, and chat panel.
+ - Kept the Flow-first entry point, browser microphone accessibility fallback, input-route provenance, confirmation boundary, and FastAPI session-backed results intact.
+ - Verification: `npm test` (14 passing), `npm run typecheck`, `npm run build`, and `git diff --check` passed.

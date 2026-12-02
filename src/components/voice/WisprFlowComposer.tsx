@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useEffect, useState, useRef } from 'react';
-import { ArrowRight, X, Mic, AlertCircle, Accessibility, CheckCircle2, Keyboard } from 'lucide-react';
+import { ArrowRight, X, Mic, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { extractLivePreviewPills, useSpeechDictation } from '@/lib/voice-preview';
-import { FLOW_TRANSPARENCY_NOTICE } from '@/lib/flow-first';
 
 import { WisprFlowGuideModal } from './WisprFlowGuideModal';
 
@@ -76,13 +75,6 @@ export function WisprFlowComposer({
     focusComposer();
   };
 
-  const useKeyboard = () => {
-    if (isListening) stopListening();
-    setInputRoute('keyboard');
-    setFlowSessionStarted(false);
-    focusComposer();
-  };
-
   const startBrowserDictation = () => {
     if (isListening) {
       stopListening();
@@ -131,40 +123,17 @@ export function WisprFlowComposer({
 
   return (
     <div className={`w-full ${className}`}>
-      {/* Flow-first setup */}
+      {/* Primary voice input */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-600/10 border border-blue-500/20 text-blue-300 font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Wispr Flow-first input</span>
-          </span>
-        </div>
-
+        <button
+          type="button"
+          onClick={startWithFlow}
+          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-blue-300 transition-colors hover:bg-blue-600/10 hover:text-blue-200"
+        >
+          {flowSessionStarted ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+          {flowSessionStarted ? 'Ready for Wispr Flow' : 'Dictate with Wispr Flow'}
+        </button>
         <WisprFlowGuideModal />
-      </div>
-
-      <div className="mb-3 rounded-2xl border border-blue-400/25 bg-gradient-to-r from-blue-600/15 via-indigo-600/10 to-transparent p-3 sm:p-3.5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-white">
-              <Mic className="h-4 w-4 text-blue-300" /> Start with Wispr Flow
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-300">
-              1. Focus this field &nbsp; 2. Use your Flow hotkey or mobile bubble &nbsp; 3. Review the transcript and continue.
-            </p>
-          </div>
-          <Button
-            type="button"
-            onClick={startWithFlow}
-            className="h-9 shrink-0 rounded-xl bg-blue-600 px-3 text-xs font-semibold hover:bg-blue-500"
-          >
-            {flowSessionStarted ? <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" /> : <Mic className="mr-1.5 h-3.5 w-3.5" />}
-            {flowSessionStarted ? 'Flow field focused' : 'Start with Flow'}
-          </Button>
-        </div>
-        <p className="mt-2 text-[11px] text-blue-100/75">
-          {FLOW_TRANSPARENCY_NOTICE}
-        </p>
       </div>
 
       {/* Main Composer Box */}
@@ -255,14 +224,6 @@ export function WisprFlowComposer({
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={useKeyboard}
-                className={`inline-flex items-center gap-1 text-xs transition-colors ${inputRoute === 'keyboard' ? 'text-blue-300' : 'text-slate-400 hover:text-white'}`}
-                title="Use the keyboard instead"
-              >
-                <Keyboard className="h-3.5 w-3.5" /> Keyboard
-              </button>
             </div>
 
             <div className="flex items-center gap-2">
@@ -272,7 +233,7 @@ export function WisprFlowComposer({
                 className="inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] text-slate-400 transition-colors hover:bg-white/5 hover:text-white sm:h-9"
                 aria-expanded={showAccessibilityFallback}
               >
-                <Accessibility className="h-3.5 w-3.5" /> Accessibility
+                <Mic className="h-3.5 w-3.5" /> Browser mic
               </button>
 
               {isListening ? (
@@ -304,7 +265,6 @@ export function WisprFlowComposer({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="font-semibold text-slate-100">Browser microphone fallback</p>
-              <p className="mt-0.5 text-slate-400">Use this only if Flow is unavailable or you need an accessibility alternative.</p>
             </div>
             <button
               type="button"

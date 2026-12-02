@@ -22,3 +22,5 @@
 - Task 12 complete: Chatbot no longer retains local `/api/chat` `evaluatedSchemes`, so its card renderer cannot display local heuristic matches. Guidance and document-checklist responses remain available; authoritative cards remain session-backed on the Recommendations page.
 - Task 13 complete: Flow-first chat intake now requires an explicit confirmation/backend handoff even for a complete saved profile recheck, with no local heuristic scheme cards returned before that step.
 - Task 14 complete: seeded FastAPI tests now demonstrate profile-sensitive backend ranking: a completed farmer profile ranks PM-KISAN first while a completed student profile ranks a degree scholarship first; each response remains non-empty and has a profile-specific scheme difference.
+- UI simplification planned: remove repeated Flow/promotional copy, retain the actual confirmation and authoritative backend handoff.
+- UI simplification complete: the primary Flow action is compact, fallback input is available on demand, and implementation details sit in help rather than the main journey.

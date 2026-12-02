@@ -343,6 +343,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const [savedSlips, setSavedSlips] = useState<CscSlipData[]>([]);
   const [copiedSlip, setCopiedSlip] = useState(false);
   const [declaredInputRoute, setDeclaredInputRoute] = useState<DeclaredInputRoute>('wispr-flow');
+  const [showInputOptions, setShowInputOptions] = useState(false);
   const cancelEditRef = useRef(false);
   const sendQueryRef = useRef<(query: string) => Promise<void>>(async () => {});
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -438,6 +439,7 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
   const selectInputRoute = (route: DeclaredInputRoute) => {
     setDeclaredInputRoute(route);
+    setShowInputOptions(false);
     try {
       localStorage.setItem(INPUT_ROUTE_STORAGE_KEY, route);
     } catch {
@@ -2159,51 +2161,68 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
           {/* ── 4. CLEAN CHAT COMPOSER FOOTER ── */}
           <div className="p-3 border-t border-white/10 bg-[#05050e] space-y-2">
-            <div className="rounded-xl border border-blue-500/25 bg-blue-950/25 px-3 py-2 text-[11px] text-blue-100">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold">Flow-first input</p>
-                <span className="text-blue-200/75">
-                  Selected by you: {declaredInputRoute === 'wispr-flow' ? 'Wispr Flow' : declaredInputRoute === 'browser-mic' ? 'Accessibility mic' : 'Keyboard'}
-                </span>
-              </div>
-              <p className="mt-0.5 leading-relaxed text-blue-100/80">
-                Focus the box, then use your Wispr Flow hotkey or bubble. CivixAI cannot detect whether Flow is installed or active.
-              </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => selectInputRoute('wispr-flow')}
-                  aria-pressed={declaredInputRoute === 'wispr-flow'}
-                  className={`rounded-md px-2 py-1 font-medium transition-colors ${
-                    declaredInputRoute === 'wispr-flow'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-white/5 text-blue-100 hover:bg-white/10'
-                  }`}
-                >
-                  I&apos;m using Wispr Flow
-                </button>
-                <button
-                  type="button"
-                  onClick={() => selectInputRoute('browser-mic')}
-                  aria-pressed={declaredInputRoute === 'browser-mic'}
-                  className={`rounded-md px-2 py-1 font-medium transition-colors ${
-                    declaredInputRoute === 'browser-mic'
-                      ? 'bg-slate-600 text-white'
-                      : 'bg-white/5 text-blue-100 hover:bg-white/10'
-                  }`}
-                >
-                  Accessibility mic fallback
-                </button>
-                <button
-                  type="button"
-                  onClick={() => selectInputRoute('keyboard')}
-                  aria-pressed={declaredInputRoute === 'keyboard'}
-                  className="rounded-md bg-transparent px-2 py-1 font-medium text-blue-100/75 hover:text-white"
-                >
-                  Keyboard fallback
-                </button>
-              </div>
+            <div className="flex flex-wrap items-center gap-1.5 px-1 text-[11px]">
+              <button
+                type="button"
+                onClick={() => selectInputRoute('wispr-flow')}
+                aria-pressed={declaredInputRoute === 'wispr-flow'}
+                className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 font-semibold transition-colors ${
+                  declaredInputRoute === 'wispr-flow'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-blue-600/15 text-blue-200 hover:bg-blue-600/25'
+                }`}
+              >
+                <Mic className="h-3.5 w-3.5" /> Use Wispr Flow
+              </button>
+              <span className="text-slate-400">Focus the box, dictate, then send.</span>
+              <WisprFlowGuideModal
+                trigger={
+                  <button
+                    type="button"
+                    className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-slate-400 hover:bg-white/5 hover:text-white"
+                    aria-label="How to use Wispr Flow"
+                  >
+                    <HelpCircle className="h-3.5 w-3.5" /> Help
+                  </button>
+                }
+              />
+              <button
+                type="button"
+                onClick={() => setShowInputOptions((open) => !open)}
+                aria-expanded={showInputOptions}
+                className="ml-auto inline-flex h-7 items-center rounded-lg px-2 text-slate-400 hover:bg-white/5 hover:text-white"
+              >
+                Other input
+              </button>
             </div>
+
+            {showInputOptions && (
+              <div className="flex flex-wrap items-center gap-1.5 px-1 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    selectInputRoute('browser-mic');
+                    toggleListening();
+                  }}
+                  aria-pressed={declaredInputRoute === 'browser-mic'}
+                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 font-medium text-slate-200 hover:bg-white/10"
+                  title="Use browser microphone as an accessibility fallback"
+                >
+                  <Mic className="h-3.5 w-3.5" /> Accessibility mic
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isListening) stopListening();
+                    selectInputRoute('keyboard');
+                  }}
+                  aria-pressed={declaredInputRoute === 'keyboard'}
+                  className="inline-flex h-7 items-center rounded-lg border border-white/10 bg-white/5 px-2.5 font-medium text-slate-200 hover:bg-white/10"
+                >
+                  Use keyboard
+                </button>
+              </div>
+            )}
 
             {previewPills.length > 0 && (
               <div
@@ -2287,24 +2306,6 @@ export default function Chatbot({ context }: { context?: any[] }) {
                   </div>
 
                   <div className="flex items-center gap-1.5 ml-auto">
-                    {/* Direct Speak / Dictate Button */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        selectInputRoute('browser-mic');
-                        toggleListening();
-                      }}
-                      className={`h-7 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm ${
-                        isListening
-                          ? 'bg-red-600 hover:bg-red-500 text-white shadow-red-500/30'
-                          : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-500/20 hover:scale-105 active:scale-95'
-                      }`}
-                      title={isListening ? 'Stop accessibility microphone (Alt+M)' : 'Use browser microphone as an accessibility fallback (Alt+M)'}
-                    >
-                      <Mic className={`w-3.5 h-3.5 ${isListening ? 'animate-pulse text-white' : 'text-blue-100'}`} />
-                      <span>{isListening ? 'Stop' : 'Accessibility mic'}</span>
-                    </button>
-
                     {isListening ? (
                       <Button
                         type="button"
