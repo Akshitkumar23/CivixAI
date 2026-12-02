@@ -144,3 +144,7 @@ CivixAI Conversational Assistant Progress Log
  - The main voice button now starts the browser's speech recognition directly and streams the transcript into the query field.
  - Wispr Flow remains available as a separate focused-input option, without falsely claiming that the site can start or verify Flow.
  - Verification: `npm test` (14 passing), `npm run typecheck`, `npm run build`, and `git diff --check` passed.
+[2026-12-02] Flow-only input experience:
+ - Removed browser microphone controls from the landing composer and chat so Wispr Flow is the sole voice path.
+ - Added an explicit Flow setup guide: install Flow, complete its required permissions/onboarding, focus the CivixAI form, then use the platform Flow control to dictate directly into that field.
+ - Verification: `npm test` (14 passing), `npm run typecheck`, `npm run build`, and `git diff --check` passed.

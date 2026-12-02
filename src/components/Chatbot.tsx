@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ReadAloudButton } from '@/components/voice/ReadAloudButton';
 import { WisprFlowGuideModal } from '@/components/voice/WisprFlowGuideModal';
-import { extractLivePreviewPills, useSpeechDictation } from '@/lib/voice-preview';
+import { extractLivePreviewPills } from '@/lib/voice-preview';
 import type { DetailedSchemeRecommendation, VoiceExtractionItem, CscSlipData } from '@/lib/civix-chat-service';
 import {
   Dialog,
@@ -78,14 +78,6 @@ const INDIAN_STATE_SUGGESTIONS = [
   'Punjab',
   'Haryana',
   'Uttarakhand',
-];
-
-const WAVEFORM_BARS = [
-  { delay: 0, peak: 0.75 },
-  { delay: 0.12, peak: 1 },
-  { delay: 0.24, peak: 0.6 },
-  { delay: 0.08, peak: 0.95 },
-  { delay: 0.18, peak: 0.7 },
 ];
 
 const UP_DISTRICT_SUGGESTIONS = [
@@ -349,19 +341,6 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const {
-    isListening,
-    micError,
-    clearMicError,
-    toggleListening,
-    stopListening,
-  } = useSpeechDictation({
-    lang: language === 'en' ? 'en-IN' : 'hi-IN',
-    value: input,
-    onChange: setInput,
-    enableShortcut: isOpen,
-  });
-
   const previewPills = extractLivePreviewPills(input);
 
   const toggleScheme = (schemeId: string) => {
@@ -499,21 +478,6 @@ export default function Chatbot({ context }: { context?: any[] }) {
       window.removeEventListener('civix:open-live-voice', handleLiveVoiceEvent);
     };
   }, [selectInputRoute]);
-
-  // Stop active dictation if the modal is closed
-  useEffect(() => {
-    if (!isOpen && isListening) {
-      stopListening();
-    }
-  }, [isOpen, isListening, stopListening]);
-
-  // The browser mic has an Alt+M shortcut in addition to its visible fallback button.
-  // When it is active, its self-declared route should remain truthful.
-  useEffect(() => {
-    if (isListening && declaredInputRoute !== 'browser-mic') {
-      selectInputRoute('browser-mic');
-    }
-  }, [isListening, declaredInputRoute, selectInputRoute]);
 
   const fetchBotMessage = async (
     queryText: string,
@@ -692,7 +656,6 @@ export default function Chatbot({ context }: { context?: any[] }) {
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!input.trim() || isLoading) return;
-    if (isListening) stopListening();
     await sendQuery(input);
   };
 
@@ -2164,24 +2127,13 @@ export default function Chatbot({ context }: { context?: any[] }) {
             <div className="flex flex-wrap items-center gap-1.5 px-1 text-[11px]">
               <button
                 type="button"
-                onClick={() => {
-                  selectInputRoute('browser-mic');
-                  toggleListening();
-                }}
-                aria-pressed={isListening}
-                className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 font-semibold transition-colors ${
-                  isListening ? 'bg-red-500/15 text-red-200 hover:bg-red-500/25' : 'bg-blue-600 text-white hover:bg-blue-500'
-                }`}
-              >
-                <Mic className="h-3.5 w-3.5" /> {isListening ? 'Listening…' : 'Start voice input'}
-              </button>
-              <button
-                type="button"
                 onClick={() => selectInputRoute('wispr-flow')}
-                className="h-7 rounded-lg px-2 text-slate-400 hover:bg-white/5 hover:text-white"
+                aria-pressed={declaredInputRoute === 'wispr-flow'}
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 font-semibold text-white transition-colors hover:bg-blue-500"
               >
-                Use Wispr Flow
+                <Mic className="h-3.5 w-3.5" /> Use Wispr Flow
               </button>
+              <span className="text-slate-400">Field ready for your Flow hotkey or bubble.</span>
               <WisprFlowGuideModal
                 trigger={
                   <button
@@ -2208,19 +2160,6 @@ export default function Chatbot({ context }: { context?: any[] }) {
                 <button
                   type="button"
                   onClick={() => {
-                    selectInputRoute('browser-mic');
-                    toggleListening();
-                  }}
-                  aria-pressed={declaredInputRoute === 'browser-mic'}
-                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 font-medium text-slate-200 hover:bg-white/10"
-                  title="Use browser microphone as an accessibility fallback"
-                >
-                  <Mic className="h-3.5 w-3.5" /> Accessibility mic
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isListening) stopListening();
                     selectInputRoute('keyboard');
                   }}
                   aria-pressed={declaredInputRoute === 'keyboard'}
@@ -2277,30 +2216,6 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-white/5 text-[11px] text-slate-400">
                   <div className="flex items-center gap-2">
-                    {isListening && (
-                      <div
-                        role="status"
-                        aria-live="polite"
-                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-red-500/15 border border-red-500/30 text-red-300 text-[11px] font-medium"
-                      >
-                        <span className="inline-flex items-center gap-0.5 h-3.5" aria-hidden="true">
-                          {WAVEFORM_BARS.map((bar, idx) => (
-                            <motion.span
-                              key={idx}
-                              className="w-0.5 h-3.5 rounded-full bg-red-400 origin-center"
-                              animate={{ scaleY: [0.25, bar.peak, 0.35, bar.peak * 0.85, 0.25] }}
-                              transition={{
-                                duration: 0.85,
-                                repeat: Infinity,
-                                ease: 'easeInOut',
-                                delay: bar.delay,
-                              }}
-                            />
-                          ))}
-                        </span>
-                        <span>Listening...</span>
-                      </div>
-                    )}
                     {input.length > 0 ? (
                       <button
                         type="button"
@@ -2313,58 +2228,20 @@ export default function Chatbot({ context }: { context?: any[] }) {
                   </div>
 
                   <div className="flex items-center gap-1.5 ml-auto">
-                    {isListening ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={isLoading}
-                        onClick={() => {
-                          stopListening();
-                          if (input.trim()) {
-                            void handleSubmit();
-                          }
-                        }}
-                        className="h-7 px-3.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold gap-1.5 transition-all shadow-sm"
-                      >
-                        <span>Stop &amp; Send</span>
-                        <Send className="w-3 h-3" />
-                      </Button>
-                    ) : (
-                      <Button
-                        type="submit"
-                        size="sm"
-                        disabled={!input.trim() || isLoading}
-                        className="h-7 px-3.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold gap-1.5 transition-all shadow-sm"
-                      >
-                        <span>Send</span>
-                        <Send className="w-3 h-3" />
-                      </Button>
-                    )}
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={!input.trim() || isLoading}
+                      className="h-7 px-3.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold gap-1.5 transition-all shadow-sm"
+                    >
+                      <span>Send</span>
+                      <Send className="w-3 h-3" />
+                    </Button>
                   </div>
                 </div>
               </div>
             </form>
 
-            {micError && (
-              <div
-                role="alert"
-                className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <Info className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span className="leading-snug">{micError}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={clearMicError}
-                  aria-label="Dismiss microphone notice"
-                  title="Dismiss"
-                  className="w-5 h-5 rounded-md hover:bg-amber-500/20 text-amber-300 hover:text-white flex items-center justify-center shrink-0 transition-colors"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
           </div>
         </main>
       </div>

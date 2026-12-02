@@ -68,6 +68,11 @@
   - Completed: Flow entry scrolls/focuses the actual text field; browser microphone begins dictation in one tap; narrow screens prioritize the composer and use compact header/chat controls.
   - Verify: `npm test`, `npm run typecheck`, `npm run build`.
 
-- [x] Task 19 — Make the primary voice action produce a transcript without external Flow.
-  - Completed: the primary voice control now invokes browser speech recognition and writes the live transcript to the input; Flow remains a separate focused-field route.
+- [x] Task 19 — Trial browser dictation for primary voice input.
+  - Superseded: browser speech recognition was removed in favor of the requested Flow-only experience.
+
+## Flow-only experience
+
+- [x] Task 20 — Remove browser dictation and provide a complete Flow setup path.
+  - Completed: browser-microphone controls are removed; the Flow setup guide covers installation and platform-specific activation, while the Flow button focuses the destination field for Flow to insert text.
   - Verify: `npm test`, `npm run typecheck`, `npm run build`.
