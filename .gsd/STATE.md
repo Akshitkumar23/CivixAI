@@ -18,3 +18,7 @@
 - Task 4 complete: a dependency-free policy module defines Flow as the primary declared route, retains accessibility fallbacks, and blocks verified/connected/mandatory claims that the web application cannot substantiate.
 - Task 8 complete: `/v1/recommendations` now fails closed for unconfirmed voice data and saves confirmed voice facts as user-confirmed, never official/document verified. Seeded backend integration tests pass.
 - Task 11 complete: live FastAPI and Next BFF smoke tests produced a real recommendation session and non-empty scheme results for a confirmed Flow profile; unconfirmed voice input was rejected with HTTP 400.
+- Audit found local hardcoded chat scenario cards still visible. Current phase: remove those cards and force all recommendation displays through the FastAPI session path.
+- Task 12 complete: Chatbot no longer retains local `/api/chat` `evaluatedSchemes`, so its card renderer cannot display local heuristic matches. Guidance and document-checklist responses remain available; authoritative cards remain session-backed on the Recommendations page.
+- Task 13 complete: Flow-first chat intake now requires an explicit confirmation/backend handoff even for a complete saved profile recheck, with no local heuristic scheme cards returned before that step.
+- Task 14 complete: seeded FastAPI tests now demonstrate profile-sensitive backend ranking: a completed farmer profile ranks PM-KISAN first while a completed student profile ranks a degree scholarship first; each response remains non-empty and has a profile-specific scheme difference.

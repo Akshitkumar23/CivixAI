@@ -72,6 +72,63 @@ class VoiceRecommendationContractTests(unittest.TestCase):
         self.assertTrue(body["input_provenance"]["profile_confirmed"])
         self.assertFalse(body["input_provenance"]["verified_by_civix"])
 
+    def test_seeded_database_ranks_farmer_and_student_profiles_differently(self) -> None:
+        """Completed profiles must reach the real evaluator, not a shared canned list."""
+        request_metadata = {
+            "input_route": "wispr_flow",
+            "input_route_declared_by_citizen": True,
+            "profile_confirmed": True,
+        }
+        farmer_response = self.client.post(
+            "/v1/recommendations",
+            json={
+                **request_metadata,
+                "profile": {
+                    "age": 42,
+                    "annualIncome": 120000,
+                    "state": "Uttar Pradesh",
+                    "district": "Bijnor",
+                    "occupation": "farmer",
+                    "landAcres": 2,
+                    "landOwnership": "self-owned",
+                    "crop": "sugarcane",
+                    "hasPmKisan": True,
+                },
+            },
+        )
+        student_response = self.client.post(
+            "/v1/recommendations",
+            json={
+                **request_metadata,
+                "profile": {
+                    "age": 20,
+                    "annualIncome": 150000,
+                    "state": "Uttar Pradesh",
+                    "district": "Lucknow",
+                    "occupation": "student",
+                    "educationLevel": "BTech",
+                },
+            },
+        )
+
+        self.assertEqual(farmer_response.status_code, 200, farmer_response.text)
+        self.assertEqual(student_response.status_code, 200, student_response.text)
+        farmer_schemes = farmer_response.json()["ranked_schemes"]
+        student_schemes = student_response.json()["ranked_schemes"]
+        self.assertTrue(farmer_schemes)
+        self.assertTrue(student_schemes)
+
+        farmer_ids = [scheme["scheme_id"] for scheme in farmer_schemes]
+        student_ids = [scheme["scheme_id"] for scheme in student_schemes]
+        self.assertEqual(farmer_ids[0], "dbtbharat_central_schemes_pm_kisan")
+        self.assertEqual(
+            student_ids[0],
+            "dbtbharat_central_schemes_saksham_scholarship_for_differently_abled_students_of_degree",
+        )
+        self.assertNotEqual(farmer_ids[0], student_ids[0])
+        self.assertTrue(set(farmer_ids) - set(student_ids))
+        self.assertTrue(set(student_ids) - set(farmer_ids))
+
 
 if __name__ == "__main__":
     unittest.main()

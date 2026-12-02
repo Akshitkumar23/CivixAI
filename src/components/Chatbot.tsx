@@ -555,10 +555,6 @@ export default function Chatbot({ context }: { context?: any[] }) {
 
     const text = typeof botResponse === 'string' ? botResponse : botResponse?.answer;
     const redirectUrl = typeof botResponse === 'object' && botResponse !== null ? botResponse.redirectUrl : undefined;
-    const evaluatedSchemes =
-      typeof botResponse === 'object' && botResponse !== null
-        ? (botResponse.evaluatedSchemes as DetailedSchemeRecommendation[])
-        : undefined;
     const missingInfo = typeof botResponse === 'object' && botResponse !== null ? botResponse.missingInfo : undefined;
 
     if (botResponse && typeof botResponse === 'object' && botResponse.updatedProfile && !botResponse.requiresProfileConfirmation) {
@@ -575,7 +571,10 @@ export default function Chatbot({ context }: { context?: any[] }) {
         role: 'bot',
         text: text || 'Here are the matching schemes for your profile:',
         redirectUrl,
-        evaluatedSchemes,
+        // `/api/chat` is an intake/confirmation service and can contain local
+        // heuristic candidates. Do not retain or render those as eligibility
+        // results: authoritative cards are only loaded by the session-backed
+        // recommendations page after `/api/voice-recommend` succeeds.
         missingInfo,
         suggestionChips: botResponse?.suggestionChips,
         documentChecklist: botResponse?.documentChecklist,

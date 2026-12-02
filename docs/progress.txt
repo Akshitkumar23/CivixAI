@@ -124,3 +124,11 @@ CivixAI Conversational Assistant Progress Log
  - A confirmed Uttar Pradesh senior/BPL Flow profile posted to `/api/voice-recommend` returned FastAPI session `ed91dbc2-a0d9-4931-9600-f3024e51fdc2`, 5 ranked schemes, and safe `wispr_flow`/confirmed provenance.
  - The session-backed `/api/recommend?session_id=...` response returned 27 scheme cards; the equivalent unconfirmed voice profile was rejected with HTTP 400.
  - Final verification: Node tests 13/13, backend contract tests 2/2, TypeScript check, production build, and diff whitespace check passed.
+[2026-12-02] Authoritative chat intake correction:
+ - Flow-first requests now always return a confirmation/backend-handoff step before recommendation evaluation, including rechecks of a complete saved profile.
+ - The local chat engine returns an empty `evaluatedSchemes` list on that route, preventing heuristic cards from appearing before the FastAPI session-backed handoff.
+ - Verification: `npm test`, `npm run typecheck`.
+[2026-12-02] Backend recommendation diversity verification:
+ - Added an independent seeded-SQLite FastAPI test for two completed confirmed Flow profiles: a Bijnor sugarcane farmer and a Lucknow BTech student.
+ - Both receive non-empty database-backed results; the farmer ranks PM-KISAN first, while the student ranks the Saksham degree scholarship first. The test also requires profile-specific scheme-set differences without expecting entirely disjoint lists.
+ - Verification: `python -m unittest services.ml_api.tests.test_voice_recommendations` (3 passing).

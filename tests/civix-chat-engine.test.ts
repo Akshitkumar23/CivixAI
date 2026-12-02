@@ -139,6 +139,28 @@ test('material facts from a conversational voice-style entry require confirmatio
   assert.ok(confirmed.evaluatedSchemes.some((scheme) => /pmfby|fasal bima/i.test(scheme.name + ' ' + scheme.id)));
 });
 
+test('existing complete Flow profile still requires backend handoff instead of local scheme cards', async () => {
+  const existingProfile = {
+    age: 64,
+    annualIncome: 100000,
+    state: 'Uttar Pradesh',
+    occupation: 'retired',
+    isBPL: true,
+  };
+
+  const response = await handleCivixChatQuery({
+    query: 'Please check my saved profile again',
+    lang: 'en',
+    currentProfile: existingProfile,
+    requireProfileConfirmation: true,
+  });
+
+  assert.equal(response.requiresProfileConfirmation, true);
+  assert.equal(response.evaluatedSchemes.length, 0, 'chat must not render local heuristic schemes');
+  assert.equal(response.confirmationQuery, 'Please check my saved profile again');
+  assert.match(response.answer, /authoritative recommendation service/i);
+});
+
 test('Student journey in UP with income under 2.5L surfaces scholarships and DigiShakti', async () => {
   const res = await handleCivixChatQuery({
     query: 'I am a BTech student aged 20 in Uttar Pradesh with annual family income of 1.5 lakh',

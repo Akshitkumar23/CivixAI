@@ -70,3 +70,7 @@ Wispr Flow transcript → citizen confirms material facts → Next voice BFF
    - After confirmation, call the BFF, route to `/recommendations?session_id=...`, and show failure explicitly.
 4. **Real integration verification**
    - Start FastAPI, exercise a known farmer profile against `/v1/recommendations`, then exercise the Next BFF and confirm non-empty ranked schemes.
+
+## Authoritative chat-results correction (2026-12-02)
+
+The chat intake service contains local, scenario-specific heuristic recommendations. It must never render those as authoritative scheme cards. The chat may collect/clarify facts only; confirmed profiles must navigate to the FastAPI session-backed recommendation results. A recheck with existing facts must still require confirmation before any recommendation evaluation.

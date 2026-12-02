@@ -792,20 +792,28 @@ export async function handleCivixChatQuery(input: CivixChatInput): Promise<Civix
   const isEn = activeLang === 'en';
   const isHinglish = activeLang === 'hinglish';
 
-  // Speech recognition can confuse material details such as age, income, or land size.
-  // Do not use newly extracted facts for statutory recommendations until the citizen confirms them.
+  // The chat engine is only an intake assistant.  It must never render its local
+  // heuristic list as statutory results while the Flow-first path is active.
+  // New facts can be misheard, and an already-complete profile still needs an
+  // explicit handoff to the authoritative FastAPI recommendation engine.
   if (
     input.requireProfileConfirmation &&
     !input.confirmVoiceProfile &&
-    !stageInfo.isGreeting &&
-    hasUnconfirmedMaterialProfileChange(currentProfile, updatedProfile)
+    !stageInfo.isGreeting
   ) {
     const voiceExtractions = buildConfirmationExtractions(updatedProfile);
+    const hasNewMaterialFacts = hasUnconfirmedMaterialProfileChange(currentProfile, updatedProfile);
     const confirmationMessage = isEn
-      ? 'Please confirm the details I heard before I check eligibility. You can edit your message if anything is incorrect.'
+      ? hasNewMaterialFacts
+        ? 'Please confirm the details I heard before I check eligibility. You can edit your message if anything is incorrect.'
+        : 'Please confirm that you want to check this saved profile. CivixAI will then fetch matches through the authoritative recommendation service.'
       : isHinglish
-        ? 'Eligibility check karne se pehle, kripya mere sune hue details confirm karein. Kuch galat ho to message edit karein.'
-        : 'पात्रता की जांच से पहले, कृपया सुनी गई जानकारी की पुष्टि करें। कुछ गलत हो तो संदेश संपादित करें।';
+        ? hasNewMaterialFacts
+          ? 'Eligibility check karne se pehle, kripya mere sune hue details confirm karein. Kuch galat ho to message edit karein.'
+          : 'Apni saved profile check karne ke liye confirm karein. Uske baad CivixAI authoritative recommendation service se matches layega.'
+        : hasNewMaterialFacts
+          ? 'पात्रता की जांच से पहले, कृपया सुनी गई जानकारी की पुष्टि करें। कुछ गलत हो तो संदेश संपादित करें।'
+          : 'अपनी सहेजी गई प्रोफ़ाइल की जांच के लिए पुष्टि करें। उसके बाद CivixAI आधिकारिक अनुशंसा सेवा से मिलान लाएगा।';
 
     return {
       answer: confirmationMessage,

@@ -40,3 +40,15 @@
   - Verify: `npm run typecheck`.
 - [x] Task 11 — Run real API and application integration verification.
   - Completed: confirmed Flow profile returned a FastAPI session and ranked schemes through the Next BFF; the session-backed recommendation route displayed cards; unconfirmed voice profile returned HTTP 400.
+
+## Authoritative chat-results correction
+
+- [x] Task 12 — Prevent local heuristic scheme cards from rendering in chat.
+  - Completed: Chatbot now drops `evaluatedSchemes` returned by `/api/chat`; only the FastAPI/session-backed Recommendations page may render authoritative scheme cards.
+  - Verify: `npm run typecheck`, `npm test`.
+- [x] Task 13 — Close the existing-profile confirmation bypass in chat intake.
+  - Completed: A Flow-first intake always returns a confirmation/backend-handoff step with no local scheme cards, including saved-profile rechecks.
+  - Verify: `npm test`, `npm run typecheck`.
+- [x] Task 14 — Verify profile diversity and authoritative result routing.
+  - Completed: An independent seeded-database test confirms completed farmer and student profiles return non-empty FastAPI results with distinct top ranked scheme IDs and profile-specific differences.
+  - Verify: `python -m unittest services.ml_api.tests.test_voice_recommendations`.
