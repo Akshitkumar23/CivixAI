@@ -140,3 +140,7 @@ CivixAI Conversational Assistant Progress Log
  - The Flow entry now scrolls to and focuses the real textarea, allowing Flow's hotkey/bubble to type into it; a webpage cannot start Flow directly.
  - Browser microphone dictation now starts with one tap, and the landing, header, and chat controls use mobile-safe spacing and sizing.
  - Verification: `npm test` (14 passing), `npm run typecheck`, `npm run build`, and `git diff --check` passed.
+[2026-12-02] Working primary voice input:
+ - The main voice button now starts the browser's speech recognition directly and streams the transcript into the query field.
+ - Wispr Flow remains available as a separate focused-input option, without falsely claiming that the site can start or verify Flow.
+ - Verification: `npm test` (14 passing), `npm run typecheck`, `npm run build`, and `git diff --check` passed.

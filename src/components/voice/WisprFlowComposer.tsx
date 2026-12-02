@@ -130,14 +130,26 @@ export function WisprFlowComposer({
   return (
     <div className={`w-full ${className}`}>
       {/* Primary voice input */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+      <div className="flex flex-wrap items-center gap-1 mb-2 px-1">
+        <button
+          type="button"
+          onClick={startBrowserDictation}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+            isListening
+              ? 'bg-red-500/15 text-red-200 hover:bg-red-500/25'
+              : 'bg-blue-600 text-white hover:bg-blue-500'
+          }`}
+        >
+          <Mic className="h-3.5 w-3.5" />
+          {isListening ? 'Listening…' : 'Start voice input'}
+        </button>
         <button
           type="button"
           onClick={startWithFlow}
-          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-blue-300 transition-colors hover:bg-blue-600/10 hover:text-blue-200"
+          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-blue-300 transition-colors hover:bg-blue-600/10 hover:text-blue-200"
         >
-          {flowSessionStarted ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-          {flowSessionStarted ? 'Ready for Wispr Flow' : 'Dictate with Wispr Flow'}
+          {flowSessionStarted && <CheckCircle2 className="h-3.5 w-3.5" />}
+          Use Wispr Flow
         </button>
         <WisprFlowGuideModal />
       </div>
@@ -233,19 +245,16 @@ export function WisprFlowComposer({
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={startBrowserDictation}
-                className={`inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] transition-colors sm:h-9 ${
-                  isListening
-                    ? 'bg-red-500/15 text-red-200 hover:bg-red-500/25'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                }`}
-                aria-pressed={isListening}
-                title={isListening ? 'Stop browser microphone' : 'Use browser microphone'}
-              >
-                <Mic className="h-3.5 w-3.5" /> {isListening ? 'Stop mic' : 'Browser mic'}
-              </button>
+              {isListening && (
+                <button
+                  type="button"
+                  onClick={stopListening}
+                  className="inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] text-red-200 transition-colors hover:bg-red-500/15 sm:h-9"
+                  title="Stop browser microphone"
+                >
+                  <Mic className="h-3.5 w-3.5" /> Stop mic
+                </button>
+              )}
 
               {isListening ? (
                 <Button

@@ -67,3 +67,7 @@
 - [x] Task 18 — Make Flow entry and responsive layout visibly usable.
   - Completed: Flow entry scrolls/focuses the actual text field; browser microphone begins dictation in one tap; narrow screens prioritize the composer and use compact header/chat controls.
   - Verify: `npm test`, `npm run typecheck`, `npm run build`.
+
+- [x] Task 19 — Make the primary voice action produce a transcript without external Flow.
+  - Completed: the primary voice control now invokes browser speech recognition and writes the live transcript to the input; Flow remains a separate focused-field route.
+  - Verify: `npm test`, `npm run typecheck`, `npm run build`.

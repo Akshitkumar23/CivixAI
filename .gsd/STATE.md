@@ -25,3 +25,4 @@
 - UI simplification planned: remove repeated Flow/promotional copy, retain the actual confirmation and authoritative backend handoff.
 - UI simplification complete: the primary Flow action is compact, fallback input is available on demand, and implementation details sit in help rather than the main journey.
 - Interaction/mobile repair complete: Flow explicitly focuses the dictation field, the browser mic starts on the first action, and primary landing/chat controls fit narrow screens.
+- Primary voice repair complete: the first voice action invokes browser speech recognition so citizens can dictate without needing Flow installed; Flow retains its truthful focused-field integration.

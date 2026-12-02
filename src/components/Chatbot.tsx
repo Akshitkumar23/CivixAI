@@ -2164,17 +2164,24 @@ export default function Chatbot({ context }: { context?: any[] }) {
             <div className="flex flex-wrap items-center gap-1.5 px-1 text-[11px]">
               <button
                 type="button"
-                onClick={() => selectInputRoute('wispr-flow')}
-                aria-pressed={declaredInputRoute === 'wispr-flow'}
+                onClick={() => {
+                  selectInputRoute('browser-mic');
+                  toggleListening();
+                }}
+                aria-pressed={isListening}
                 className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 font-semibold transition-colors ${
-                  declaredInputRoute === 'wispr-flow'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-blue-600/15 text-blue-200 hover:bg-blue-600/25'
+                  isListening ? 'bg-red-500/15 text-red-200 hover:bg-red-500/25' : 'bg-blue-600 text-white hover:bg-blue-500'
                 }`}
               >
-                <Mic className="h-3.5 w-3.5" /> Use Wispr Flow
+                <Mic className="h-3.5 w-3.5" /> {isListening ? 'Listening…' : 'Start voice input'}
               </button>
-              <span className="text-slate-400">Focus the box, dictate, then send.</span>
+              <button
+                type="button"
+                onClick={() => selectInputRoute('wispr-flow')}
+                className="h-7 rounded-lg px-2 text-slate-400 hover:bg-white/5 hover:text-white"
+              >
+                Use Wispr Flow
+              </button>
               <WisprFlowGuideModal
                 trigger={
                   <button
