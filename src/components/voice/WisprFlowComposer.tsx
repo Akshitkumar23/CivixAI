@@ -35,13 +35,13 @@ export function WisprFlowComposer({
   const previewPills = extractLivePreviewPills(text);
 
   const focusComposer = () => {
-    window.setTimeout(() => {
-      const composer = textareaRef.current;
-      if (!composer) return;
-      composer.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      composer.focus({ preventScroll: true });
-      setIsFocused(true);
-    }, 0);
+    const composer = textareaRef.current;
+    if (!composer) return;
+    composer.focus({ preventScroll: true });
+    const cursor = composer.value.length;
+    composer.setSelectionRange(cursor, cursor);
+    composer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setIsFocused(true);
   };
 
   const startWithFlow = () => {
@@ -72,6 +72,10 @@ export function WisprFlowComposer({
       <div className="flex flex-wrap items-center gap-1 mb-2 px-1">
         <button
           type="button"
+          onMouseDown={(event) => {
+            event.preventDefault();
+            startWithFlow();
+          }}
           onClick={startWithFlow}
           className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-blue-500"
         >

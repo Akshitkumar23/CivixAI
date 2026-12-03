@@ -424,7 +424,13 @@ export default function Chatbot({ context }: { context?: any[] }) {
     } catch {
       // Route preference is non-essential session metadata.
     }
-    setTimeout(() => textareaRef.current?.focus(), 0);
+    const textarea = textareaRef.current;
+    if (textarea) {
+      textarea.focus({ preventScroll: true });
+      const cursor = textarea.value.length;
+      textarea.setSelectionRange(cursor, cursor);
+      textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   };
 
   // Auto-scroll to bottom of chat
@@ -2127,6 +2133,10 @@ export default function Chatbot({ context }: { context?: any[] }) {
             <div className="flex flex-wrap items-center gap-1.5 px-1 text-[11px]">
               <button
                 type="button"
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  selectInputRoute('wispr-flow');
+                }}
                 onClick={() => selectInputRoute('wispr-flow')}
                 aria-pressed={declaredInputRoute === 'wispr-flow'}
                 className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 font-semibold text-white transition-colors hover:bg-blue-500"

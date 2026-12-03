@@ -27,3 +27,4 @@
 - Interaction/mobile repair complete: Flow explicitly focuses the dictation field, the browser mic starts on the first action, and primary landing/chat controls fit narrow screens.
 - Primary voice repair complete: the first voice action invokes browser speech recognition so citizens can dictate without needing Flow installed; Flow retains its truthful focused-field integration.
 - Flow-only revision complete: browser speech recognition has been removed at the user's request; dictation occurs exclusively through the installed Wispr Flow application into the focused CivixAI field.
+- Flow insertion repair complete: the form field receives focus synchronously on the Flow button's mouse-down event, with the cursor placed at the end of existing text before dictation begins.

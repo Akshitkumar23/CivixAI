@@ -76,3 +76,7 @@
 - [x] Task 20 — Remove browser dictation and provide a complete Flow setup path.
   - Completed: browser-microphone controls are removed; the Flow setup guide covers installation and platform-specific activation, while the Flow button focuses the destination field for Flow to insert text.
   - Verify: `npm test`, `npm run typecheck`, `npm run build`.
+
+- [x] Task 21 — Make Flow field focus synchronous.
+  - Completed: the Flow action now moves focus and cursor into the textarea on mouse-down, before the click completes, preventing the Flow shortcut from targeting the button instead of the form.
+  - Verify: `npm test`, `npm run typecheck`, `npm run build`.

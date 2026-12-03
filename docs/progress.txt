@@ -148,3 +148,7 @@ CivixAI Conversational Assistant Progress Log
  - Removed browser microphone controls from the landing composer and chat so Wispr Flow is the sole voice path.
  - Added an explicit Flow setup guide: install Flow, complete its required permissions/onboarding, focus the CivixAI form, then use the platform Flow control to dictate directly into that field.
  - Verification: `npm test` (14 passing), `npm run typecheck`, `npm run build`, and `git diff --check` passed.
+[2026-12-03] Wispr Flow focus repair:
+ - Changed the Flow action from deferred focus to synchronous mouse-down focus and placed the cursor in the destination textarea before the click ends.
+ - This prevents Flow's desktop shortcut from seeing the button as the active target when the user begins dictation immediately after selecting it.
+ - Verification: `npm test` (14 passing), `npm run typecheck`, `npm run build`, and `git diff --check` passed.
